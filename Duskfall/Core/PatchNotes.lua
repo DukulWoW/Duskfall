@@ -15,6 +15,7 @@ ns.PATCH_NOTES = {
     { "change", L["PN_131_03"] },
     { "change", L["PN_131_04"] },
     { "new", L["PN_131_05"] },
+    { "new", L["PN_131_06"] },   -- the winter teaser (Kim): the only mention of the snow
   } },
   { version = "1.3.0", date = "2026-11-28", notes = {
     { "new", L["PN_130_04"] },

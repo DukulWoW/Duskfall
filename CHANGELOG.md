@@ -12,3 +12,6 @@ A tidier look, softer details, and a place to come and say hello.
 - Hold to brighten starts at 0%, so 50% (the default) sits in the middle of its slider.
 - Sliders have rounded ends.
 - The glow behind the big on / off switches (Settings, HDR) now follows the switch's shape instead of a round halo.
+
+### New
+- Winter is coming...
