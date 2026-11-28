@@ -1149,23 +1149,15 @@ end
 -- Now dot -------------------------------------------------------------------------------------
 -- A small round light for what is true where you stand right now (1.3.2, Kim): above the time /
 -- weather / inside choice in simple Places, after a When label and on a Where row in the Look editor.
--- It never means "picked" (that is the gold). Colour styles for trying (testing: /dusk nowdot
--- <style>, settings.nowDot): orange (default, Kim: green = in effect, red = off, orange = true here),
--- gradient (blue to gold), green, white, blue; darker at the bottom. Hover: "In effect where you are
--- right now". (A slow pulse in the middle was tried and dropped, Kim: not visible, not needed.)
--- UI.NowDot(parent, size) -> frame (hidden; :SetShown) ; UI.RepaintNowDots() after a style change.
-UI.NOW_STYLES = {
-  orange = { { 0.95, 0.42, 0.05 }, { 1, 0.68, 0.22 } },   -- default (Kim): between green (in effect) and red (off)
-  gradient = { UI.RING_BLUE, UI.RING_GOLD },
-  green = { { 0.12, 0.75, 0.12 }, { 0.5, 1, 0.5 } },
-  white = { { 0.7, 0.7, 0.74 }, { 1, 1, 1 } },
-  blue = { { 0.22, 0.36, 0.95 }, { 0.6, 0.74, 1 } },
-}
+-- It never means "picked" (that is the gold). Orange, darker at the bottom (Kim, 1.3.2: green = in
+-- effect, red = off, orange = true here; gradient, green, white and blue were tried and dropped).
+-- Hover: "In effect where you are right now". (A slow pulse in the middle was tried and dropped,
+-- Kim: not visible, not needed.)
+-- UI.NowDot(parent, size) -> frame (hidden; :SetShown)
+local NOW_LO, NOW_HI = { 0.95, 0.42, 0.05 }, { 1, 0.68, 0.22 }
 UI.NOW_TIP_COLOR = "|cff40ff40"
-local nowDots = setmetatable({}, { __mode = "k" })
 local function paintNow(d)
-  local c = UI.NOW_STYLES[ns.cfg and ns.cfg.nowDot or "orange"] or UI.NOW_STYLES.orange
-  local lo, hi = c[1], c[2]
+  local lo, hi = NOW_LO, NOW_HI
   local file = UI.ART .. "Shapes\\dot"
   UI.Gradient(d.core, "VERTICAL", lo, hi, file)
   UI.Gradient(d.halo, "VERTICAL", { lo[1], lo[2], lo[3], 0.25 }, { hi[1], hi[2], hi[3], 0.25 }, file)
@@ -1188,7 +1180,6 @@ function UI.NowDot(parent, size)
   d.core:SetSize(size, size)
   d.core:SetPoint("CENTER")
   paintNow(d)
-  nowDots[d] = true
   d:EnableMouse(true)
   d:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -1199,10 +1190,6 @@ function UI.NowDot(parent, size)
   d:Hide()
   return d
 end
-function UI.RepaintNowDots()
-  for d in pairs(nowDots) do paintNow(d) end
-end
-
 -- Segmented control ----------------------------------------------------------------------------
 --   [ Canals | Undercity | Everywhere ]
 -- A row of joined buttons, one of them picked (as macOS). Widths follow the texts.
