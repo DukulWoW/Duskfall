@@ -8,7 +8,6 @@ local UI = ns.UI
 local WL = {}
 ns.Welcome = WL
 
-local Y = "|cffffd100"
 local DELAY = 4   -- seconds after login, so it does not land in the loading-screen rush
 local frame
 

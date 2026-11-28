@@ -27,7 +27,6 @@ function ns.FormatHour(h, m)
 end
 
 -- Settings: sub-page builders ----------------------------------------------------------------------
-local CONTENT_W = 700
 local FULL_W = 728        -- the whole width of a sub-page (752) less its 12 px margins
 local GAME_DEFAULT = { gamma = 1.0, brightness = 50, contrast = 50, bloom = 1.0 }
 
