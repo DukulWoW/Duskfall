@@ -9,7 +9,11 @@ Gamma, brightness and contrast that follow you through the world. Duskfall sets 
 Gamma, Brightness, Contrast and Bloom for where you are and what you are doing, and moves
 between them smoothly, the way your eyes adjust when you walk from sunlight into a cave.
 
-For WoW Forever, in English, Chinese, German and French. Download on [CurseForge](https://www.curseforge.com/wow/addons/duskfall) or [Wago](https://addons.wago.io/addons/duskfall).
+For WoW Forever, in English, Simplified and Traditional Chinese, German, French, Spanish, Korean, Japanese and Ukrainian. Download on [CurseForge](https://www.curseforge.com/wow/addons/duskfall) or [Wago](https://addons.wago.io/addons/duskfall).
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/DukulWoW/Duskfall/main/.github/screenshot-github.webp" alt="Duskfall screenshot" />
+</p>
 
 ## What it does
 
