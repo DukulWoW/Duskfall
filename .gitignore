@@ -10,3 +10,7 @@ _filearchive/
 
 *.zip
 luac.out
+
+# Python caches
+__pycache__/
+*.pyc
