@@ -1,6 +1,8 @@
 -- Duskfall UI/Help.lua: how Duskfall works, in short topics (Kim, 2026-11-26). Opened by the help
 -- button between Advanced and the close button; it lies over the tabs until closed (the button
--- again, Close, or ESC). Topics on the left, the text on the right.
+-- again, Close, or ESC). Topics on the left, the text on the right. The text scrolls when a topic is
+-- longer than the box (1.3.2, Kim: Commands ran off the bottom; Help is the one place that may scroll):
+-- a one-row WowScrollBoxList (the template the place lists use) with our scrollbar, hidden when it fits.
 -- Public: ns.Help.Toggle(), ns.Help.Open(key), ns.Help.Shown(), ns.Help.Hide()
 local ADDON, ns = ...
 local UI, W = ns.UI, ns.Window
@@ -16,8 +18,9 @@ local function LINK(target, text) return "|cff5c80ff|Hdusk:" .. target .. "|h" .
 local ART = "Interface\\AddOns\\Duskfall\\Assets\\"
 local function PIC(file, size) return "|T" .. ART .. file .. ":" .. (size or 16) .. "|t" end
 -- Topic keys for ns.Help.Open (the "?" icons next to features)
-local KEYS = { start = 1, indicator = 2, wins = 3, time = 4, feel = 5, own = 6, modes = 7, sharing = 8, starter = 9,
-               others = 10, compare = 11, hdr = 12, sounds = 13, commands = 14 }
+-- Order (1.3.2, Kim): first steps, then everyday use, then extras, Commands last
+local KEYS = { start = 1, starter = 2, modes = 3, wins = 4, time = 5, own = 6, feel = 7, compare = 8, hdr = 9,
+               indicator = 10, sounds = 11, sharing = 12, others = 13, commands = 14 }
 local PITCH, ROW_H = 32, 28   -- topic rows (14 topics fit the window: pages never scroll)
 
 -- The topics in KEYS order, from Locales/enUS.lua: HELP_<KEY> (the title) and HELP_<KEY>_1, _2, ...
@@ -43,7 +46,8 @@ do
   end
 end
 
-local frame, buttons, body, heading = nil, {}, nil, nil
+local frame, buttons, heading = nil, {}, nil
+local textArea, textBox, measure, contentH = nil, nil, nil, 0
 local current = 1
 local demos = {}   -- topic key -> live sample frame (above the text)
 
@@ -87,24 +91,71 @@ local function indicatorDemo(parent)
   d:Hide()
   return d
 end
-local DEMO = { indicator = indicatorDemo }
+-- The Time of day and weather topic's live sample (1.3.2, Kim): the simple Time and Weather rows,
+-- Any picked (gold), the now dots on what is true where you stand; it follows changes while shown.
+-- Clicks change nothing (the pick stays Any).
+local DOT_W = 176
+local function dotsDemo(parent)
+  local d = CreateFrame("Frame", nil, parent)
+  d:SetSize(DOT_W * 2 + 12, 60)
+  local function env() return ns.Detect.state.env or ns.Situations.Snapshot() end
+  local PERIODS, WEATHERS = { "dawn", "day", "dusk", "night" }, { "rain", "snow", "sand", "clear" }
+  local timeRow = UI.Segmented(d, DOT_W, {
+    items = function()
+      local out = { { "any", L["SP_ANY_T"] } }
+      for _, p in ipairs(PERIODS) do out[#out + 1] = { p, L["PERIOD_" .. p:upper()], ART .. "Day\\ui-" .. p .. "-small", nil, true } end
+      return out
+    end,
+    get = function() return "any" end, set = function() end,
+    now = function() return env().period end })
+  timeRow:SetPoint("TOPLEFT", d, "TOPLEFT", 0, -12)
+  local wxRow = UI.Segmented(d, DOT_W, {
+    items = function()
+      local out = { { "any", L["SP_ANY_W"] } }
+      for _, w in ipairs(WEATHERS) do out[#out + 1] = { w, L["WX_" .. w:upper()], ART .. "Weather\\ui-" .. w, nil, true } end
+      return out
+    end,
+    get = function() return "any" end, set = function() end,
+    now = function() return env().weather or "clear" end })
+  wxRow:SetPoint("LEFT", timeRow, "RIGHT", 12, 0)
+  local cap = UI.Label(d, L["HELP_DOTS_CAPTION"]:format(L["SP_ANY_T"]), "GameFontHighlightSmall")
+  cap:SetPoint("TOPLEFT", timeRow, "BOTTOMLEFT", 0, -6)
+  cap:SetWidth(DOT_W * 2 + 12)
+  cap:SetWordWrap(true)
+  cap:SetTextColor(0.75, 0.75, 0.75)
+  local function layout() d:SetHeight(12 + 24 + 6 + math.ceil(cap:GetStringHeight())) end
+  function d.Refresh()
+    timeRow:Refresh()
+    wxRow:Refresh()
+    layout()
+  end
+  d:SetScript("OnShow", function() ns.Safe(d.Refresh, "help dots") end)
+  ns.Listen("EVALUATED", function() if d:IsVisible() then ns.Safe(d.Refresh, "help dots") end end)
+  d.Refresh()
+  d:Hide()
+  return d
+end
+local DEMO = { indicator = indicatorDemo, time = dotsDemo }
+
+local TEXT_W_FALLBACK = 640
 
 local function show(i)
   current = i
   heading:SetText(TOPICS[i][1])
-  body:SetText(table.concat(TOPICS[i][2], "\n\n"))
+  local text = table.concat(TOPICS[i][2], "\n\n")
   -- A live sample above the text, for the topics that have one
   local key = TOPICS[i].key
   for k, d in pairs(demos) do d:SetShown(k == key) end
   -- On the indicator page, the welcome's arrow points at the real one too (Kim, 1.3.0)
   if ns.Welcome and ns.Welcome.Point then ns.Safe(ns.Welcome.Point, "help arrow", key == "indicator") end
-  body:ClearAllPoints()
-  if demos[key] then
-    body:SetPoint("TOPLEFT", demos[key], "BOTTOMLEFT", 0, -8)
-  else
-    body:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -14)
-  end
-  body:SetPoint("RIGHT", body:GetParent(), "RIGHT", -20, 0)
+  -- The row is as tall as the sample plus the text at the box's width; a new topic starts at the top
+  local w = textArea:GetWidth()
+  if not w or w < 50 then w = TEXT_W_FALLBACK end
+  measure:SetWidth(w)
+  measure:SetText(text)
+  local demoH = demos[key] and (demos[key]:GetHeight() + 8) or 0
+  contentH = math.ceil(demoH + measure:GetStringHeight() + 8)
+  textBox:SetDataProvider(CreateDataProvider({ { text = text, key = key, w = w } }))
   for n, b in ipairs(buttons) do
     b.pick:SetShown(n == i)
     -- Dark on the gold, without the drop shadow (it smeared the letters, Kim)
@@ -167,8 +218,7 @@ local function build()
   heading = UI.Label(page, "", "GameFontNormalLarge")
   heading:SetPoint("TOPLEFT", page, "TOPLEFT", 20, -18)
   -- Blue links open what they name (LINK above)
-  if page.SetHyperlinksEnabled then page:SetHyperlinksEnabled(true) end
-  page:SetScript("OnHyperlinkClick", function(_, link)
+  local function onLink(_, link)
     local target = type(link) == "string" and link:match("^dusk:(.+)$")
     if not target then return end
     local setting = target:match("^settings:(.+)$")
@@ -188,25 +238,64 @@ local function build()
       W.CloseOverlays(true)
       if ns.PatchNotes then ns.PatchNotes.Open() end
     end
-  end)
-  page:SetScript("OnHyperlinkEnter", function(self, _, text)
+  end
+  local function onLinkEnter(self, _, text)
     local name = tostring(text or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
     GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
     GameTooltip:AddLine(L["HELP_OPEN"]:format(name), 1, 1, 1)
     GameTooltip:Show()
-  end)
-  page:SetScript("OnHyperlinkLeave", function() GameTooltip:Hide() end)
-  body = UI.Label(page, "", "GameFontHighlight")
-  body:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -14)
-  body:SetPoint("RIGHT", page, "RIGHT", -20, 0)
-  body:SetJustifyV("TOP")
-  body:SetSpacing(4)
-  body:SetTextColor(0.9, 0.88, 0.84)
-  for key, make in pairs(DEMO) do
-    local d = make(page)
-    d:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -8)
-    demos[key] = d
   end
+  local function onLinkLeave() GameTooltip:Hide() end
+
+  -- The text box: under the heading to the bottom of the card, the scrollbar inside its right edge
+  textArea = CreateFrame("Frame", nil, page)
+  textArea:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -14)
+  textArea:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -30, 12)
+  textBox = CreateFrame("Frame", nil, textArea, "WowScrollBoxList")
+  textBox:SetAllPoints()
+  local bar = CreateFrame("EventFrame", nil, page, "MinimalScrollBar")
+  bar:SetPoint("TOPLEFT", textArea, "TOPRIGHT", 10, 0)
+  bar:SetPoint("BOTTOMLEFT", textArea, "BOTTOMRIGHT", 10, 0)
+  -- Measures the text at the box's width (hidden), so the row knows its height
+  measure = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  measure:SetSpacing(4)
+  measure:SetJustifyH("LEFT")
+  measure:SetWordWrap(true)
+  measure:SetPoint("TOPLEFT", textArea, "TOPLEFT")
+  measure:SetAlpha(0)   -- shown but clear: a hidden string may not report its height
+  for key, make in pairs(DEMO) do demos[key] = make(page) end
+
+  local view = CreateScrollBoxListLinearView()
+  view:SetElementExtentCalculator(function() return math.max(1, contentH) end)
+  view:SetElementInitializer("Frame", function(row, e)
+    if not row.body then
+      if row.SetHyperlinksEnabled then row:SetHyperlinksEnabled(true) end
+      row:SetScript("OnHyperlinkClick", onLink)
+      row:SetScript("OnHyperlinkEnter", onLinkEnter)
+      row:SetScript("OnHyperlinkLeave", onLinkLeave)
+      row.body = UI.Label(row, "", "GameFontHighlight")
+      row.body:SetJustifyV("TOP")
+      row.body:SetJustifyH("LEFT")
+      row.body:SetSpacing(4)
+      row.body:SetTextColor(0.9, 0.88, 0.84)
+    end
+    local d = demos[e.key]
+    if d then
+      d:SetParent(row)
+      d:ClearAllPoints()
+      d:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
+      d:Show()
+    end
+    row.body:ClearAllPoints()
+    if d then row.body:SetPoint("TOPLEFT", d, "BOTTOMLEFT", 0, -8)
+    else row.body:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0) end
+    row.body:SetWidth(e.w)
+    row.body:SetText(e.text)
+  end)
+  ScrollUtil.InitScrollBoxListWithScrollBar(textBox, bar, view)
+  UI.AutoHideScroll(textBox, bar)
+  -- The width is known once the window is laid out: measure again then
+  textArea:SetScript("OnSizeChanged", function() if frame and frame:IsShown() then show(current) end end)
 
   frame = f
   f:HookScript("OnHide", function()

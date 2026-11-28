@@ -15,6 +15,12 @@ ns.PATCH_NOTES = {
     { "new", L["PN_132_03"] },
     { "change", L["PN_132_04"] },
     { "change", L["PN_132_05"] },
+    { "new", L["PN_132_06"] },
+    { "new", L["PN_132_07"] },
+    { "fix", L["PN_132_08"] },
+    { "change", L["PN_132_09"] },
+    { "change", L["PN_132_10"] },
+    { "change", L["PN_132_11"] },
   } },
   { version = "1.3.1", date = nil, notes = {
     { "change", L["PN_131_01"] },

@@ -5,6 +5,9 @@
 --            _work/Research/addon-research.md: every one of these writes the same CVars)
 --   unknown  someone else writes our CVars FOREIGN_MAX times within FOREIGN_WINDOW seconds while
 --            the game's settings window is closed (Core/Detect.lua fires FOREIGN_CVAR)
+--   Panorama its own advice (1.3.2): only while it would write the picture at login (its saved
+--            "touched" list), and "press its reset arrows" instead of "turn it off"
+--   picture  graphics addons with picture sliders (PICTURE) are named in the unknown warning
 -- A dialog (in the welcome's style) and a chat line, never in combat. Known: "Turn off <name> and
 -- reload" or "Keep both" (remembered per addon in db.conflictOk). Unknown: once per session,
 -- "Don't warn again" remembers it (db.conflictOk["*"]).
@@ -16,15 +19,26 @@ local CF = {}
 ns.Conflict = CF
 
 -- Addons that change the same settings, lower case: folder names and titles.
+-- Not here (1.3.2, Kim; their saved data read 2026-11-28): Mac-ever, HDR Tuner and Forever Visuals
+-- write the picture only when the player moves their sliders, so they don't fight Duskfall; Forever
+-- Visuals' optional "reapply" does, and the unknown-writer watch below catches that.
+-- Panorama (1.3.2, Kim; folder and title "Panorama"): its own advice instead of "turn it off" (see
+-- panoramaWarning), and only while it would write the picture at login.
 local KNOWN = {
   "iris", "forever bright", "foreverbright", "adaptive brightness", "adaptivebrightness",   --noloc
   "dynamic ambiance", "dynamicambiance", "earendil", "advanced graphics tuner", "advancedgraphicstuner",   --noloc
-  "panorama forever", "panoramaforever", "mac-ever", "macever", "hdr tuner", "hdr tuner (forever)", "hdrtuner",   --noloc
-  "forever visuals", "forevervisuals", "lighternights", "lighter nights", "lighter_nights",   --noloc
+  "panorama", "panorama forever", "panoramaforever",   --noloc
+  "lighternights", "lighter nights", "lighter_nights",   --noloc
   "dynamic light", "true-night", "truenight", "az set map", "azsetmap", "nightlight",   --noloc
 }
 local isKnown = {}
 for _, k in ipairs(KNOWN) do isKnown[k] = true end
+-- Graphics addons with picture sliders that don't fight on their own (1.3.2, Kim): named in the
+-- unknown-writer warning when it fires, since a write has no sender.
+local PICTURE = { "forever visuals", "forevervisuals", "mac-ever", "macever", "hdr tuner", "hdr tuner (forever)",   --noloc
+                  "hdrtuner", "panorama" }   --noloc
+local isPicture = {}
+for _, k in ipairs(PICTURE) do isPicture[k] = true end
 local FOREIGN_MAX, FOREIGN_WINDOW = 3, 10
 local DELAY = 8   -- after login: after the welcome (4 s) and the update toast (6 s)
 
@@ -45,19 +59,20 @@ local function titleOf(name)
   return name
 end
 
--- Loaded addons from KNOWN: their folder names (never Duskfall itself).
-local function loadedKnown()
+-- Loaded addons from a name set (KNOWN or PICTURE): their folder names (never Duskfall itself).
+local function loadedFrom(set)
   local out = {}
   if not (C_AddOns and C_AddOns.GetNumAddOns and C_AddOns.GetAddOnInfo and C_AddOns.IsAddOnLoaded) then return out end
   for i = 1, C_AddOns.GetNumAddOns() do
     local name, title = C_AddOns.GetAddOnInfo(i)
     if name and name ~= ADDON and C_AddOns.IsAddOnLoaded(name) then
       local t = (plain(title) or ""):lower()
-      if isKnown[name:lower()] or isKnown[t] then out[#out + 1] = name end
+      if set[name:lower()] or set[t] then out[#out + 1] = name end
     end
   end
   return out
 end
+local function loadedKnown() return loadedFrom(isKnown) end
 
 local function okFor(key) return ns.db and ns.db.conflictOk and ns.db.conflictOk[key] end
 local function setOk(key)
@@ -182,7 +197,60 @@ local function knownWarning(name)
   }
 end
 
+-- Panorama (1.3.2): every setting it has "touched" it writes again at each login (applyOnLogin), so
+-- Gamma, Brightness, Contrast, Bloom and HDR set there come back over Duskfall's. Its reset arrow
+-- un-touches a setting, then it leaves it alone. Read from the player's own saved data (PanoramaDB,
+-- schema 2, 1.9.1): touched picture settings -> their names, nil = nothing to warn about. An unknown
+-- layout warns anyway (all four named).
+local PANO_HDR = { HDROutput = true, HDRBrightness = true, HDRPeakBrightness = true, useHDRBrightness = true,   --noloc
+                   useHDRPeakBrightness = true, HDRFactor = true }   --noloc
+local function panoramaTouched()
+  local db = rawget(_G, "PanoramaDB")   --noloc
+  local all = {}
+  for _, ch in ipairs(ns.Channels.list) do all[#all + 1] = ch.label end
+  if type(db) ~= "table" or type(db.touched) ~= "table" then return all end
+  if db.applyOnLogin == false then return nil end
+  local names, hdr = {}, false
+  for _, ch in ipairs(ns.Channels.list) do
+    if db.touched[ch.cvar] then names[#names + 1] = ch.label end
+  end
+  for k in pairs(PANO_HDR) do if db.touched[k] then hdr = true end end
+  if hdr then names[#names + 1] = "HDR" end   --noloc
+  if #names == 0 then return nil end
+  return names
+end
+
+local function panoramaWarning(name, names)
+  local title = titleOf(name)
+  local list = table.concat(names, ", ")
+  return {
+    title = L["CF_TITLE"]:format(title),
+    body = L["CF_PANO_BODY"]:format(title, list, title, title),
+    buttons = {
+      { L["CF_OPEN"]:format(title), 150, function()
+          local open = SlashCmdList and rawget(SlashCmdList, "PANORAMA")   --noloc
+          if open then ns.Safe(open, "open panorama", "") end
+        end },
+      { L["CF_KEEP"], 110, function() setOk(name) end },
+      { L["CF_TURN_OFF_RELOAD"]:format(title), 220, function() turnOff(name) end },
+    },
+    chat = L["CF_PANO_CHAT"]:format(Y .. title .. "|r", list),
+  }
+end
+
 local function unknownWarning()
+  -- Graphics addons that can change these (a write has no sender): named, with gentler advice
+  local pics = {}
+  for _, n in ipairs(loadedFrom(isPicture)) do pics[#pics + 1] = Y .. titleOf(n) .. "|r" end
+  if #pics > 0 then
+    local list = table.concat(pics, ", ")
+    return {
+      title = L["CF_UNKNOWN_TITLE"],
+      body = L["CF_UNKNOWN_BODY_PIC"]:format(WHAT, list),
+      buttons = { { L["CF_OK"], 110 }, { L["CF_DONT_WARN"], 150, function() setOk("*") end } },
+      chat = L["CF_UNKNOWN_CHAT_PIC"]:format(WHAT, list),
+    }
+  end
   return {
     title = L["CF_UNKNOWN_TITLE"],
     body = L["CF_UNKNOWN_BODY"]:format(WHAT),
@@ -194,7 +262,14 @@ end
 function CF.Check()
   if not (C_AddOns and C_AddOns.IsAddOnLoaded) then return end
   for _, name in ipairs(loadedKnown()) do
-    if not okFor(name) then queue[#queue + 1] = knownWarning(name) end
+    if not okFor(name) then
+      if name:lower() == "panorama" or (plain(titleOf(name)) or ""):lower() == "panorama" then   --noloc
+        local names = panoramaTouched()
+        if names then queue[#queue + 1] = panoramaWarning(name, names) end
+      else
+        queue[#queue + 1] = knownWarning(name)
+      end
+    end
   end
   CF.Next()
 end
@@ -212,8 +287,10 @@ ns.Listen("FOREIGN_CVAR", function()
   while hits[1] and now - hits[1] > FOREIGN_WINDOW do table.remove(hits, 1) end
   ns.Debug("foreign write (%d in %d s)", #hits, FOREIGN_WINDOW)
   if #hits < FOREIGN_MAX then return end
-  -- A known addon already explains it
-  if #loadedKnown() > 0 then return end
+  -- A known addon already explains it (Panorama only while it writes the picture at login)
+  for _, name in ipairs(loadedKnown()) do
+    if name:lower() ~= "panorama" or panoramaTouched() then return end   --noloc
+  end
   sessionWarned = true
   queue[#queue + 1] = unknownWarning()
   CF.Next()

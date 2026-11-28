@@ -594,14 +594,18 @@ function E.Create(parent, hooks)
       row.x = UI.ClearX(row, 16)   -- the search box's round X (Kim)
       row.x:SetPoint("RIGHT", row, "RIGHT", -4, 0)
       UI.Tooltip(row.x, L["BTN_REMOVE"], L["LE_REMOVE_PLACE_TIP"])
+      row.now = UI.NowDot(row)   -- 1.3.2: you stand in this place
+      row.now:SetPoint("RIGHT", row.x, "LEFT", -4, 0)
       row.name = UI.Label(row, "", "GameFontHighlightSmall")
       row.name:SetPoint("LEFT", row.on, "RIGHT", 6, 0)
-      row.name:SetPoint("RIGHT", row.x, "LEFT", -6, 0)
+      row.name:SetPoint("RIGHT", row.now, "LEFT", -4, 0)
       row.name:SetWordWrap(false)
     end
     local key, off = e.str, false
     if key:sub(1, 1) == "~" then key, off = key:sub(2), true end
     row.name:SetText(whereLabel(key))
+    row.key, row.off = key, off
+    row.now:SetShown(not off and S.WhereScore(key, D.state.env or S.Snapshot()) ~= nil)
     row.name:SetAlpha(off and 0.5 or 1)
     row.on:SetChecked(not off, true)
     row.on.onToggle = function(self)
@@ -695,6 +699,7 @@ function E.Create(parent, hooks)
   -- Rows (1.3.2: Torch and Weather added, rows 2 px tighter so "Here now" still fits the card):
   -- 0-3 the yes / no switches (Torch beside Ghost), 4 Weather | Time, 5 custom time, 6 Here now
   local DD_W, DD_STEP = 160, 46
+  local whenDD = {}   -- row ("indoors", ..., "time", "weather") -> its dropdown (now dots, red edges)
   for i, f in ipairs(FLAGS) do
     local c = (i - 1) % 2
     local r = math.floor((i - 1) / 2)
@@ -703,6 +708,7 @@ function E.Create(parent, hooks)
       get = function() return flagState(look, f[1]) end,
       set = function(v) setFlag(look, f[1], v) apply() end }))
     dd:SetPoint("TOPLEFT", col2, "TOPLEFT", c * (DD_W + 20), -24 - r * DD_STEP)
+    whenDD[f[1]] = dd
   end
 
   local custom
@@ -725,11 +731,13 @@ function E.Create(parent, hooks)
       apply()
     end }))
   timeDD:SetPoint("TOPLEFT", col2, "TOPLEFT", DD_W + 20, -24 - 4 * DD_STEP)
+  whenDD.time = timeDD
 
   local weatherDD = add(UI.Dropdown(col2, DD_W, { label = L["LE_WEATHER"], tip = L["LE_WEATHER_TIP"], items = WEATHERS,
     get = function() return weatherState(look) end,
     set = function(v) setWeather(look, v) apply() end }))
   weatherDD:SetPoint("TOPLEFT", col2, "TOPLEFT", 0, -24 - 4 * DD_STEP)
+  whenDD.weather = weatherDD
 
   -- Custom From / To: hour + minute, as BNB's alarm picker
   custom = CreateFrame("Frame", nil, col2)
@@ -785,8 +793,36 @@ function E.Create(parent, hooks)
   nowSub:SetPoint("RIGHT", col2, "RIGHT", 0, 0)
   nowSub:SetTextColor(0.65, 0.65, 0.65)
 
+  -- What is true where you stand (1.3.2, Kim): a now dot after each When label that is true here (Time
+  -- and Weather always, with the time of day / weather), a faint red edge on a box whose setting
+  -- is not true here (why the Look does not apply), and a now dot on the Where rows you stand in.
+  -- Runs with refreshNow: on open, after every edit and on every change Detect notices.
+  local function refreshLive()
+    local env = D.state.env or S.Snapshot()
+    for f, dd in pairs(whenDD) do
+      if S.FLAGS[f] then dd:SetLive(S.FLAGS[f](env)) end
+    end
+    whenDD.time:SetLive(true, L["PERIOD_" .. env.period:upper()])
+    whenDD.weather:SetLive(true, env.weather and (L["WX_" .. env.weather:upper()] or L["WX_BAD"]) or L["WX_CLEAR"])
+    local fails = {}
+    for _, str in ipairs(look.when or {}) do
+      if str:sub(1, 1) ~= "~" then
+        local b = bare(str)
+        local row = (b == "outdoors" and "indoors") or (isWeather(b) and "weather") or (b:find("^time:") and "time") or b
+        if whenDD[row] and S.WhenMatch(str, env) ~= true then fails[row] = true end
+      end
+    end
+    for row, dd in pairs(whenDD) do dd:SetWarn(fails[row]) end
+    if wBox.ForEachFrame then
+      wBox:ForEachFrame(function(row)
+        if row.now and row.key then row.now:SetShown(not row.off and S.WhereScore(row.key, env) ~= nil) end
+      end)
+    end
+  end
+
   refreshNow = function()
     if not look then return end
+    refreshLive()
     local active, matching = ns.PlaceUI.liveSets()
     local text, sub
     if previewEnd then

@@ -40,7 +40,9 @@ local function signature(env)
   }
   local base = table.concat(parts, "|")
   if usesTime(R.ActiveStyle()) then return base .. "|" .. env.hour .. ":" .. env.min, base end
-  return base, base
+  -- The time of day always (1.3.2): the window's now dots follow it even with no Look using time.
+  -- Outside base, so it counts as a time-only change (the target stays the same, nothing moves).
+  return base .. "|" .. tostring(env.period), base
 end
 
 function D.ClearHolds()

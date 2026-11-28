@@ -659,6 +659,46 @@ function UI.Dropdown(parent, width, o)
     end)
   end
   h._dd = dd
+
+  -- Live state (1.3.2, Kim; the Look editor's When): h:SetLive(on, value) puts the now dot at the
+  -- right end of the label line (the dots stand in a column), value just left of it (small, grey:
+  -- the time of day, the weather); h:SetWarn(on) gives the box a faint red edge (Kim: red = stops it; the dots are orange): its condition is
+  -- not true here, so the Look does not apply where you stand. Both add a line to the box's tooltip.
+  local liveDot = UI.NowDot(h)
+  liveDot:SetPoint("TOPRIGHT", h, "TOPRIGHT", -4, 0)
+  local liveText = h:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  liveText:SetPoint("RIGHT", liveDot, "LEFT", 0, 0)
+  liveText:SetJustifyH("RIGHT")
+  liveText:SetTextColor(0.85, 0.85, 0.85)
+  local warnBox = CreateFrame("Frame", nil, h)
+  warnBox:SetPoint("TOPLEFT", dd, "TOPLEFT", -2, 2)
+  warnBox:SetPoint("BOTTOMRIGHT", dd, "BOTTOMRIGHT", 2, -2)
+  warnBox:SetFrameLevel(math.max(0, dd:GetFrameLevel() - 1))
+  UI.RoundBox(warnBox, { radius = 6, bottom = { 1, 0.22, 0.18, 0.07 }, top = { 1, 0.22, 0.18, 0.07 },
+    border = { 0.95, 0.3, 0.25, 0.75 }, unlit = true })
+  warnBox:Hide()
+  function h:SetLive(on, value)
+    liveDot:SetShown(on and true or false)
+    liveText:SetText((on and value) or "")
+  end
+  function h:SetWarn(on)
+    warnBox:SetShown(on and true or false)
+  end
+  dd:HookScript("OnEnter", function(self)
+    if not GameTooltip:IsOwned(self) then GameTooltip:SetOwner(self, "ANCHOR_RIGHT") end
+    local added = false
+    if liveDot:IsShown() then
+      GameTooltip:AddLine(UI.NOW_TIP_COLOR .. ns.L["NOW_HERE"] .. "|r", 1, 1, 1, true)
+      added = true
+    end
+    if warnBox:IsShown() then
+      GameTooltip:AddLine("|cffff6050" .. ns.L["NOW_BLOCKS"] .. "|r", 1, 1, 1, true)
+      added = true
+    end
+    if added then GameTooltip:Show() end
+  end)
+  dd:HookScript("OnLeave", function(self) if GameTooltip:IsOwned(self) then GameTooltip:Hide() end end)
+
   function h:Refresh()
     build()
     if dd.GenerateMenu then pcall(dd.GenerateMenu, dd) end
@@ -1106,6 +1146,63 @@ function UI.Card(host, x, y, w, h)
   return c
 end
 
+-- Now dot -------------------------------------------------------------------------------------
+-- A small round light for what is true where you stand right now (1.3.2, Kim): above the time /
+-- weather / inside choice in simple Places, after a When label and on a Where row in the Look editor.
+-- It never means "picked" (that is the gold). Colour styles for trying (testing: /dusk nowdot
+-- <style>, settings.nowDot): orange (default, Kim: green = in effect, red = off, orange = true here),
+-- gradient (blue to gold), green, white, blue; darker at the bottom. Hover: "In effect where you are
+-- right now". (A slow pulse in the middle was tried and dropped, Kim: not visible, not needed.)
+-- UI.NowDot(parent, size) -> frame (hidden; :SetShown) ; UI.RepaintNowDots() after a style change.
+UI.NOW_STYLES = {
+  orange = { { 0.95, 0.42, 0.05 }, { 1, 0.68, 0.22 } },   -- default (Kim): between green (in effect) and red (off)
+  gradient = { UI.RING_BLUE, UI.RING_GOLD },
+  green = { { 0.12, 0.75, 0.12 }, { 0.5, 1, 0.5 } },
+  white = { { 0.7, 0.7, 0.74 }, { 1, 1, 1 } },
+  blue = { { 0.22, 0.36, 0.95 }, { 0.6, 0.74, 1 } },
+}
+UI.NOW_TIP_COLOR = "|cff40ff40"
+local nowDots = setmetatable({}, { __mode = "k" })
+local function paintNow(d)
+  local c = UI.NOW_STYLES[ns.cfg and ns.cfg.nowDot or "orange"] or UI.NOW_STYLES.orange
+  local lo, hi = c[1], c[2]
+  local file = UI.ART .. "Shapes\\dot"
+  UI.Gradient(d.core, "VERTICAL", lo, hi, file)
+  UI.Gradient(d.halo, "VERTICAL", { lo[1], lo[2], lo[3], 0.25 }, { hi[1], hi[2], hi[3], 0.25 }, file)
+end
+-- Size 5 (Kim: 7 with a wide halo looked too big): a 1 px dark edge and a faint glow just around it.
+function UI.NowDot(parent, size)
+  size = size or 5
+  local d = CreateFrame("Frame", nil, parent)
+  d:SetSize(size + 6, size + 6)
+  d.halo = d:CreateTexture(nil, "ARTWORK", nil, 0)
+  d.halo:SetSize(size * 1.8, size * 1.8)
+  d.halo:SetPoint("CENTER")
+  d.halo:SetBlendMode("ADD")
+  d.rim = d:CreateTexture(nil, "ARTWORK", nil, 1)   -- dark edge: stands out on gold and on slate
+  d.rim:SetTexture(UI.ART .. "Shapes\\dot")
+  d.rim:SetVertexColor(0, 0, 0, 0.6)
+  d.rim:SetSize(size + 1, size + 1)
+  d.rim:SetPoint("CENTER")
+  d.core = d:CreateTexture(nil, "ARTWORK", nil, 2)
+  d.core:SetSize(size, size)
+  d.core:SetPoint("CENTER")
+  paintNow(d)
+  nowDots[d] = true
+  d:EnableMouse(true)
+  d:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(UI.NOW_TIP_COLOR .. ns.L["NOW_HERE"] .. "|r", 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  d:SetScript("OnLeave", function(self) if GameTooltip:IsOwned(self) then GameTooltip:Hide() end end)
+  d:Hide()
+  return d
+end
+function UI.RepaintNowDots()
+  for d in pairs(nowDots) do paintNow(d) end
+end
+
 -- Segmented control ----------------------------------------------------------------------------
 --   [ Canals | Undercity | Everywhere ]
 -- A row of joined buttons, one of them picked (as macOS). Widths follow the texts.
@@ -1153,13 +1250,20 @@ function UI.Segmented(parent, width, o)
     end)
     b:SetScript("OnEnter", function(self)
       local it = items[self.index]
-      if not it or not (it[4] or it[5] or self.text:IsTruncated()) then return end
+      local now = self.nowDot:IsShown()
+      if not it or not (it[4] or it[5] or now or self.text:IsTruncated()) then return end
       GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
       GameTooltip:AddLine(it[2], 1, 1, 1)
       if it[4] then GameTooltip:AddLine(it[4], 0.8, 0.8, 0.8, true) end
+      if now then GameTooltip:AddLine(UI.NOW_TIP_COLOR .. ns.L["NOW_HERE"] .. "|r", 1, 1, 1, true) end
       GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function(self) if GameTooltip:IsOwned(self) then GameTooltip:Hide() end end)
+    -- What is true where you stand (o.now): a dot just above the choice, in the gap between the rows
+    b.nowDot = UI.NowDot(f)
+    b.nowDot:SetFrameLevel(f:GetFrameLevel() + 6)
+    b.nowDot:SetPoint("CENTER", b, "TOP", 0, 8)
+    b.nowDot.owner = b
     buttons[i] = b
     return b
   end
@@ -1173,6 +1277,8 @@ function UI.Segmented(parent, width, o)
   function f:Refresh()
     items = o.items() or {}
     local cur = o.get()
+    local now = o.now and o.now()
+    if type(now) ~= "table" then now = now and { [now] = true } or {} end
     -- Each choice gets room by the length of its label; when the labels need more than the row has
     -- (long translations), they all get a smaller font first, down to FIT_MIN (then "...")
     local need, total, textW, fixed = {}, 0, 0, 0
@@ -1236,9 +1342,13 @@ function UI.Segmented(parent, width, o)
         b.text:SetShadowOffset(1, -1)
       end
       b:SetEnabled(enabled)
+      b.nowDot:SetShown(now[it[1]] and true or false)
       b:Show()
     end
-    for i = #items + 1, #buttons do buttons[i]:Hide() end
+    for i = #items + 1, #buttons do
+      buttons[i]:Hide()
+      buttons[i].nowDot:Hide()
+    end
     f:SetAlpha(enabled and 1 or 0.4)
   end
   function f:SetEnabled(on)
@@ -1515,39 +1625,23 @@ function UI.LightSlider(parent, width, o)
 end
 
 -- Clear X, search box, help icon ----------------------------------------------------------------
--- BigNoteBox's round clear X (Dukul's art, Assets/clear-x): coloured, never tinted; pressed =
--- dimmed and 1 px down-right.
+-- The round clear / remove X (1.3.2, Kim: the last borrowed art, BigNoteBox's red X, did not fit):
+-- the title bar's round button with its X (Close), quiet and grey at rest like the help "?", its
+-- colours back while the mouse is on it. Search boxes, the Look editor's Where rows, simple Styles.
+-- Callers may still SetScript("OnClick") on it.
+local CLEAR_REST = 0.55
 function UI.ClearX(parent, size, onClick, tip)
-  local btn = CreateFrame("Button", nil, parent)
-  btn:SetSize(size, size)
-  local tx = btn:CreateTexture(nil, "ARTWORK")
-  tx:SetSize(size, size)
-  tx:SetPoint("CENTER")
-  tx:SetTexture(UI.ART .. "Buttons\\clear-x")
-  local hi = btn:CreateTexture(nil, "HIGHLIGHT")
-  hi:SetAllPoints(tx)
-  hi:SetTexture(UI.ART .. "Buttons\\clear-x")
-  hi:SetBlendMode("ADD")
-  hi:SetAlpha(0.25)
-  local function look(down)
-    tx:SetPoint("CENTER", down and 1 or 0, down and -1 or 0)
-    tx:SetAlpha(down and 0.5 or 1)
+  local btn = UI.TitleButton(parent, size, "x", { tip = tip, onClick = onClick })
+  local function grey(on)
+    for _, r in ipairs({ btn:GetRegions() }) do
+      if r.SetDesaturated then r:SetDesaturated(on) end
+    end
+    btn:SetAlpha(on and CLEAR_REST or 1)
   end
-  btn:HookScript("OnMouseDown", function() look(true) end)
-  btn:HookScript("OnMouseUp", function() look(false) end)
-  btn:HookScript("OnHide", function() look(false) end)
-  btn:HookScript("OnLeave", function(self)
-    look(false)
-    if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
-  end)
-  if tip then
-    btn:HookScript("OnEnter", function(self)
-      GameTooltip:SetOwner(self, "ANCHOR_TOP")
-      GameTooltip:AddLine(tip, 1, 1, 1)
-      GameTooltip:Show()
-    end)
-  end
-  if onClick then btn:SetScript("OnClick", onClick) end
+  grey(true)
+  btn:HookScript("OnEnter", function() grey(false) end)
+  btn:HookScript("OnLeave", function() grey(true) end)
+  btn:HookScript("OnHide", function() grey(true) end)
   return btn
 end
 

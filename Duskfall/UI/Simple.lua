@@ -431,6 +431,7 @@ function SP.Create(parent, hooks)
       return out
     end,
     get = function() return sel.time or "any" end,
+    now = function() return (D.state.env or S.Snapshot()).period end,
     set = function(v)
       if v == "any" then v = nil end
       pick({ key = sel.key, time = v, io = sel.io, weather = sel.weather }, picked and "list" or "row")
@@ -447,6 +448,8 @@ function SP.Create(parent, hooks)
       return out
     end,
     get = function() return sel.weather or "any" end,
+    -- Clear is no bad weather; "other" (type 4) has no choice here, so no dot
+    now = function() return (D.state.env or S.Snapshot()).weather or "clear" end,
     set = function(v)
       if v == "any" then v = nil end
       pick({ key = sel.key, time = sel.time, io = sel.io, weather = v }, picked and "list" or "row")
@@ -466,6 +469,11 @@ function SP.Create(parent, hooks)
       return out
     end,
     get = function() return sel.io or "any" end,
+    -- Both can be true: under water outdoors lights Outdoors and Underwater (as the Looks match)
+    now = function()
+      local env = D.state.env or S.Snapshot()
+      return { indoors = env.indoors, outdoors = not env.indoors, underwater = env.underwater }
+    end,
     set = function(v)
       if v == "any" then v = nil end
       pick({ key = sel.key, time = sel.time, io = v, weather = sel.weather }, picked and "list" or "row")
@@ -1043,7 +1051,26 @@ function SP.Create(parent, hooks)
     refreshList()
   end
 
+  -- The card's clock moves on its own: once a second while the page shows, a new minute redraws it
+  -- (only the hour and minute; the rest waits for Detect, so doorways do not flicker here first)
+  local clockTicker
+  local function tickClock()
+    local env = D.state.env
+    if not env or not f:IsVisible() then return end
+    local h, m = S.Clock()
+    if h ~= env.hour or m ~= env.min then
+      local copy = {}
+      for k, v in pairs(env) do copy[k] = v end
+      copy.hour, copy.min = h, m
+      refreshCard(copy)
+    end
+  end
+  f:HookScript("OnHide", function()
+    if clockTicker then clockTicker:Cancel() clockTicker = nil end
+  end)
+
   f:SetScript("OnShow", function()
+    if not clockTicker then clockTicker = C_Timer.NewTicker(1, function() ns.Safe(tickClock, "card clock") end) end
     local env = D.state.env or S.Snapshot()
     lastPlace = placeID(env)
     -- Back from the mini panel: keep the setting that was being adjusted

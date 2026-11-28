@@ -419,6 +419,13 @@ local function handler(msg)
   elseif cmd == "lang" then langCmd(args)       -- testing translations (not in help)
   elseif cmd == "pseudo" then pseudoCmd(args)   -- testing: strings that skip ns.L, overflow
   elseif cmd == "winter" or cmd == "snow" then winterCmd(args)   -- testing: the snow out of season
+  elseif cmd == "nowdot" then   -- testing (1.3.2): the now dots' colour
+    local style = args[2] and args[2]:lower()
+    if style and ns.UI.NOW_STYLES[style] then
+      ns.cfg.nowDot = style
+      ns.UI.RepaintNowDots()
+    end
+    ns.Print("now dot: %s (orange, gradient, green, white, blue)", ns.cfg.nowDot or "orange")   --noloc
   elseif cmd == "slugtest" then   -- testing: every script in plain and Slug text (UI/SlugTest.lua)
     if ns.SlugTest then ns.SlugTest.Toggle() end
   elseif cmd == "debug" then

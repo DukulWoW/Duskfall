@@ -51,6 +51,7 @@ local function clock()
   local h, m = GetGameTime()
   return h or 12, m or 0
 end
+S.Clock = clock   -- hour, minute (game or local time, as Settings says)
 
 function S.Period(hour)
   local b = (ns.cfg and ns.cfg.buckets) or ns.DEFAULTS.buckets
@@ -141,6 +142,8 @@ local function whereScore(str, env)
   return nil
 end
 
+S.WhereScore = whereScore   -- one Where entry here: its score, or nil (the Look editor's now dots)
+
 -- The best score of the Look's Where list, 0 when it has no active Where (everywhere), nil = no match.
 function S.LookWhere(look, env)
   local any, best = false, nil
@@ -205,6 +208,8 @@ local function whenMatch(str, env)
   if neg then return not r end
   return r
 end
+
+S.WhenMatch = whenMatch   -- one When entry here: true / false / nil (the Look editor's amber edges)
 
 -- The number of active When conditions when all match, nil when one does not.
 function S.LookWhen(look, env)
