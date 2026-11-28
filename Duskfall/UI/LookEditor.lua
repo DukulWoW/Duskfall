@@ -23,7 +23,11 @@ local GREY = "|cff9d9d9d"
 local FLAGS = {
   { "indoors", L["INDOORS"] }, { "resting", L["LE_RESTING"] }, { "combat", L["LE_COMBAT"] }, { "mounted", L["LE_MOUNTED"] },
   { "swimming", L["LE_SWIMMING"] }, { "underwater", L["UNDERWATER"] }, { "ghost", L["LE_GHOST"] },
+  { "torch", L["LE_TORCH"], L["LE_TORCH_TIP"] },   -- 1.3.2
 }
+-- Weather (1.3.2): any bad weather, one kind, or clear ("weather", "weather:<kind>", "!weather")
+local WEATHERS = { { "any", L["LE_ANY"] }, { "bad", L["WX_BAD"] }, { "rain", L["WX_RAIN"] }, { "snow", L["WX_SNOW"] },
+                   { "sand", L["WX_SAND"] }, { "other", L["WX_OTHER"] }, { "clear", L["WX_CLEAR"] } }
 local ANY_YES_NO = { { "any", L["LE_ANY"] }, { "yes", L["LE_YES"] }, { "no", L["LE_NO"] } }
 local TIMES = { { "any", L["LE_ANY"] }, { "dawn", L["PERIOD_DAWN"] }, { "day", L["PERIOD_DAY"] }, { "dusk", L["PERIOD_DUSK"] },
                 { "night", L["PERIOD_NIGHT"] }, { "custom", L["LE_CUSTOM"] } }
@@ -71,6 +75,32 @@ local function setFlag(look, f, v)
     if not (b == f or (f == "indoors" and b == "outdoors")) then keep[#keep + 1] = s end
   end
   if v == "yes" then keep[#keep + 1] = f elseif v == "no" then keep[#keep + 1] = "!" .. f end
+  look.when = keep
+end
+
+local function isWeather(b) return b == "weather" or b:find("^weather:") ~= nil end
+
+local function weatherState(look)
+  for _, s in ipairs(look.when or {}) do
+    if s:sub(1, 1) ~= "~" then
+      local neg = s:sub(1, 1) == "!"
+      local b = bare(s)
+      if b == "weather" then return neg and "clear" or "bad" end
+      local kind = b:match("^weather:(%a+)$")
+      if kind and not neg then return kind end
+    end
+  end
+  return "any"
+end
+
+local function setWeather(look, v)
+  local keep = {}
+  for _, s in ipairs(look.when or {}) do
+    if not isWeather(bare(s)) then keep[#keep + 1] = s end
+  end
+  if v == "bad" then keep[#keep + 1] = "weather"
+  elseif v == "clear" then keep[#keep + 1] = "!weather"
+  elseif v ~= "any" then keep[#keep + 1] = "weather:" .. v end
   look.when = keep
 end
 
@@ -208,6 +238,7 @@ function E.Create(parent, hooks)
   back:SetPoint("TOPLEFT", ed, "TOPLEFT", 12, -10)
   local title = UI.Header(ed, L["LE_TITLE"])
   title:SetFontObject("GameFontNormalLarge")
+  UI.Slug(title)
   title:SetPoint("LEFT", back, "RIGHT", 8, 0)
   local from = UI.Label(ed, "")
   from:SetPoint("LEFT", title, "RIGHT", 12, 0)
@@ -661,12 +692,14 @@ function E.Create(parent, hooks)
   whenTip:SetPoint("LEFT", whenHead, "RIGHT", 8, 0)
   whenTip:SetTextColor(0.65, 0.65, 0.65)
 
-  local DD_W, DD_STEP = 160, 48
+  -- Rows (1.3.2: Torch and Weather added, rows 2 px tighter so "Here now" still fits the card):
+  -- 0-3 the yes / no switches (Torch beside Ghost), 4 Weather | Time, 5 custom time, 6 Here now
+  local DD_W, DD_STEP = 160, 46
   for i, f in ipairs(FLAGS) do
     local c = (i - 1) % 2
     local r = math.floor((i - 1) / 2)
     local dd = add(UI.Dropdown(col2, DD_W, { label = f[2], items = ANY_YES_NO,
-      tip = (f[1] == "indoors") and L["LE_INDOORS_TIP"] or nil,
+      tip = (f[1] == "indoors") and L["LE_INDOORS_TIP"] or f[3],
       get = function() return flagState(look, f[1]) end,
       set = function(v) setFlag(look, f[1], v) apply() end }))
     dd:SetPoint("TOPLEFT", col2, "TOPLEFT", c * (DD_W + 20), -24 - r * DD_STEP)
@@ -691,11 +724,16 @@ function E.Create(parent, hooks)
       custom:Refresh()
       apply()
     end }))
-  timeDD:SetPoint("TOPLEFT", col2, "TOPLEFT", DD_W + 20, -24 - 3 * DD_STEP)
+  timeDD:SetPoint("TOPLEFT", col2, "TOPLEFT", DD_W + 20, -24 - 4 * DD_STEP)
+
+  local weatherDD = add(UI.Dropdown(col2, DD_W, { label = L["LE_WEATHER"], tip = L["LE_WEATHER_TIP"], items = WEATHERS,
+    get = function() return weatherState(look) end,
+    set = function(v) setWeather(look, v) apply() end }))
+  weatherDD:SetPoint("TOPLEFT", col2, "TOPLEFT", 0, -24 - 4 * DD_STEP)
 
   -- Custom From / To: hour + minute, as BNB's alarm picker
   custom = CreateFrame("Frame", nil, col2)
-  custom:SetPoint("TOPLEFT", col2, "TOPLEFT", 0, -24 - 4 * DD_STEP)
+  custom:SetPoint("TOPLEFT", col2, "TOPLEFT", 0, -24 - 5 * DD_STEP)
   custom:SetSize(COL_W, UI.DROPDOWN_H)
   local HOURS, MINS = {}, {}
   local function hourItems()
@@ -738,7 +776,7 @@ function E.Create(parent, hooks)
 
   -- What the Look does where you stand
   local nowHead = UI.Header(col2, L["LE_HERE_NOW"])
-  nowHead:SetPoint("TOPLEFT", col2, "TOPLEFT", 0, -24 - 5 * DD_STEP - 8)
+  nowHead:SetPoint("TOPLEFT", col2, "TOPLEFT", 0, -24 - 6 * DD_STEP - 8)
   local nowText = UI.Label(col2, "", "GameFontHighlight")
   nowText:SetPoint("TOPLEFT", nowHead, "BOTTOMLEFT", 0, -6)
   nowText:SetPoint("RIGHT", col2, "RIGHT", 0, 0)

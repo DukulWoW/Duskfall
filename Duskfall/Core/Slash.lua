@@ -56,6 +56,8 @@ local function parseWhen(list, from)
       out[#out + 1] = neg .. "time:" .. bare
     elseif S.FLAGS[bare] then
       out[#out + 1] = neg .. bare
+    elseif bare:match("^weather:%a+$") and tContains(S.WEATHER, bare:sub(9)) then
+      out[#out + 1] = neg .. bare
     else
       return nil, list[i]
     end
@@ -106,9 +108,10 @@ local function status()
   if env.sub then place[#place + 1] = env.sub end
   if #place == 0 then place[1] = L["SL_UNKNOWN"] end
   local flags = {}
-  for _, f in ipairs({ "indoors", "resting", "combat", "mounted", "swimming", "underwater", "ghost" }) do
+  for _, f in ipairs({ "indoors", "resting", "combat", "mounted", "swimming", "underwater", "ghost", "torch" }) do
     if env[f] then flags[#flags + 1] = f end
   end
+  if env.weather then flags[#flags + 1] = "weather:" .. env.weather end   --noloc
   if not env.indoors then table.insert(flags, 1, "outdoors") end
   flags[#flags + 1] = string.format("%s %02d:%02d", env.period, env.hour, env.min)
   print("  " .. table.concat(place, " > ") .. "  " .. G .. "[" .. table.concat(flags, ", ") .. "]|r")
@@ -415,7 +418,9 @@ local function handler(msg)
     if ns.Moon then ns.Moon.Report() end
   elseif cmd == "lang" then langCmd(args)       -- testing translations (not in help)
   elseif cmd == "pseudo" then pseudoCmd(args)   -- testing: strings that skip ns.L, overflow
-  elseif cmd == "winter" then winterCmd(args)   -- testing: the snow out of season
+  elseif cmd == "winter" or cmd == "snow" then winterCmd(args)   -- testing: the snow out of season
+  elseif cmd == "slugtest" then   -- testing: every script in plain and Slug text (UI/SlugTest.lua)
+    if ns.SlugTest then ns.SlugTest.Toggle() end
   elseif cmd == "debug" then
     ns.cfg.debug = not ns.cfg.debug
     ns.Print(L["SL_DEBUG"], ns.cfg.debug and L["SL_ON"] or L["SL_OFF"])

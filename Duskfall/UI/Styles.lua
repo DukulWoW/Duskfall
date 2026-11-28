@@ -214,6 +214,7 @@ W.AddTab("styles", L["TAB_STYLES"], function(tab)
 
   local title = UI.Header(right, "")
   title:SetFontObject("GameFontNormalLarge")
+  UI.Slug(title)
   title:SetPoint("TOPLEFT", right, "TOPLEFT", 4, -12)
   title:SetPoint("RIGHT", right, "RIGHT", -4, 0)
   title:SetWordWrap(false)

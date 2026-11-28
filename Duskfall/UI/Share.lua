@@ -21,7 +21,7 @@ local SHORT = { gamma = "g", brightness = "b", contrast = "c", bloom = "bl" }
 local LONG = { g = "gamma", b = "brightness", c = "contrast", bl = "bloom" }
 local MODES = { instant = true, fade = true, adapt = true }
 local FLAGS = { indoors = true, outdoors = true, resting = true, combat = true, mounted = true, swimming = true,
-                underwater = true, ghost = true }
+                underwater = true, ghost = true, torch = true, weather = true }
 
 local function esc(s)
   return (tostring(s or ""):gsub("[%%^,;|]", function(c) return string.format("%%%02X", c:byte()) end))
@@ -83,6 +83,8 @@ end
 local function validWhen(s)
   local k = s:gsub("^~", ""):gsub("^!", "")
   if FLAGS[k] then return true end
+  local wx = k:match("^weather:(%a+)$")
+  if wx then return wx == "rain" or wx == "snow" or wx == "sand" or wx == "other" end
   local t = k:match("^time:(.+)$")
   if not t then return false end
   return t == "dawn" or t == "day" or t == "dusk" or t == "night" or t:match("^%d%d?:%d%d%-%d%d?:%d%d$") ~= nil

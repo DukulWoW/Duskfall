@@ -36,6 +36,7 @@ local function signature(env)
   local parts = {
     tostring(env.instance), tostring(env.itype), tostring(env.zone), tostring(env.map), tostring(env.sub),
     b(env.indoors), b(env.resting), b(env.combat), b(env.mounted), b(env.swimming), b(env.underwater), b(env.ghost),
+    b(env.torch), tostring(env.weather),   -- 1.3.2: picked up by the 0.5 s tick like the rest
   }
   local base = table.concat(parts, "|")
   if usesTime(R.ActiveStyle()) then return base .. "|" .. env.hour .. ":" .. env.min, base end
@@ -240,7 +241,9 @@ ns.On("CVAR_UPDATE", function(name, value)
   T.Drop(ch.key)
   ns.db.lastApplied[ch.key] = v
   ns.Debug("held %s = %s", ch.key, tostring(v))
-  if not state.hinted then
+  -- 1.3.2: the "Keep this for here?" toast asks instead, when the game's Settings window was used
+  local asked = ns.KeepHere and ns.KeepHere.OnHeld(ch.key)
+  if not asked and not state.hinted then
     state.hinted = true
     ns.Print(ns.L["DETECT_HELD_HINT"], ch.label)
   end

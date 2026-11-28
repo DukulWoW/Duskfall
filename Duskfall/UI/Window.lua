@@ -95,6 +95,8 @@ function W.UpdateTitle()
   if not ns.cfg.enabled then t = "Duskfall  |cffff6060" .. L["WIN_TITLE_OFF"] .. "|r" end   --noloc
   if frame.SetTitle then frame:SetTitle(t)
   elseif frame.TitleContainer and frame.TitleContainer.TitleText then frame.TitleContainer.TitleText:SetText(t) end
+  local tt = frame.TitleContainer and frame.TitleContainer.TitleText or frame.TitleText
+  if tt then UI.Slug(tt) end   -- crisp title (1.3.2)
 end
 
 function W.UpdateStatus()

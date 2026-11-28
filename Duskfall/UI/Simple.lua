@@ -21,6 +21,7 @@ local LABEL_W = 62       -- at least; wider when a translated label needs it
 local LIST_ROW_H = 40
 local ROW_GAP = 40       -- Place / Time / Inside rows
 local SLIDER_GAP = 44    -- the sliders (the mini panel keeps 36)
+local VALUE_COL = 54     -- the sliders' value column, measured when the page is built (1.3.2)
 local PREVIEW_SECONDS = 10
 local EVERYWHERE = "*"
 local GREY = "|cff9d9d9d"
@@ -69,6 +70,13 @@ local function compareButton(parent, w, icon)
   return b
 end
 
+-- Weather in simple mode (1.3.2, Kim): rain, snow, sandstorm or clear; bad weather in general and
+-- "other" stay Advanced. sel.weather <-> the When string.
+local WEATHER_WHEN = { rain = "weather:rain", snow = "weather:snow", sand = "weather:sand", clear = "!weather" }
+local WEATHER_OF_WHEN = {}
+for k, v in pairs(WEATHER_WHEN) do WEATHER_OF_WHEN[v] = k end
+local SIMPLE_WEATHERS = { "rain", "snow", "sand", "clear" }
+
 local function shapeOf(look)
   if look.on == false or look.absolute then return nil end
   if not UI.ScopeIsGlobal(look.scope) then return nil end
@@ -76,17 +84,19 @@ local function shapeOf(look)
   if #where > 1 then return nil end
   local key = where[1]
   if key and key:find("^[~!]") then return nil end
-  local time, io
+  local time, io, weather
   for _, s in ipairs(look.when or {}) do
     local t = s:match("^time:(%a+)$")
+    local wx = WEATHER_OF_WHEN[s]
     if t and PERIOD_NAME[t] and not time then time = t
     elseif (s == "indoors" or s == "outdoors" or s == "underwater") and not io then io = s
+    elseif wx and not weather then weather = wx
     else return nil end
   end
-  return { key = key, time = time, io = io }
+  return { key = key, time = time, io = io, weather = weather }
 end
 
-local function sameShape(a, b) return a.key == b.key and a.time == b.time and a.io == b.io end
+local function sameShape(a, b) return a.key == b.key and a.time == b.time and a.io == b.io and a.weather == b.weather end
 
 local function findLook(sh)
   for _, look in ipairs(R.ActiveStyle().looks) do
@@ -128,8 +138,11 @@ local function describe(sh, long)
   local s = placeLabel(sh.key, long)
   if sh.io then s = L["SP_IO_" .. sh.io:upper()]:format(s) end
   if sh.time then s = L["SP_AT_" .. sh.time:upper()]:format(s) end
+  if sh.weather then s = L["SP_WX_" .. sh.weather:upper()]:format(s) end
   return s
 end
+
+SP.Describe = describe   -- UI/KeepHere.lua names the place it keeps a change for
 
 local function lookLabel(look)
   local sh = shapeOf(look)
@@ -163,6 +176,7 @@ local function newLook(sh)
   local when = {}
   if sh.time then when[#when + 1] = "time:" .. sh.time end
   if sh.io then when[#when + 1] = sh.io end
+  if sh.weather then when[#when + 1] = WEATHER_WHEN[sh.weather] end
   local look = { id = ns.NewID("l"), name = describe(sh), on = true, scope = { global = true }, absolute = false,
                  where = sh.key and { sh.key } or {}, when = when, values = {} }
   table.insert(R.ActiveStyle().looks, look)
@@ -283,7 +297,7 @@ function SP.Create(parent, hooks)
     if look then
       for i, l in ipairs(R.ActiveStyle().looks) do if l == look then idx = i break end end
     end
-    miniBefore[#miniBefore + 1] = { sh = { key = sel.key, time = sel.time, io = sel.io }, look = look, idx = idx,
+    miniBefore[#miniBefore + 1] = { sh = { key = sel.key, time = sel.time, io = sel.io, weather = sel.weather }, look = look, idx = idx,
                                     values = look and UI.DeepCopy(look.values or {}) or nil }
     if onMiniChange then onMiniChange() end
   end
@@ -392,7 +406,7 @@ function SP.Create(parent, hooks)
       local key = v
       if key == EVERYWHERE then key = nil end
       -- A place where you are follows you; only the Your places pick (first button) stays put
-      pick({ key = key, time = sel.time, io = sel.io }, (picked and key == sel.key) and "list" or "row")
+      pick({ key = key, time = sel.time, io = sel.io, weather = sel.weather }, (picked and key == sel.key) and "list" or "row")
     end })
   local function tip(label, topic, title, text)
     local q = UI.HelpIcon(left, topic, title, text)
@@ -400,20 +414,45 @@ function SP.Create(parent, hooks)
   end
   tip(row(L["SP_PLACE"], placeSeg), "wins", L["SP_PLACE"], L["SP_PLACE_TIP"])
 
-  local timeSeg = UI.Segmented(left, SEG_W, {
+  -- Time and Weather share a row (1.3.2, Kim): the times of day as icons only (names in their
+  -- tooltips), then "Weather" and its icons. Both 32 x 32 for the 20 px buttons: Assets/Weather/ui-<kind>
+  -- and Assets/Day/ui-<period>-small (placeholders until Kim's art; the big Day medallions stay for
+  -- the Time of day page)
+  local GAPX = 12
+  local wLabel = UI.Label(left, L["LE_WEATHER"], "GameFontNormal")
+  local wLabelW = math.ceil(wLabel:GetUnboundedStringWidth()) + 6
+  local HALF_W = math.floor((SEG_W - GAPX - wLabelW) / 2)
+  local timeSeg = UI.Segmented(left, HALF_W, {
     items = function()
-      local out = { { "any", L["SP_ANY_TIME"], nil, L["SP_ANY_TIME_TIP"] } }
+      local out = { { "any", L["SP_ANY_T"], nil, L["SP_ANY_TIME_TIP"] } }
       for _, p in ipairs(PERIODS) do
-        out[#out + 1] = { p, PERIOD_NAME[p], UI.ART .. "Day\\ui-" .. p, L["SP_TIME_" .. p:upper()] }
+        out[#out + 1] = { p, PERIOD_NAME[p], UI.ART .. "Day\\ui-" .. p .. "-small", L["SP_TIME_" .. p:upper()], true }
       end
       return out
     end,
     get = function() return sel.time or "any" end,
     set = function(v)
       if v == "any" then v = nil end
-      pick({ key = sel.key, time = v, io = sel.io }, picked and "list" or "row")
+      pick({ key = sel.key, time = v, io = sel.io, weather = sel.weather }, picked and "list" or "row")
     end })
+  local weatherY = y
   tip(row(L["SP_TIME"], timeSeg), "time", L["SP_TIME"], L["SP_TIME_TIP"])
+  local WX_NAME = { rain = L["WX_RAIN"], snow = L["WX_SNOW"], sand = L["WX_SAND"], clear = L["WX_CLEAR"] }
+  local weatherSeg = UI.Segmented(left, SEG_W - HALF_W - GAPX - wLabelW, {
+    items = function()
+      local out = { { "any", L["SP_ANY_W"], nil, L["SP_ANY_WEATHER_TIP"] } }
+      for _, w in ipairs(SIMPLE_WEATHERS) do
+        out[#out + 1] = { w, WX_NAME[w], UI.ART .. "Weather\\ui-" .. w, L["SP_WX_" .. w:upper() .. "_TIP"], true }
+      end
+      return out
+    end,
+    get = function() return sel.weather or "any" end,
+    set = function(v)
+      if v == "any" then v = nil end
+      pick({ key = sel.key, time = sel.time, io = sel.io, weather = v }, picked and "list" or "row")
+    end })
+  wLabel:SetPoint("TOPLEFT", left, "TOPLEFT", 12 + labelW + HALF_W + GAPX, weatherY - 5)
+  weatherSeg:SetPoint("TOPLEFT", left, "TOPLEFT", 12 + labelW + HALF_W + GAPX + wLabelW, weatherY)
 
   local ioSeg = UI.Segmented(left, SEG_W, {
     items = function()
@@ -429,23 +468,39 @@ function SP.Create(parent, hooks)
     get = function() return sel.io or "any" end,
     set = function(v)
       if v == "any" then v = nil end
-      pick({ key = sel.key, time = sel.time, io = v }, picked and "list" or "row")
+      pick({ key = sel.key, time = sel.time, io = v, weather = sel.weather }, picked and "list" or "row")
     end })
   tip(row(L["SP_INSIDE"], ioSeg), "wins", L["SP_INSIDE"], L["SP_INSIDE_TIP"])
 
   -- Left: the sliders --------------------------------------------------------------------------
+  -- The value column is as wide as the widest value it shows, in this language's font, so the values
+  -- end at the rows' right edge and the tracks get the rest (Kim, 1.3.2)
+  do
+    local m = left:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    local w = 0
+    for _, t in ipairs({ "(+0.00)", "(-0.00)" }) do m:SetText(t) w = math.max(w, m:GetUnboundedStringWidth()) end   --noloc
+    m:SetFontObject("GameFontHighlight")
+    for _, t in ipairs({ "2.80", "100" }) do m:SetText(t) w = math.max(w, m:GetUnboundedStringWidth()) end   --noloc
+    m:Hide()
+    VALUE_COL = math.ceil(w) + 2
+  end
   y = y - 18
   local sliders = {}
   local function sliderOpts(def, lineH)
     local ch = C.byKey[def.key]
     return { label = ch.label, min = def.min, max = def.max, step = def.step,
       from = UI.CHANNEL_GRADIENT[def.key].from, to = UI.CHANNEL_GRADIENT[def.key].to, tip = def.tip,
-      -- What you get, as the game's own slider shows it, and the change from your baseline (Kim)
+      -- What you get, as the game's own slider shows it, and under it the change from your baseline
+      -- (Kim; 1.3.2: the change on its own line, so the value column is narrow and the track longer)
+      valueW = VALUE_COL,
       fmt = function(v)
         local base = ns.db.baseline and ns.db.baseline[def.key] or 0
+        return C.Format(def.key, C.Clamp(def.key, base + v))
+      end,
+      sub = function(v)
         local t = C.Format(def.key, v)
         if v > 0 then t = "+" .. t end
-        return C.Format(def.key, C.Clamp(def.key, base + v)) .. "  " .. GREY .. "(" .. t .. ")|r"
+        return "(" .. t .. ")"
       end,
       zero = function()
         local base = ns.db.baseline and ns.db.baseline[def.key] or 0
@@ -698,6 +753,7 @@ function SP.Create(parent, hooks)
   right:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -8, 0)
   local head = UI.Header(right, L["SP_YOUR_PLACES"])
   head:SetFontObject("GameFontNormalLarge")
+  UI.Slug(head)
   head:SetPoint("TOPLEFT", right, "TOPLEFT", 4, -14)
   local headSub = UI.Label(right, L["SP_CLICK_ONE"])
   headSub:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -6)
@@ -848,7 +904,7 @@ function SP.Create(parent, hooks)
       r.vals:SetText(e.kind)
       r.tag:SetText("")
       r.dot:Hide()
-      r.sel:SetShown(sel.key == e.place and not sel.time and not sel.io)
+      r.sel:SetShown(sel.key == e.place and not sel.time and not sel.io and not sel.weather)
       r.name:SetTextColor(0.85, 0.85, 0.85)
       r:SetScript("OnClick", function(_, button)
         if button == "LeftButton" then pick({ key = e.place }, "list") end
@@ -865,7 +921,7 @@ function SP.Create(parent, hooks)
       if button == "RightButton" then
         removeMenu(self, e.look)
       elseif e.shape then
-        pick({ key = e.shape.key, time = e.shape.time, io = e.shape.io }, "list")
+        pick({ key = e.shape.key, time = e.shape.time, io = e.shape.io, weather = e.shape.weather }, "list")
       elseif hooks.openAdvanced then
         ns.Safe(hooks.openAdvanced, "open advanced", e.look)
       end
@@ -927,8 +983,13 @@ function SP.Create(parent, hooks)
       if env.sub then parts[#parts + 1] = env.sub end
       parts[#parts + 1] = env.indoors and L["INDOORS"] or L["OUTDOORS"]
     end
-    parts[#parts + 1] = "|T" .. UI.ART .. "Day\\ui-" .. env.period .. ":16|t " .. PERIOD_NAME[env.period] ..
+    parts[#parts + 1] = "|T" .. UI.ART .. "Day\\ui-" .. env.period .. "-small:16|t " .. PERIOD_NAME[env.period] ..
       " " .. ns.FormatHour(env.hour, env.min)
+    -- Bad weather where you stand (1.3.2): its icon and name; clear weather says nothing
+    if env.weather then
+      local icon = env.weather ~= "other" and ("|T" .. UI.ART .. "Weather\\ui-" .. env.weather .. ":16|t ") or ""   --noloc
+      parts[#parts + 1] = icon .. (L["WX_" .. env.weather:upper()] or L["WX_BAD"])
+    end
     subText:SetText(table.concat(parts, GREY .. "   /   |r"))
     if not ns.cfg.enabled then
       nowText:SetText("|cffff4040" .. L["SP_OFF"] .. "|r")
@@ -971,6 +1032,7 @@ function SP.Create(parent, hooks)
     if full then
       placeSeg:Refresh()
       timeSeg:Refresh()
+      weatherSeg:Refresh()
       ioSeg:Refresh()   -- its choices follow the place (no indoors / outdoors in dungeons)
       for _, s in ipairs(sliders) do s:Refresh() end
     end

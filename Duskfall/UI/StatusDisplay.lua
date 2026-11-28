@@ -92,6 +92,8 @@ end
 
 -- Shared with the broker (UI/Broker.lua: its text and mouse wheel)
 SD.LightGet, SD.LightSet = lightGet, lightSet
+-- And with "Keep this for here?" (UI/KeepHere.lua): it saves into the same setting
+SD.LightShape = lightShape
 
 -- "+20%", "-35%", "0%"
 function SD.LightText(v)

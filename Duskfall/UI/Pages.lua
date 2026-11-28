@@ -90,13 +90,28 @@ local function buildGeneral(p)
   local controls = {}
   -- Top row (Kim, 2026-11-27): Duskfall on the left, Sound on the right
   local HALF = math.floor((FULL_W - 12) / 2)
-  local _, top = card(p, 12, -50, HALF, 108, "Duskfall", nil, controls)   --noloc
-  top(UI.Check(p, { label = L["GEN_ON"], tip = L["SET_ON_TIP"],
+  local topCard, top = card(p, 12, -50, HALF, 108, "Duskfall", nil, controls)   --noloc
+  -- A switch's label fitted to the room it has (smaller, then cut with a hover)
+  local function fit(sw, w)
+    local _, size = sw.Text:GetFont()
+    UI.FitText(sw.Text, w, size)
+    sw:SetLabel(sw.Text:GetText())
+    return sw
+  end
+  -- On and Debug share the first row; "Keep this for here?" (1.3.2) has the second to itself
+  local INNER = HALF - 32
+  local DEBUG_X = math.floor(INNER / 2)
+  top(fit(UI.Check(p, { label = L["GEN_ON"], tip = L["SET_ON_TIP"],
     get = function() return ns.cfg.enabled end,
-    set = function(v) D.SetEnabled(v) W.UpdateStatus() end }), 26, 4)
-  top(UI.Check(p, { label = L["GEN_DEBUG"], tip = L["GEN_DEBUG_TIP"],
+    set = function(v) D.SetEnabled(v) W.UpdateStatus() end }), DEBUG_X - 50), 26, 4)
+  local dbg = fit(UI.Check(p, { label = L["GEN_DEBUG"], tip = L["GEN_DEBUG_TIP"],
     get = function() return ns.cfg.debug end,
-    set = function(v) ns.cfg.debug = v end }), 26, 4)
+    set = function(v) ns.cfg.debug = v end }), INNER - DEBUG_X - 42)
+  dbg:SetPoint("TOPLEFT", topCard, "TOPLEFT", 16 + DEBUG_X, -42)
+  controls[#controls + 1] = dbg
+  top(fit(UI.Check(p, { label = L["KH_SET"], tip = L["KH_SET_TIP"],
+    get = function() return ns.cfg.keepAsk ~= false end,
+    set = function(v) ns.cfg.keepAsk = v end }), INNER - 42), 26, 4)
 
   -- Sound (Core/Sound.lua): two sounds, each on / off with its own choice and a Play button; the
   -- channel on the title line
@@ -729,6 +744,7 @@ W.AddTab("settings", L["TAB_SETTINGS"], function(page)
     back:SetPoint("TOPLEFT", sub, "TOPLEFT", 12, -12)
     local h = UI.Header(sub, def.title)
     h:SetFontObject("GameFontNormalLarge")
+    UI.Slug(h)
     h:SetPoint("LEFT", back, "RIGHT", 8, 0)
     local rule = sub:CreateTexture(nil, "ARTWORK")
     rule:SetColorTexture(1, 0.82, 0, 0.25)
@@ -875,12 +891,28 @@ W.AddTab("about", L["TAB_ABOUT"], function(page)
   logo:SetSize(128, 128)
   logo:SetPoint("TOP", col, "TOP", 0, 0)
   logo:SetTexture(UI.ART .. "icon")
+  -- The minimap icon's glow behind the logo (Kim, 1.3.2): the sun glare's turning rays, always on
+  -- while About shows (its animation stops with the page)
+  local logoGlow = UI.GlowRing(col, logo, 300, { breath = 1.0 })
+  logoGlow.Set(true)
 
   local name = col:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge3")
   local path, _, flags = name:GetFont()
   if path then name:SetFont(path, 44, flags or "") end
+  UI.Slug(name)
   name:SetPoint("TOP", logo, "BOTTOM", 0, -8)
   name:SetText("|cff3355ccD|cff506ac5u|cff6d7fbes|cff8a94b7k|cffa8a9aff|cffc5bea8a|cffe2d3a1l|cffffe89al|r")
+  -- A shadow for 44 px (Kim, 1.3.2: the font's 1 px one was meant for small text and the pale letters
+  -- sat on the glow): its own hard shadow 2 px out, and a soft dark copy a little further under it
+  name:SetShadowOffset(2, -2)
+  name:SetShadowColor(0, 0, 0, 0.85)
+  local soft = col:CreateFontString(nil, "ARTWORK", "GameFontNormalHuge3")
+  soft:SetDrawLayer("ARTWORK", 7)   -- over the glow and the logo, under the name
+  soft:SetFont(name:GetFont())
+  soft:SetText("Duskfall")   --noloc
+  soft:SetTextColor(0, 0, 0, 0.35)
+  soft:SetShadowOffset(0, 0)
+  soft:SetPoint("CENTER", name, "CENTER", 3, -4)
   local ver = UI.Label(col, L["VERSION_FMT"]:format(ns.VERSION), "GameFontHighlightLarge")
   ver:SetPoint("TOP", name, "BOTTOM", 0, -6)
   ver:SetTextColor(0.75, 0.75, 0.75)

@@ -56,6 +56,7 @@ UI\Styles.lua
 UI\HDR.lua
 UI\Broker.lua
 UI\StatusDisplay.lua
+UI\KeepHere.lua
 UI\BlackLift.lua
 UI\Moon.lua
 UI\Pages.lua
@@ -64,4 +65,5 @@ UI\PatchNotes.lua
 UI\Calibrate.lua
 UI\Conflict.lua
 UI\Welcome.lua
+UI\SlugTest.lua
 Core\OptionsPanel.lua

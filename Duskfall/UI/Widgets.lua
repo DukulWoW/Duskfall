@@ -60,10 +60,27 @@ function UI.Header(parent, text)
   return fs
 end
 
+-- Slug (Kim, 1.3.2): the game's vector text renderer, crisp at any size and UI scale. Forever has
+-- it (Blizzard's SystemFont_Outline_Slug_Large2 = FRIZQT__ 18 "OUTLINE, SLUG"). UI.Slug(fs) adds the
+-- flag to a font string's own font (path and size as they are, so the language font swap stays);
+-- Blizzard's shared font objects are never changed. Large text first: UI.Label does it for the
+-- Large / Huge fonts; call it again after a SetFontObject. UI.SLUG = false switches it off.
+UI.SLUG = true
+function UI.Slug(fs)
+  if not UI.SLUG or not fs or not fs.GetFont then return fs end
+  local path, size, flags = fs:GetFont()
+  if not path or not size then return fs end
+  flags = flags or ""
+  if flags:find("SLUG", 1, true) then return fs end
+  pcall(fs.SetFont, fs, path, size, flags ~= "" and (flags .. ", SLUG") or "SLUG")   --noloc
+  return fs
+end
+
 function UI.Label(parent, text, font)
   local fs = parent:CreateFontString(nil, "OVERLAY", font or "GameFontHighlightSmall")
   fs:SetText(text or "")
   fs:SetJustifyH("LEFT")
+  if font and (font:find("Large", 1, true) or font:find("Huge", 1, true)) then UI.Slug(fs) end   --noloc
   return fs
 end
 
@@ -252,21 +269,51 @@ function UI.GlowRing(host, anchor, size, o)
   glow:SetBlendMode("ADD")
   glow:Hide()
   local turn, breath = o.turn or GLOW_TURN, o.breath or GLOW_BREATH
+  local glare = pcall(glow.SetTexture, glow, GLOW_FILE) and glow:GetTexture()
+  if not glare then glare = pcall(glow.SetTexture, glow, GLOW_PATH) and glow:GetTexture() end
+  local body, bodyShare   -- the pill's soft base under its rays, at a share of the glow's alpha
   if o.pill then
-    -- The big switch's glow (Kim, 2026-11-28: the round halo did not fit the pill): a soft gold pill
-    -- (Assets/Shapes/glow-pill, own, PIL) made for a 54 x 28 switch with 30 px of glow round it;
-    -- o.pill = { width, height } of the whole glow. No turning.
-    glow:SetTexture(UI.ART .. "Shapes\\glow-pill")
-    glow:SetSize(o.pill[1], o.pill[2])
-    glow:SetVertexColor(1, 0.78, 0.36)
-    turn = 0
-  else
-    local ok = pcall(glow.SetTexture, glow, GLOW_FILE) and glow:GetTexture()
-    if not ok then ok = pcall(glow.SetTexture, glow, GLOW_PATH) and glow:GetTexture() end
-    if not ok then
-      glow:SetTexture(UI.ART .. "Shapes\\dot")
-      glow:SetVertexColor(1, 0.8, 0.35)
+    -- The big switch's glow (Kim, 2026-11-28): the round halo did not fit the pill, and a plain
+    -- gradient pill had no life (Kim: strands and godrays). The sun glare's rays turn behind a
+    -- pill-shaped soft mask (Assets/Shapes/glow-pill, own, PIL: a 54 x 28 switch with 30 px of glow
+    -- round it), over a faint pill of the same shape. o.pill = { width, height } of the whole glow.
+    local w, h = o.pill[1], o.pill[2]
+    local PILL = UI.ART .. "Shapes\\glow-pill"
+    body = host:CreateTexture(nil, "ARTWORK", nil, -2)
+    body:SetTexture(PILL)
+    body:SetSize(w, h)
+    body:SetPoint("CENTER", anchor, "CENTER")
+    body:SetBlendMode("ADD")
+    body:SetVertexColor(1, 0.78, 0.36)
+    body:Hide()
+    bodyShare = glare and 0.45 or 1
+    if glare and host.CreateMaskTexture then
+      -- square, so the turning rays always cover the pill's corners
+      local side = math.ceil(math.sqrt(w * w + h * h))
+      glow:SetSize(side, side)
+      local mask = host:CreateMaskTexture()
+      mask:SetSize(w, h)
+      mask:SetPoint("CENTER", anchor, "CENTER")
+      if pcall(mask.SetTexture, mask, PILL, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE") then
+        glow:AddMaskTexture(mask)
+      else
+        glare = nil
+      end
+    else
+      glare = nil
     end
+    if not glare then glow:SetAlpha(0) end   -- no rays: the soft pill alone (as in 1.3.1)
+  elseif not glare then
+    glow:SetTexture(UI.ART .. "Shapes\\dot")
+    glow:SetVertexColor(1, 0.8, 0.35)
+  end
+  local function setAlpha(a)
+    if not o.pill or glare then glow:SetAlpha(a) end
+    if body then body:SetAlpha(a * bodyShare) end
+  end
+  local function setShown(on)
+    glow:SetShown(on)
+    if body then body:SetShown(on) end
   end
   local anim = CreateFrame("Frame", nil, host)
   local clock, level, want = 0, 0, 0
@@ -275,11 +322,11 @@ function UI.GlowRing(host, anchor, size, o)
     if level < want then level = math.min(want, level + dt / GLOW_FADE)
     elseif level > want then level = math.max(want, level - dt / GLOW_FADE) end
     if level <= 0 and want == 0 then
-      glow:Hide()
+      setShown(false)
       self:Hide()
       return
     end
-    glow:SetAlpha(level * (0.65 + 0.35 * math.sin(clock * breath)))
+    setAlpha(level * (0.65 + 0.35 * math.sin(clock * breath)))
     if turn ~= 0 then pcall(glow.SetRotation, glow, clock * turn) end
   end)
   anim:Hide()
@@ -287,8 +334,8 @@ function UI.GlowRing(host, anchor, size, o)
   function r.Set(on)
     want = on and 1 or 0
     if on then
-      glow:SetAlpha(level * 0.65)
-      glow:Show()
+      setAlpha(level * 0.65)
+      setShown(true)
       anim:Show()
     elseif level > 0 then
       anim:Show()   -- fades out, then hides itself
@@ -376,6 +423,7 @@ function UI.Switch(parent, o)
   hooksecurefunc(b, "SetFrameLevel", levels)
 
   local text = b:CreateFontString(nil, "OVERLAY", big and "GameFontNormalLarge" or "GameFontHighlight")
+  if big then UI.Slug(text) end
   b.Text = text
   local state
   if big then
@@ -1063,6 +1111,10 @@ end
 -- A row of joined buttons, one of them picked (as macOS). Widths follow the texts.
 -- o = { items = fn() -> { { value, text, icon, tip }, ... }, get = fn() -> value, set = fn(value),
 --       height }. Returns a frame with :Refresh() (reads items and value again), :SetEnabled(on).
+-- Items: { key, label, icon, tip, iconOnly }. iconOnly (1.3.2, Kim): only the icon shows (20 px), and
+-- the label becomes the tooltip's title (Time and Weather in simple Places). Art for it: 32 x 32,
+-- about 1:1 on screen (Kim: 128 shrunk to 18 px looked blurred).
+local ICON_ONLY_W = 28
 function UI.Segmented(parent, width, o)
   local H = o.height or 24
   local f = CreateFrame("Frame", nil, parent)
@@ -1094,7 +1146,6 @@ function UI.Segmented(parent, width, o)
     b.text:SetWordWrap(false)
     b.icon = top:CreateTexture(nil, "OVERLAY")
     b.icon:SetSize(14, 14)
-    b.icon:SetPoint("RIGHT", b.text, "LEFT", -3, 0)
     b:SetScript("OnClick", function(self)
       local it = items[self.index]
       if it and it[1] ~= o.get() then ns.Safe(o.set, "segment", it[1]) end
@@ -1102,7 +1153,7 @@ function UI.Segmented(parent, width, o)
     end)
     b:SetScript("OnEnter", function(self)
       local it = items[self.index]
-      if not it or not (it[4] or self.text:IsTruncated()) then return end
+      if not it or not (it[4] or it[5] or self.text:IsTruncated()) then return end
       GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
       GameTooltip:AddLine(it[2], 1, 1, 1)
       if it[4] then GameTooltip:AddLine(it[4], 0.8, 0.8, 0.8, true) end
@@ -1111,6 +1162,12 @@ function UI.Segmented(parent, width, o)
     b:SetScript("OnLeave", function(self) if GameTooltip:IsOwned(self) then GameTooltip:Hide() end end)
     buttons[i] = b
     return b
+  end
+
+  -- Room a choice needs besides its text
+  local function pad(it)
+    if it[5] then return ICON_ONLY_W end
+    return 22 + (it[3] and 17 or 0)
   end
 
   function f:Refresh()
@@ -1125,17 +1182,17 @@ function UI.Segmented(parent, width, o)
       b.index = i
       if not font then font, base, flags = GameFontHighlightSmall:GetFont() end
       b.text:SetFont(font, base, flags or "")
-      b.text:SetText(it[2])
-      need[i] = b.text:GetUnboundedStringWidth()
+      b.text:SetText(it[5] and "" or it[2])
+      need[i] = it[5] and 0 or b.text:GetUnboundedStringWidth()
       textW = textW + need[i]
-      fixed = fixed + 22 + (it[3] and 17 or 0)
+      fixed = fixed + pad(it)
     end
     local scale = 1
     if textW + fixed > width and textW > 0 then scale = math.max(FIT_MIN, (width - fixed) / textW) end
     local size = base and math.floor(base * scale * 2) / 2
     for i, it in ipairs(items) do
       if scale < 1 then buttons[i].text:SetFont(font, size, flags or "") end
-      need[i] = need[i] * scale + 22 + (it[3] and 17 or 0)
+      need[i] = need[i] * scale + pad(it)
       total = total + need[i]
     end
     local x = 0
@@ -1151,10 +1208,21 @@ function UI.Segmented(parent, width, o)
       local prevPicked = i > 1 and items[i - 1][1] == cur
       b.sep:SetShown(i > 1 and it[1] ~= cur and not prevPicked)
       b.icon:SetShown(it[3] ~= nil)
-      if it[3] then b.icon:SetTexture(it[3]) end
+      -- Smoothed shrinking (mipmaps): small icons from bigger art stay clean, not pixelated (Kim)
+      if it[3] and not pcall(b.icon.SetTexture, b.icon, it[3], nil, nil, "TRILINEAR") then b.icon:SetTexture(it[3]) end
       b.text:ClearAllPoints()
-      b.text:SetPoint("CENTER", b, "CENTER", it[3] and 8 or 0, 0)
-      b.text:SetWidth(math.max(10, w - 10 - (it[3] and 17 or 0)))
+      b.icon:ClearAllPoints()
+      if it[5] then
+        b.icon:SetSize(20, 20)   -- the row is 24 tall: 2 px clear above and below
+        b.icon:SetPoint("CENTER", b, "CENTER", 0, 0)
+        b.text:SetPoint("CENTER", b, "CENTER", 0, 0)
+        b.text:SetWidth(1)
+      else
+        b.icon:SetSize(14, 14)
+        b.icon:SetPoint("RIGHT", b.text, "LEFT", -3, 0)
+        b.text:SetPoint("CENTER", b, "CENTER", it[3] and 8 or 0, 0)
+        b.text:SetWidth(math.max(10, w - 10 - (it[3] and 17 or 0)))
+      end
       local on = it[1] == cur
       local first, last = i == 1, i == #items
       b.pick:SetCorners(first, last, first, last)
@@ -1221,6 +1289,15 @@ function UI.LightSlider(parent, width, o)
   local val = UI.Label(h, "", "GameFontHighlight")
   val:SetPoint("RIGHT", h, "RIGHT", 0, 0)
   val:SetWidth(VALUE_W)
+  -- o.sub = fn(v) -> text: a small grey second line under the value (Kim, 1.3.2: simple Places puts
+  -- the change "(+0.20)" there, so the value column is narrow and the track long). The value moves
+  -- up while the line has text.
+  local sub
+  if o.sub then
+    sub = UI.Label(h, "", "GameFontDisableSmall")
+    sub:SetPoint("TOPLEFT", val, "BOTTOMLEFT", 0, -1)
+    sub:SetWidth(VALUE_W)
+  end
   val:SetJustifyH("LEFT")   -- right next to the track, so the track can be long (Kim)
   if VALUE_W == 0 then val:Hide() end
   if o.tip then
@@ -1335,8 +1412,15 @@ function UI.LightSlider(parent, width, o)
     return INSET + (v - o.min) / (o.max - o.min) * w
   end
   local function show()
-    if math.abs(cur - MID) < o.step / 2 then val:SetText(o.zero and o.zero() or ("|cff9d9d9d" .. L["W_NO_CHANGE"] .. "|r"))
+    local zero = math.abs(cur - MID) < o.step / 2
+    if zero then val:SetText(o.zero and o.zero() or ("|cff9d9d9d" .. L["W_NO_CHANGE"] .. "|r"))
     else val:SetText(o.fmt and o.fmt(cur) or tostring(cur)) end
+    if sub then
+      local t = (not zero) and o.sub(cur) or ""
+      sub:SetText(t)
+      val:ClearAllPoints()
+      val:SetPoint("RIGHT", h, "RIGHT", 0, t ~= "" and 6 or 0)
+    end
     local x0, x1 = xOf(MID), xOf(cur)
     mark:ClearAllPoints()
     mark:SetPoint("CENTER", sl, "LEFT", x0, 0)
@@ -1512,16 +1596,23 @@ function UI.SearchBox(parent, width, o)
   return eb
 end
 
--- A small, quiet "?" next to a feature: faint until hovered, a tooltip on hover, and a click
--- opens that topic in Help (ns.Help.Open).
+-- A small, quiet "?" next to a feature: a tooltip on hover, and a click opens that topic in Help
+-- (ns.Help.Open). Since 1.3.2 (Kim) it is the title bar's round "?" (UI.TitleButton), muted at rest
+-- and full on hover, in place of BigNoteBox's help art. Defined after UI.TitleButton is (call time).
+-- At rest grey and faint, so it never stands out (Kim); its colours come back on hover.
+local HELP_REST = 0.35
 function UI.HelpIcon(parent, topic, title, text)
-  local b = CreateFrame("Button", nil, parent)
-  b:SetSize(16, 16)
-  b:SetNormalTexture(UI.ART .. "Buttons\\help-normal")
-  b:SetHighlightTexture(UI.ART .. "Buttons\\help-hover")
-  b:SetPushedTexture(UI.ART .. "Buttons\\help-press")
-  b:SetAlpha(0.35)
-  b:SetScript("OnEnter", function(self)
+  local b = UI.TitleButton(parent, 16, "help", { onClick = function() if ns.Help then ns.Help.Open(topic) end end })
+  local function grey(on)
+    for _, r in ipairs({ b:GetRegions() }) do
+      if r.SetDesaturated then r:SetDesaturated(on) end
+    end
+  end
+  b:SetAlpha(HELP_REST)
+  grey(true)
+  b:HookScript("OnLeave", function() grey(true) end)
+  b:HookScript("OnEnter", function(self)
+    grey(false)
     self:SetAlpha(1)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine(title, 1, 1, 1)
@@ -1529,20 +1620,111 @@ function UI.HelpIcon(parent, topic, title, text)
     GameTooltip:AddLine(L["W_MORE_HELP"], 0.62, 0.71, 1)
     GameTooltip:Show()
   end)
-  b:SetScript("OnLeave", function(self)
-    self:SetAlpha(0.35)
+  b:HookScript("OnLeave", function(self)
+    self:SetAlpha(HELP_REST)
     if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
   end)
-  b:SetScript("OnClick", function() if ns.Help then ns.Help.Open(topic) end end)
   return b
 end
 
 -- Scroll bars ----------------------------------------------------------------------------------
 -- A list's scroll bar shows only when there is something to scroll (Kim).
+-- Duskfall's colours on the game's MinimalScrollBar (Kim, 1.3.2): the thumb greyed, then gold at the
+-- top to Duskfall blue at the bottom (the window frame's sweep), the track a dark well, the up arrow
+-- gold and the down arrow blue (as the sliders' < and >). A piece the client names differently is
+-- simply left as it is. Hover highlights are left alone.
+local function scrollTextures(f, fn)
+  if not f or not f.GetRegions then return end
+  for _, r in ipairs({ f:GetRegions() }) do
+    if r.GetObjectType and r:GetObjectType() == "Texture" and r:GetDrawLayer() ~= "HIGHLIGHT" then fn(r) end
+  end
+end
+
+function UI.SkinScroll(bar)
+  if not bar or bar.duskSkinned then return end
+  bar.duskSkinned = true
+  local G, B = UI.RING_GOLD, UI.RING_BLUE
+  local function solid(t, c, a)
+    t:SetDesaturated(true)
+    t:SetVertexColor(c[1], c[2], c[3], a or 1)
+  end
+  local track = bar.Track
+  local thumb = track and track.Thumb
+  scrollTextures(track, function(t) solid(t, { 0.32, 0.28, 0.24 }, 0.9) end)
+  if thumb then
+    -- Our own thumb (Kim: tinting the game's dark art only gave brown): its art hidden, a bright bar
+    -- gold at the top to blue at the bottom, with round ends (Shapes/dot halves), as the slider
+    -- tracks; a soft light while the mouse is on it
+    scrollTextures(thumb, function(t) t:SetAlpha(0) end)
+    local DOT, INSET = UI.ART .. "Shapes\\dot", 1
+    local top = thumb:CreateTexture(nil, "ARTWORK", nil, 1)
+    top:SetTexture(DOT)
+    top:SetTexCoord(0, 1, 0, 0.5)
+    top:SetVertexColor(G[1], G[2], G[3])
+    local bottom = thumb:CreateTexture(nil, "ARTWORK", nil, 1)
+    bottom:SetTexture(DOT)
+    bottom:SetTexCoord(0, 1, 0.5, 1)
+    bottom:SetVertexColor(B[1], B[2], B[3])
+    local body = thumb:CreateTexture(nil, "ARTWORK", nil, 1)
+    UI.Gradient(body, "VERTICAL", B, G)
+    local lit = thumb:CreateTexture(nil, "ARTWORK", nil, 2)
+    lit:SetColorTexture(1, 1, 1, 1)
+    lit:SetBlendMode("ADD")
+    lit:SetAlpha(0)
+    local function layout()
+      local w = (thumb:GetWidth() or 0) - 2 * INSET
+      if w <= 0 then return end
+      local r = w / 2
+      top:SetSize(w, r)
+      top:SetPoint("TOP", thumb, "TOP", 0, -INSET)
+      bottom:SetSize(w, r)
+      bottom:SetPoint("BOTTOM", thumb, "BOTTOM", 0, INSET)
+      body:SetPoint("TOPLEFT", thumb, "TOPLEFT", INSET, -INSET - r)
+      body:SetPoint("BOTTOMRIGHT", thumb, "BOTTOMRIGHT", -INSET, INSET + r)
+      lit:SetAllPoints(body)
+    end
+    thumb:HookScript("OnSizeChanged", layout)
+    thumb:HookScript("OnEnter", function() lit:SetAlpha(0.18) end)
+    thumb:HookScript("OnLeave", function() lit:SetAlpha(0) end)
+    layout()
+  end
+  -- The arrows: our own chevron (Assets/Buttons/chevron, as on Places), gold up and blue down, in
+  -- place of the game's art (Kim: the tinted ones looked out of place next to the new thumb);
+  -- lighter on hover, faint where the list ends, 1 px down while pressed
+  local function arrow(btn, turn, c, hi)
+    if not btn then return end
+    scrollTextures(btn, function(t) t:SetAlpha(0) end)
+    local hl = btn.GetHighlightTexture and btn:GetHighlightTexture()
+    if hl then hl:SetAlpha(0) end
+    local t = btn:CreateTexture(nil, "OVERLAY")
+    t:SetSize(12, 12)
+    t:SetPoint("CENTER", btn, "CENTER", 0, 0)
+    t:SetTexture(UI.ART .. "Buttons\\chevron")
+    pcall(t.SetRotation, t, turn)
+    local function look(down)
+      local on = not btn.IsEnabled or btn:IsEnabled()
+      local col = (on and btn:IsMouseOver()) and hi or c
+      t:SetVertexColor(col[1], col[2], col[3])
+      t:SetAlpha(on and 1 or 0.3)
+      t:SetPoint("CENTER", btn, "CENTER", 0, (down and on) and -1 or 0)
+    end
+    btn:HookScript("OnEnter", function() look() end)
+    btn:HookScript("OnLeave", function() look() end)
+    btn:HookScript("OnEnable", function() look() end)
+    btn:HookScript("OnDisable", function() look() end)
+    btn:HookScript("OnMouseDown", function() look(true) end)
+    btn:HookScript("OnMouseUp", function() look() end)
+    look()
+  end
+  arrow(bar.Back, math.pi / 2, G, { 1, 0.94, 0.62 })
+  arrow(bar.Forward, -math.pi / 2, B, { 0.62, 0.72, 1 })
+end
+
 function UI.AutoHideScroll(box, bar)
   if ScrollUtil and ScrollUtil.AddManagedScrollBarVisibilityBehavior then
     pcall(ScrollUtil.AddManagedScrollBarVisibilityBehavior, box, bar)
   end
+  ns.Safe(UI.SkinScroll, "scroll skin", bar)
 end
 
 -- Copy box -------------------------------------------------------------------------------------

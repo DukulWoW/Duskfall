@@ -34,6 +34,8 @@ local KIND_TEXT = { sub = L["KIND_SUB"], zone = L["KIND_ZONE"], instance = L["KI
 local WHEN_TEXT = {
   indoors = L["WHEN_INDOORS"], outdoors = L["WHEN_OUTDOORS"], resting = L["WHEN_RESTING"], combat = L["WHEN_COMBAT"],
   mounted = L["WHEN_MOUNTED"], swimming = L["WHEN_SWIMMING"], underwater = L["WHEN_UNDERWATER"], ghost = L["WHEN_GHOST"],
+  torch = L["WHEN_TORCH"], weather = L["WHEN_WEATHER"], ["weather:rain"] = L["WHEN_RAIN"], ["weather:snow"] = L["WHEN_SNOW"],
+  ["weather:sand"] = L["WHEN_SAND"], ["weather:other"] = L["WHEN_WEATHER_OTHER"],
   ["time:dawn"] = L["WHEN_DAWN"], ["time:day"] = L["WHEN_DAY"], ["time:dusk"] = L["WHEN_DUSK"], ["time:night"] = L["WHEN_NIGHT"],
 }
 
@@ -641,6 +643,7 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
 
   local title = UI.Header(detail, "")
   title:SetFontObject("GameFontNormalLarge")
+  UI.Slug(title)
   title:SetPoint("TOPLEFT", detail, "TOPLEFT", 4, -12)
   title:SetPoint("RIGHT", detail, "RIGHT", -4, 0)
   title:SetWordWrap(false)
