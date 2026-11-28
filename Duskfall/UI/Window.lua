@@ -12,7 +12,7 @@ local W = {}
 ns.Window = W
 local UI, C = ns.UI, ns.Channels
 
--- The icon's ring colours (Kim, 2026-11-26: "looks epic"): the window border sweeps from gold at
+-- The icon's ring colours (Dukul, 2026-11-26: "looks epic"): the window border sweeps from gold at
 -- the top left to Duskfall blue at the bottom right; the tabs are blue, the picked one gold.
 local GOLD = { UI.RING_GOLD[1], UI.RING_GOLD[2], UI.RING_GOLD[3], 1 }
 local BLUE = { UI.RING_BLUE[1], UI.RING_BLUE[2], UI.RING_BLUE[3], 1 }
@@ -38,7 +38,7 @@ local function tintPiece(t, spec)
 end
 
 -- Tabs: every picture of a tab (not its hover highlight) greyed and coloured, gold when picked;
--- the picked tab's text gold too (Kim)
+-- the picked tab's text gold too (Dukul)
 local function paintTab(b, picked)
   local col = picked and GOLD or BLUE
   for _, r in ipairs({ b:GetRegions() }) do
@@ -110,10 +110,10 @@ local function current()
 end
 
 -- Tabs are selected one by one (as BigNoteBox does), never with PanelTemplates_SetTab: that
--- re-anchors the whole row in a line, which broke the left / right groups (Kim's screenshot).
+-- re-anchors the whole row in a line, which broke the left / right groups (Dukul's screenshot).
 -- Overlays (Help, Patch Notes): a panel over the pages, under the title bar, down to the bottom
 -- edge. While one shows, the page under it is see-through-proof (alpha 0) and the status strip is
--- hidden (Kim). One at a time; picking a tab or closing the window closes them.
+-- hidden (Dukul). One at a time; picking a tab or closing the window closes them.
 -- W.NewOverlay(title) -> f with f.closeBtn (top right) and f.title; f:Show() / f:FadeHide().
 local overlays = {}
 -- The page frame of a tab (built or not)
@@ -144,7 +144,7 @@ function W.NewOverlay(titleText)
   f:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -6, 5)
   f:SetFrameLevel(win:GetFrameLevel() + 40)
   f:EnableMouse(true)
-  -- Solid under the wood: the wood art is partly see-through, and the page under it showed (Kim)
+  -- Solid under the wood: the wood art is partly see-through, and the page under it showed (Dukul)
   local base = f:CreateTexture(nil, "BACKGROUND", nil, -8)
   base:SetAllPoints()
   base:SetColorTexture(0.07, 0.05, 0.03, 1)
@@ -161,13 +161,13 @@ function W.NewOverlay(titleText)
   win:HookScript("OnHide", function() f:Hide() end)
   UI.Fader(f)   -- ESC: the window's OnKeyDown closes it (before the page)
   f:HookScript("OnShow", function(self)
-    -- From one overlay to another (Help <-> Patch Notes): swap at once, no fade (Kim)
+    -- From one overlay to another (Help <-> Patch Notes): swap at once, no fade (Dukul)
     local swapped = false
     for _, o in ipairs(overlays) do
       if o ~= self and o:IsShown() then o:Hide() swapped = true end
     end
     if swapped then self:FadeSkip() end
-    -- Every tab page out of sight while it shows (it is a page of its own, Kim)
+    -- Every tab page out of sight while it shows (it is a page of its own, Dukul)
     for _, t in ipairs(tabs) do if t.page then t.page:SetAlpha(0) end end
     if win.strip then win.strip:Hide() end
   end)
@@ -183,7 +183,7 @@ function W.NewOverlay(titleText)
   return f
 end
 
--- The status strip shows on every tab but About (Kim, 2026-11-27: the flags sit there), and never
+-- The status strip shows on every tab but About (Dukul, 2026-11-27: the flags sit there), and never
 -- under an overlay
 function W.UpdateStrip()
   if not (frame and frame.strip) then return end
@@ -205,7 +205,7 @@ function W.Select(id)
       t.page:Show()
       pcall(PanelTemplates_SelectTab, t.button)
       paintTab(t.button, true)
-      -- The About tab keeps the old wood (Kim); everything else the slate
+      -- The About tab keeps the old wood (Dukul); everything else the slate
       local file = UI.ART .. (id == "about" and "Backgrounds\\wood" or UI.BACKGROUND)
       for _, bg in ipairs({ frame.Bg, frame.bgLit }) do
         if bg then bg:SetTexture(file, "REPEAT", "REPEAT") bg:SetHorizTile(true) bg:SetVertTile(true) end
@@ -231,7 +231,7 @@ local function build()
   frame = f
   W.frame = f
   f:SetSize(WIDTH, HEIGHT)
-  f:SetAlpha(0.95)   -- as see-through as BigNoteBox's main window (Kim)
+  f:SetAlpha(0.95)   -- as see-through as BigNoteBox's main window (Dukul)
   f:SetFrameStrata("HIGH")
   f:SetToplevel(true)
   f:SetClampedToScreen(true)
@@ -243,7 +243,7 @@ local function build()
   end
   W.UpdateTitle()
   -- The window without the portrait ring (as BNB's windows), and our round icon on its own,
-  -- half out of the top-left corner so it never covers page titles (Kim)
+  -- half out of the top-left corner so it never covers page titles (Dukul)
   pcall(ButtonFrameTemplate_HidePortrait, f)
   local badge = CreateFrame("Frame", nil, f)
   badge:SetSize(ICON_SIZE, ICON_SIZE)
@@ -277,7 +277,7 @@ local function build()
   icon:SetTexture(UI.ART .. "icon")
   -- Winter (UI/Winter.lua): the snowman ledge resting on the title bar's bottom line (about 22 px
   -- down), mirrored so the tail runs off to the right, its square end tucked behind the badge's
-  -- ring (Kim: the cut corner under it left a gap). On its own frame, kept one level under the
+  -- ring (Dukul: the cut corner under it left a gap). On its own frame, kept one level under the
   -- badge and over the border (liftBadge)
   if ns.Winter then
     local snowLayer = CreateFrame("Frame", nil, f)
@@ -286,14 +286,14 @@ local function build()
     f.snowLayer = snowLayer
     ns.Winter.Piece(snowLayer, "snowman", function(t, seat) t:SetPoint("TOPLEFT", f, "TOPLEFT", 24, seat - 20) end,
       { scale = 0.4, mirror = true })
-    -- and a heap in the bottom-left corner, on every tab (the snowflake switch has the right; Kim),
+    -- and a heap in the bottom-left corner, on every tab (the snowflake switch has the right; Dukul),
     -- mirrored so its straight side leans on the left border, resting on the bottom border
     ns.Winter.Piece(badge, "corner", function(t, seat) t:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 10, seat + 5) end,
       { scale = 0.55, mirror = true })
   end
-  -- Advanced mode, left of the close button (Kim): Places shows the full list and Look editor
-  -- Simple | Advanced as a small picker (Kim: two views of the same page)
-  local TB = 16   -- the title bar controls (picker, help, close) share one height (Kim)
+  -- Advanced mode, left of the close button (Dukul): Places shows the full list and Look editor
+  -- Simple | Advanced as a small picker (Dukul: two views of the same page)
+  local TB = 16   -- the title bar controls (picker, help, close) share one height (Dukul)
   local adv = UI.Segmented(f, 132, { height = TB,
     items = function()
       return { { "simple", L["WIN_SIMPLE"], nil, L["WIN_SIMPLE_TIP"] },
@@ -304,7 +304,7 @@ local function build()
   -- Close: our own round title button (UI.TitleButton, Assets/Buttons/tb-x), in the place of the template's
   -- red one (hidden, still the anchor); ESC closes the window as before
   local old = f.CloseButton or _G.DuskfallWindowCloseButton
-  -- Right-click: back to the middle of the screen (Kim)
+  -- Right-click: back to the middle of the screen (Dukul)
   local close = UI.TitleButton(f, TB + 2, "x", { tip = L["BTN_CLOSE"], tipSub = L["WIN_CLOSE_TIP"], onClick = function() f:FadeHide() end,
     onRightClick = function()
       f:ClearAllPoints()
@@ -331,7 +331,7 @@ local function build()
   if ns.CursorLight then ns.CursorLight.Attach(f) end
   if f.Inset then f.Inset:Hide() end
   UI.Wood(f)
-  -- The cursor light also catches the wood, the window's border and the logo (Kim; UI/CursorLight.lua)
+  -- The cursor light also catches the wood, the window's border and the logo (Dukul; UI/CursorLight.lua)
   -- The border in the icon's ring colours; the light's copies of it get the same tint
   local CL = ns.CursorLight
   if f.NineSlice then
@@ -384,7 +384,7 @@ local function build()
   local rightTabs = {}
   for i, t in ipairs(tabs) do
     -- Not named <window>Tab<n>: Blizzard's tab code finds tabs by that name and lines them all up
-    -- in one row, which stretched Settings between Styles and About (Kim's screenshots)
+    -- in one row, which stretched Settings between Styles and About (Dukul's screenshots)
     local b = CreateFrame("Button", "DuskfallTabButton" .. i, f, "PanelTabButtonTemplate")
     b:SetText(t.title)
     b:SetID(i)
@@ -419,7 +419,7 @@ local function build()
   -- Status strip on its own frame above the pages: a page's glow (a child frame) drew over a
   -- string on the window itself, and the RIGHT anchor stretched it to mid-window (it vanished)
   local strip = CreateFrame("Frame", nil, f)
-  f.strip = strip   -- hidden under overlays (Help, Patch Notes; Kim)
+  f.strip = strip   -- hidden under overlays (Help, Patch Notes; Dukul)
   strip:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 16, 10)
   strip:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -16, 10)
   strip:SetHeight(16)
@@ -462,7 +462,7 @@ function W.SetAdvanced(on)
 end
 
 -- tabID: open on that tab (closes it if it is already showing, unless keepOpen)
--- Builds the window and one tab's page without showing either (Kim, 1.3.0: shift-left-click on a
+-- Builds the window and one tab's page without showing either (Dukul, 1.3.0: shift-left-click on a
 -- launcher opens the mini panel, which lives in the Places tab). false = Duskfall not ready yet.
 function W.Prepare(id)
   if not ns.db or not ns.Detect.state.started then return false end

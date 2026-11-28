@@ -1,7 +1,7 @@
 -- Duskfall UI/Conflict.lua: warns once when another addon also changes Gamma, Brightness or
--- Contrast (Kim, 2026-11-27). Two ways:
+-- Contrast (Dukul, 2026-11-27). Two ways:
 --   known    a loaded addon's folder name or title (colour codes stripped) is in KNOWN; nothing of
---            it is read. Titles, because most folder names are unknown (Kim's research,
+--            it is read. Titles, because most folder names are unknown (Dukul's research,
 --            _work/Research/addon-research.md: every one of these writes the same CVars)
 --   unknown  someone else writes our CVars FOREIGN_MAX times within FOREIGN_WINDOW seconds while
 --            the game's settings window is closed (Core/Detect.lua fires FOREIGN_CVAR)
@@ -19,10 +19,10 @@ local CF = {}
 ns.Conflict = CF
 
 -- Addons that change the same settings, lower case: folder names and titles.
--- Not here (1.3.2, Kim; their saved data read 2026-11-28): Mac-ever, HDR Tuner and Forever Visuals
+-- Not here (1.3.2, Dukul; their saved data read 2026-11-28): Mac-ever, HDR Tuner and Forever Visuals
 -- write the picture only when the player moves their sliders, so they don't fight Duskfall; Forever
 -- Visuals' optional "reapply" does, and the unknown-writer watch below catches that.
--- Panorama (1.3.2, Kim; folder and title "Panorama"): its own advice instead of "turn it off" (see
+-- Panorama (1.3.2, Dukul; folder and title "Panorama"): its own advice instead of "turn it off" (see
 -- panoramaWarning), and only while it would write the picture at login.
 local KNOWN = {
   "iris", "forever bright", "foreverbright", "adaptive brightness", "adaptivebrightness",   --noloc
@@ -33,7 +33,7 @@ local KNOWN = {
 }
 local isKnown = {}
 for _, k in ipairs(KNOWN) do isKnown[k] = true end
--- Graphics addons with picture sliders that don't fight on their own (1.3.2, Kim): named in the
+-- Graphics addons with picture sliders that don't fight on their own (1.3.2, Dukul): named in the
 -- unknown-writer warning when it fires, since a write has no sender.
 local PICTURE = { "forever visuals", "forevervisuals", "mac-ever", "macever", "hdr tuner", "hdr tuner (forever)",   --noloc
                   "hdrtuner", "panorama" }   --noloc
@@ -155,7 +155,7 @@ ns.On("PLAYER_REGEN_ENABLED", function() CF.Next() end)
 local WHAT = L["CF_WHAT"]
 
 -- For this character, then saved: the addon list only keeps a change after SaveAddOns (the
--- game's AddOns window does the same on Okay; without it the reload forgot it, Kim). Reloads.
+-- game's AddOns window does the same on Okay; without it the reload forgot it, Dukul). Reloads.
 local function turnOff(name)
   if C_AddOns and C_AddOns.DisableAddOn then
     pcall(C_AddOns.DisableAddOn, name, UnitName("player"))

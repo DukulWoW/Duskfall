@@ -61,10 +61,10 @@ function S.Period(hour)
   return "dusk"
 end
 
--- Places the game calls outdoors though they are underground: they count as indoors (Kim, 1.3.0).
+-- Places the game calls outdoors though they are underground: they count as indoors (Dukul, 1.3.0).
 -- Undercity (map 1458) is flagged outdoors, which is why you can mount there (probe: IsIndoors()
 -- false, IsOutdoors() true in the Trade Quarter). The Ruins of Lordaeron above are Tirisfal's.
--- Ironforge (map 1455) too: under the mountain, but the game says outdoors (Kim, 2026-11-28).
+-- Ironforge (map 1455) too: under the mountain, but the game says outdoors (Dukul, 2026-11-28).
 local UNDERGROUND = { [1458] = true, [1455] = true }
 
 -- Torch (1.3.2): the buff of Night Watchman's Torch (item 280612), not an equipped item. Spell IDs
@@ -79,7 +79,7 @@ local function hasTorch()
   return false
 end
 
--- Weather (1.3.2): C_Weather.GetCurrentWeather() -> { type, intensity }; clear = 0, 0 (seen by Kim).
+-- Weather (1.3.2): C_Weather.GetCurrentWeather() -> { type, intensity }; clear = 0, 0 (seen by Dukul).
 -- Types 1-4 from Night Watch Torch's notes, not seen by us yet. It counts while intensity > 0.
 -- The game reports no fog: mist and shade are not weather.
 S.WEATHER = { "rain", "snow", "sand", "other" }

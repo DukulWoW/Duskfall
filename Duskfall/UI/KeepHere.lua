@@ -1,4 +1,4 @@
--- Duskfall UI/KeepHere.lua: "Keep this for here?" (1.3.2, Kim 2026-11-28). When the player moves the
+-- Duskfall UI/KeepHere.lua: "Keep this for here?" (1.3.2, Dukul 2026-11-28). When the player moves the
 -- game's own Gamma / Brightness / Contrast / Bloom slider, Core/Detect.lua holds the value while they
 -- stay. Once they are done (the game's Settings window closed, or 2 s without a change), a small
 -- toast asks what to do with it:

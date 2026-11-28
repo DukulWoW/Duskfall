@@ -4,7 +4,7 @@
 --   left: the window on Places   shift-left: the mini panel for where you stand (1.3.0)
 --   right: Duskfall on / off     shift-right: Settings
 -- Broker text (Settings > Display): the Look in effect, the values, both, nothing, or the Light
--- slider's value for here (1.3.0, Kim): then the mouse wheel over it moves that slider, 5% a notch.
+-- slider's value for here (1.3.0, Dukul): then the mouse wheel over it moves that slider, 5% a notch.
 -- Bars that pass the wheel on call dataobj.OnMouseWheel (XIV_Databar_Continued); for the others the
 -- bar's button gets a wheel script while our tooltip shows on it, only when it has none of its own.
 -- Public: ns.ActiveLooks(), ns.StateText(), ns.HereText(), ns.ValuesText(), ns.LauncherClick(button),
@@ -196,7 +196,7 @@ ns.Listen("READY", function()
     -- The same glow ring as the moon badge, behind the button's icon
     local btn = DBIcon:GetMinimapButton(NAME)
     if btn and ns.Moon and ns.Moon.AddRing then ns.Moon.AddRing(btn, btn.icon or btn, 40) end
-    -- Its icon grey while Duskfall is off (Kim)
+    -- Its icon grey while Duskfall is off (Dukul)
     if btn and btn.icon then
       local function dim() btn.icon:SetDesaturated(not ns.cfg.enabled) end
       dim()

@@ -1,4 +1,4 @@
-"""Post a release's CHANGELOG.md to the Dukul Discord changelog channel (Kim, 2026-11-28).
+"""Post a release's CHANGELOG.md to the Dukul Discord changelog channel (Dukul, 2026-11-28).
 
 Usage: python3 .github/discord-changelog.py <tag> <changelog file>
 Environment:

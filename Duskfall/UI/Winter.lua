@@ -1,10 +1,10 @@
--- Duskfall UI/Winter.lua: snow on Duskfall's windows from 1 December to 31 January (Kim, 2026-11-28).
--- The game's own Winter Veil art, found by Kim in the game files and shown on Forever (probe
+-- Duskfall UI/Winter.lua: snow on Duskfall's windows from 1 December to 31 January (Dukul, 2026-11-28).
+-- The game's own Winter Veil art, found by Dukul in the game files and shown on Forever (probe
 -- 2026-11-28), used by file number (nothing shipped): the snowman ledge on the main window's top
 -- edge, a corner heap in its bottom-left corner (the snowflake switch has the right), the small
 -- snowman on the mini panel, a heap on the status display, and turning snowflakes falling (and
 -- swaying) behind the About page. Not on the bottom tabs: the tab code tints every texture on a
--- tab (Kim's screenshot). The computer's date decides the season; settings.winter (default on)
+-- tab (Dukul's screenshot). The computer's date decides the season; settings.winter (default on)
 -- switches it off: the snowflake at the bottom right of the Settings overview, shown only in
 -- season. /dusk winter on|off|auto forces the season for testing (db.debugWinter, not in help).
 -- The art never takes the mouse and is never tinted.
@@ -78,9 +78,9 @@ end
 -- area is full at once. Only AnimationGroups, no OnUpdate, and only while the host is shown in
 -- season. Spots and speeds come from a fixed seed. Off below 60 frames a second, back above 70
 -- (as the cursor light), looked at once a second while shown.
--- Sway (Kim: more): each flake swings from side to side as it falls, sway px either way, one swing
+-- Sway (Dukul: more): each flake swings from side to side as it falls, sway px either way, one swing
 -- (there and back) every p1..p2 seconds; the swings add to the straight fall (same group).
--- flip = the game's turning snowflake (FlipBook, one turn every f1..f2 seconds; Kim, 2026-11-28),
+-- flip = the game's turning snowflake (FlipBook, one turn every f1..f2 seconds; Dukul, 2026-11-28),
 -- s1..s2 its size across; the far layer stays soft dots (BNB's snow-flake): far flakes read as dots
 local LAYERS = {   -- far to near
   { n = 20, s1 = 3, s2 = 4,   a = 0.30, t1 = 14, t2 = 18, drift = 10, sub = 2, sway = 8,  p1 = 5, p2 = 7 },

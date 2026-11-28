@@ -378,7 +378,7 @@ function E.Create(parent, hooks)
     local lo, hi = 0, 1
     local slVal = 0
     local setValue
-    -- Our own slider (Kim): the channel's gradient, < > steppers, the mark at "no change"
+    -- Our own slider (Dukul): the channel's gradient, < > steppers, the mark at "no change"
     -- (0 for offsets, your baseline for fixed values)
     local g = UI.CHANNEL_GRADIENT[k]
     local sl = UI.LightSlider(row, 10, { labelW = 0, valueW = 0, min = lo, max = hi, step = STEP[k],
@@ -591,7 +591,7 @@ function E.Create(parent, hooks)
       row.on = UI.Switch(row, {})
       row.on:SetPoint("LEFT", row, "LEFT", 2, 0)
       UI.Tooltip(row.on, L["ON_OFF"], L["LE_PLACE_OFF_TIP"])
-      row.x = UI.ClearX(row, 16)   -- the search box's round X (Kim)
+      row.x = UI.ClearX(row, 16)   -- the search box's round X (Dukul)
       row.x:SetPoint("RIGHT", row, "RIGHT", -4, 0)
       UI.Tooltip(row.x, L["BTN_REMOVE"], L["LE_REMOVE_PLACE_TIP"])
       row.now = UI.NowDot(row)   -- 1.3.2: you stand in this place
@@ -676,7 +676,7 @@ function E.Create(parent, hooks)
   end)
   addType:SetPoint("LEFT", addHere, "RIGHT", 8, 0)
 
-  -- Rounded cards behind the sections (Kim): Values + actions, Where (left), When (right). On
+  -- Rounded cards behind the sections (Dukul): Values + actions, Where (left), When (right). On
   -- ed, under the columns; the cards replace the rule under the name line.
   rule:Hide()
   -- (the columns start 78 px down: Values rows and actions end at col1 -224, Where at -374)
@@ -793,7 +793,7 @@ function E.Create(parent, hooks)
   nowSub:SetPoint("RIGHT", col2, "RIGHT", 0, 0)
   nowSub:SetTextColor(0.65, 0.65, 0.65)
 
-  -- What is true where you stand (1.3.2, Kim): a now dot after each When label that is true here (Time
+  -- What is true where you stand (1.3.2, Dukul): a now dot after each When label that is true here (Time
   -- and Weather always, with the time of day / weather), a faint red edge on a box whose setting
   -- is not true here (why the Look does not apply), and a now dot on the Where rows you stand in.
   -- Runs with refreshNow: on open, after every edit and on every change Detect notices.

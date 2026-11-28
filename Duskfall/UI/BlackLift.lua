@@ -1,4 +1,4 @@
--- Duskfall UI/BlackLift.lua (1.3.0, Kim): for screens where the game's Gamma does nothing (some
+-- Duskfall UI/BlackLift.lua (1.3.0, Dukul): for screens where the game's Gamma does nothing (some
 -- window modes and drivers). With settings.blackLift on (Settings > Baseline, the Gamma card), the
 -- Gamma change from the baseline is also drawn as a soft tint over the 3D world: a texture on
 -- WorldFrame, so the interface stays untinted and nameplates stay on top (probe A11).

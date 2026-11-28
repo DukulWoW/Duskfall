@@ -129,7 +129,7 @@ local function status()
   end
 end
 
--- /dusk help opens the Help window on Getting started (Kim); its Commands topic lists the commands.
+-- /dusk help opens the Help window on Getting started (Dukul); its Commands topic lists the commands.
 local function help()
   local W = ns.Window
   if not (W and W.frame and W.frame:IsShown()) then

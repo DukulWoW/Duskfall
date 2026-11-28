@@ -123,10 +123,10 @@ local function tick()
   if now - state.pendingAt >= (tonumber(ns.cfg.debounce) or 0.5) then D.Evaluate("change") end
 end
 
--- Before / after (Kim, 2026-11-27): while held, the baseline shows at once; let go and this place's
+-- Before / after (Dukul, 2026-11-27): while held, the baseline shows at once; let go and this place's
 -- values come back at once (also any slider moved by hand, and a place walked into meanwhile).
 -- Ends by itself after COMPARE_MAX seconds, in case the key-up never arrives (alt-tab, reload).
--- Hold to brighten (Kim, 2026-11-27, Earendil's idea): while held, what is on screen gets a lift
+-- Hold to brighten (Dukul, 2026-11-27, Earendil's idea): while held, what is on screen gets a lift
 -- (settings.peekLift 0 - 1: Gamma, and Brightness with Contrast so it does not go grey); let go
 -- and it is back. Works with Duskfall off too (lifts the baseline). Same safety as Compare.
 local COMPARE_MAX = 30
@@ -178,7 +178,7 @@ function D.Peek(on) hold("peek", on and true or false) end
 -- The calibration chart (UI/Calibrate.lua): the baseline, with Duskfall off too, until closed
 function D.Calibrate(on) hold("calib", on and true or false) end
 
--- Refresh (Kim, 2026-11-27): clears anything that could hold the screen (Compare, a Preview, a
+-- Refresh (Dukul, 2026-11-27): clears anything that could hold the screen (Compare, a Preview, a
 -- running fade, sliders moved by hand) and writes what belongs here now (the baseline when off).
 function D.Refresh()
   if not ns.db or not ns.db.baseline or not state.started then return end

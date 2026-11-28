@@ -72,7 +72,7 @@ function R.Resolve(env)
   return target, source, style, cands
 end
 
--- Clarity (Kim, 1.3.0; Forever Bright's idea): a lift without more contrast looks grey and flat, so
+-- Clarity (Dukul, 1.3.0; Forever Bright's idea): a lift without more contrast looks grey and flat, so
 -- when the screen goes brighter than the baseline (Gamma, Brightness), Contrast rises by
 -- style.clarity (0 - 1) of that lift. Worked out here, never saved: 0 (or nil, every Style made
 -- before 1.3.0) is the old behaviour. A Look with a fixed Contrast keeps its own.

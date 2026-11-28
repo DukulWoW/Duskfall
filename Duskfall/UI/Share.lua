@@ -1,5 +1,5 @@
 -- Duskfall UI/Share.lua: Export and Import of one setting (a Look) or a whole Style as a line of
--- text, to keep or to give to a friend (Kim, 2026-11-26).
+-- text, to keep or to give to a friend (Dukul, 2026-11-26).
 --   Look:  Duskfall:1:look:<name>^<where,...>^<when,...>^<absolute 0/1>^g=0.05,b=6,c=8,bl=-0.8
 --   Style: Duskfall:1:style:<name>^<mode>^<fade s>^<to dark s>^<dark dip>^<to light s>^<light glare>;<look>;<look>...
 --          (each <look> as above, without the "Duskfall:1:look:" in front)

@@ -1,4 +1,4 @@
--- Duskfall UI/PatchNotes.lua: the patch notes as an overlay in the main window, as Help (Kim,
+-- Duskfall UI/PatchNotes.lua: the patch notes as an overlay in the main window, as Help (Dukul,
 -- 2026-11-27). Versions on the left, the chosen version's notes on the right, each line with a
 -- NEW / CHANGE / FIX chip (BigNoteBox's chips, its "skin" look). Only the notes list scrolls.
 -- After an update a toast by the status display says so, once per version (ns.db.notesSeen):
@@ -89,7 +89,7 @@ end
 
 local function build()
   local f = W.NewOverlay(L["AB_PATCH"])
-  -- Help next to Close, as Help has Patch Notes there (Kim)
+  -- Help next to Close, as Help has Patch Notes there (Dukul)
   local help = UI.Button(f, L["BTN_HELP"], 120, function() if ns.Help then ns.Help.Open() end end)
   help:SetPoint("RIGHT", f.closeBtn, "LEFT", -8, 0)
 
@@ -234,7 +234,7 @@ local function buildToast()
     self:FadeHide()
     if mb ~= "RightButton" then PN.Open(ns.VERSION) end
   end)
-  -- What the clicks do, on hover (Kim: the line itself stays short)
+  -- What the clicks do, on hover (Dukul: the line itself stays short)
   t:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     GameTooltip:AddLine(L["AB_PATCH"], 1, 1, 1)

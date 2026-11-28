@@ -1,11 +1,11 @@
--- Duskfall UI/SimpleStyles.lua: the Styles tab in simple mode, the default (Kim, 2026-11-26). One
+-- Duskfall UI/SimpleStyles.lua: the Styles tab in simple mode, the default (Dukul, 2026-11-26). One
 -- question: how should changes feel? Three cards (Instant, Smooth, Like your eyes), each with a
 -- small drawing of what the light does over time; one Speed slider that scales every duration;
 -- Try it; Share and Import. It changes the Style this character uses. The Style list, scopes and
 -- the separate timings are Advanced mode (UI/Styles.lua).
 -- Speed: factor = 2 ^ (speed * 1.3), speed -1 .. 1 (0.4x .. 2.5x). Fade 1.5 s, Adapt 4.0 s darker and
 -- 1.0 s brighter at 1x (the defaults); all three are set together, so switching mode keeps the pace.
--- The Style dropdown (Kim): every Style, and New / Duplicate / Rename / Delete, without Advanced mode.
+-- The Style dropdown (Dukul): every Style, and New / Duplicate / Rename / Delete, without Advanced mode.
 -- Picking a Style uses it: for every character while all Styles are Global or unused, else for
 -- this character only (ns.StyleClaim takes it out of the others, as the Advanced scope does).
 -- Public: ns.SimpleStyles.Create(parent) -> frame
@@ -16,8 +16,8 @@ local SS = {}
 ns.SimpleStyles = SS
 
 local GREY = "|cff9d9d9d"
-local CARD_H, CARD_GAP = 246, 14   -- the cards fill the page down to the Speed box (Kim)
--- Whole-pixel columns (5 px bar + 2 px gap): fractional widths drew uneven gaps (Kim)
+local CARD_H, CARD_GAP = 246, 14   -- the cards fill the page down to the Speed box (Dukul)
+-- Whole-pixel columns (5 px bar + 2 px gap): fractional widths drew uneven gaps (Dukul)
 local COL_W, BAR_W, COLS = 7, 5, 30
 local GRAPH_W, GRAPH_H = COL_W * COLS - (COL_W - BAR_W), 92
 local SPEED_H = 112   -- Speed, then Clarity (1.3.0)
@@ -84,7 +84,7 @@ local function use(st)
 end
 
 -- Picking a Style, the one way (the import and the starter Style use it too: with per-character
--- Styles a Global one never won over this character's own, so the new Style did not show, Kim)
+-- Styles a Global one never won over this character's own, so the new Style did not show, Dukul)
 ns.UseStyle = use
 
 StaticPopupDialogs["DUSKFALL_RENAME_STYLE"] = {
@@ -165,7 +165,7 @@ function SS.Create(parent)
       refresh()
     end)
   end
-  -- A round X on a Style's line in the list, shown while the mouse is on that line (Kim): deletes it
+  -- A round X on a Style's line in the list, shown while the mouse is on that line (Dukul): deletes it
   -- without picking it first. Menu lines are pooled and reused, so every line sets (or clears) its
   -- Style, and the X and its hover hooks are made once per line frame.
   local function rowX(button, st)
@@ -296,13 +296,13 @@ function SS.Create(parent)
     if t.mode == "fade" then return L["SECS_FMT"]:format(round1(BASE.fade * x)) end
     return L["SECS_PAIR"]:format(round1(BASE.dark * x), round1(BASE.light * x))
   end
-  -- Speed and Try it in a rounded box at the bottom, above Share / Import (Kim)
+  -- Speed and Try it in a rounded box at the bottom, above Share / Import (Dukul)
   local speedBox = CreateFrame("Frame", nil, f)
   speedBox:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 12, 42)
   speedBox:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -12, 42)
   speedBox:SetHeight(SPEED_H)
   UI.RoundBox(speedBox, { radius = 10, bottom = { 0, 0, 0, 0.5 }, top = { 0.22, 0.17, 0.1, 0.4 },
-    border = { 1, 0.82, 0, 0.12 } })   -- soft: strong gold is for controls (Kim)
+    border = { 1, 0.82, 0, 0.12 } })   -- soft: strong gold is for controls (Dukul)
   local speed = UI.LightSlider(speedBox, 550, { label = L["SS_SPEED"], min = -1, max = 1, step = 0.1,
     from = { 1, 0.84, 0.45 }, to = { 0.2, 0.24, 0.5 },
     tip = L["SS_SPEED_TIP"],
@@ -316,7 +316,7 @@ function SS.Create(parent)
       t.adapt.toDark.duration = round1(BASE.dark * x)
       t.adapt.toLight.duration = round1(BASE.light * x)
     end })
-  -- Label, slider and Try it centred in the box; the note hangs below the slider (Kim)
+  -- Label, slider and Try it centred in the box; the note hangs below the slider (Dukul)
   speed:SetPoint("TOPLEFT", speedBox, "TOPLEFT", 14, -8)
   local speedNote = UI.Label(speedBox, "")
   speedNote:SetPoint("TOPLEFT", speed, "BOTTOMLEFT", 90, -2)

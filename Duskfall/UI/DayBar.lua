@@ -43,7 +43,7 @@ function UI.DayBar(parent, width)
 
   -- Five segments: night before dawn, dawn, day, dusk, night after. Each is two halves shaded
   -- from the halfway colour at its edge to its own colour in the middle, so the parts of the
-  -- day melt into each other (Kim: not flat).
+  -- day melt into each other (Dukul: not flat).
   local SEQ = { "night", "dawn", "day", "dusk", "night" }
   local function mix(a, b) return { (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, (a[3] + b[3]) / 2 } end
   local segs = {}
@@ -88,7 +88,7 @@ function UI.DayBar(parent, width)
   local function x(hour) return width * hour / 24 end
   local function buckets() return ns.cfg.buckets end
 
-  -- Under the bar: the four parts as a 2 x 2 grid of cards, each tinted with its own colour (Kim)
+  -- Under the bar: the four parts as a 2 x 2 grid of cards, each tinted with its own colour (Dukul)
   local lines = {}
   local cardW = math.floor((width - CARD_GAP) / 2)
   for i, key in ipairs(ORDER) do

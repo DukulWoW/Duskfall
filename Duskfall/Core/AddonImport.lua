@@ -1,5 +1,5 @@
 -- Duskfall Core/AddonImport.lua: brings settings from other lighting addons into a new Style
--- "From <addon>" (Kim, 2026-11-27). Only the player's own saved data is read, never the addons'
+-- "From <addon>" (Dukul, 2026-11-27). Only the player's own saved data is read, never the addons'
 -- code. A saved-variables table only exists while its addon is enabled, so an import has to run
 -- before that addon is turned off (UI/Conflict.lua offers it in its dialog).
 --
@@ -164,7 +164,7 @@ function AI.Run(src)
         if e.b and e.b ~= 0 then values.brightness = round(e.b) end
         if e.c and e.c ~= 0 then values.contrast = round(e.c) end
       end
-      -- Changes too small to see are left out (Kim: Gamma below 0.03; the others round to whole numbers)
+      -- Changes too small to see are left out (Dukul: Gamma below 0.03; the others round to whole numbers)
       if not e.relative and e.g and base.gamma then
         local d = round(e.g - base.gamma, 2)
         if math.abs(d) >= 0.03 then values.gamma = d end
@@ -223,8 +223,8 @@ function AI.Report(st, matched, skipped, from)
   ns.UI.Confirm(ns.L["AI_USE_NOW"]:format(st.name), function() AI.Use(st) end)
 end
 
--- Starter Style (Kim, 2026-11-27): our own values for places that are too dark, as changes from
--- the player's baseline. Placeholders until Kim has tuned them in the game. Map ids are the
+-- Starter Style (Dukul, 2026-11-27): our own values for places that are too dark, as changes from
+-- the player's baseline. Placeholders until Dukul has tuned them in the game. Map ids are the
 -- Classic ones; the name is the fallback.
 local DARK = { g = 0.15, b = 4, c = 3 }
 local NIGHT = { g = 0.08, b = 2, c = 1 }

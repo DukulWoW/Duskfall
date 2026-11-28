@@ -4,9 +4,9 @@
 --   "change"   shows itself when the Look in effect changes (or Duskfall is switched on / off),
 --              stays while the transition runs, then fades out after settings.statusSeconds
 --   "always"   always shown
--- Clicks (Kim, 2026-11-27): left opens the settings for where you are, right closes it. It is
+-- Clicks (Dukul, 2026-11-27): left opens the settings for where you are, right closes it. It is
 -- dragged only when always shown or after "Move" on the Display page. Position: settings.statusPos.
--- Quick Light slider (Kim, 1.3.0): a row under it (settings.quickLight "status") with one slider that
+-- Quick Light slider (Dukul, 1.3.0): a row under it (settings.quickLight "status") with one slider that
 -- makes here lighter or darker at once: Gamma and Brightness together (Contrast follows with the
 -- Style's Clarity). It saves the same setting simple mode makes, for this place (settings.quickLightFor:
 -- "place", "io" with indoors / outdoors, "iotime" with the time of day too). While the mouse is on the
@@ -37,7 +37,7 @@ local function place(f)
   if type(pos) == "table" and pos.point then
     f:SetPoint(pos.point, UIParent, pos.rel or pos.point, pos.x or 0, pos.y or 0)
   elseif Minimap and Minimap.GetLeft and Minimap:GetLeft() then
-    -- Default (Kim): just outside the minimap's bottom-left, level with its bottom edge
+    -- Default (Dukul): just outside the minimap's bottom-left, level with its bottom edge
     f:SetPoint("BOTTOMRIGHT", Minimap, "BOTTOMLEFT", -12, 0)
   else
     f:SetPoint("TOP", UIParent, "TOP", 0, -150)
@@ -150,10 +150,10 @@ local function build()
       ns.OpenWindow("places", true)
     end
   end)
-  -- Rounded with a gold edge, as the mini panel (Kim)
+  -- Rounded with a gold edge, as the mini panel (Dukul)
   UI.RoundBox(f, { radius = 10, bottom = { 0.02, 0.02, 0.01, 0.72 }, top = { 0.14, 0.11, 0.07, 0.72 },
-    border = { 1, 0.82, 0, 0.85 }, sweep = true })   -- gold to blue, as the window frame (Kim)
-  -- Winter (UI/Winter.lua): a little heap on the top edge, on the right (Kim)
+    border = { 1, 0.82, 0, 0.85 }, sweep = true })   -- gold to blue, as the window frame (Dukul)
+  -- Winter (UI/Winter.lua): a little heap on the top edge, on the right (Dukul)
   if ns.Winter then
     ns.Winter.Piece(f, "heap", function(t, seat) t:SetPoint("TOPRIGHT", f, "TOPRIGHT", -10, seat - 1) end,
       { scale = 0.3 })
@@ -170,9 +170,9 @@ local function build()
   f.values:SetPoint("TOPLEFT", f.look, "BOTTOMLEFT", 0, -4)
   f.values:SetPoint("RIGHT", f, "RIGHT", -8, 0)
   f.values:SetWordWrap(false)
-  -- Progress (Kim, 2026-11-27): a thin bar along the bottom fills while a fade or Adapt runs
-  -- Duskfall blue on the left to gold on the right (Kim), the whole gradient laid out once and shown
-  -- through a clip as wide as the change has come. Softer (Kim: the 2 px line was harsh): a faint
+  -- Progress (Dukul, 2026-11-27): a thin bar along the bottom fills while a fade or Adapt runs
+  -- Duskfall blue on the left to gold on the right (Dukul), the whole gradient laid out once and shown
+  -- through a clip as wide as the change has come. Softer (Dukul: the 2 px line was harsh): a faint
   -- track, a 1 px core with a low halo, and it starts under the text, clear of the icon.
   local BAR_X, BAR_R = 48, 12
   local track = f:CreateTexture(nil, "ARTWORK")
@@ -283,7 +283,7 @@ function SD.Refresh(pop)
   end
 end
 
--- Test button (Kim): show it as it shows on a change (stays, then fades), in any mode but "always"
+-- Test button (Dukul): show it as it shows on a change (stays, then fades), in any mode but "always"
 -- (there it is shown anyway).
 function SD.Test()
   if not ns.cfg then return end

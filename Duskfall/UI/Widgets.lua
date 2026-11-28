@@ -1,6 +1,6 @@
 -- Duskfall UI/Widgets.lua: the building blocks of the settings window.
 -- Patterns from BigNoteBox (UI/Widgets.lua, UI/Chrome.lua) and Kahoof (UI/Theme.lua):
---   * every slider is our own (UI.LightSlider: gradient track, gold diamond; Kim 2026-11-26);
+--   * every slider is our own (UI.LightSlider: gradient track, gold diamond; Dukul 2026-11-26);
 --     UI.Slider puts a label + default above it, the value right and a Reset button
 --   * dropdowns are WowStyle1DropdownTemplate + SetupMenu (SetupMenu runs its function at once)
 --   * the Forever look: wood background tiled on the window's Bg, soft glow on panels
@@ -24,7 +24,7 @@ UI.DROPDOWN_H = 44
 UI.RING_GOLD, UI.RING_BLUE = { 1, 0.85, 0.4 }, { 0.36, 0.5, 1 }
 
 -- Forever look ---------------------------------------------------------------------------------
--- The window's background, tiled: Kim's slate (Assets/bg-slate, 2026-11-26, on trial; was "wood",
+-- The window's background, tiled: Dukul's slate (Assets/bg-slate, 2026-11-26, on trial; was "wood",
 -- Kahoof's, still in Assets to go back)
 UI.BACKGROUND = "Backgrounds\\bg-slate"
 function UI.Wood(f)
@@ -40,7 +40,7 @@ function UI.Wood(f)
   return bg
 end
 
--- Soft glow that lifted a panel off the wood. Off since the cursor light (Kim, 2026-11-26):
+-- Soft glow that lifted a panel off the wood. Off since the cursor light (Dukul, 2026-11-26):
 -- UI.GLOW = true brings it back everywhere. Returns the texture (hidden when off).
 UI.GLOW = false
 function UI.Glow(host, region, alpha)
@@ -60,7 +60,7 @@ function UI.Header(parent, text)
   return fs
 end
 
--- Slug (Kim, 1.3.2): the game's vector text renderer, crisp at any size and UI scale. Forever has
+-- Slug (Dukul, 1.3.2): the game's vector text renderer, crisp at any size and UI scale. Forever has
 -- it (Blizzard's SystemFont_Outline_Slug_Large2 = FRIZQT__ 18 "OUTLINE, SLUG"). UI.Slug(fs) adds the
 -- flag to a font string's own font (path and size as they are, so the language font swap stays);
 -- Blizzard's shared font objects are never changed. Large text first: UI.Label does it for the
@@ -98,7 +98,7 @@ end
 UI.Tooltip = tooltip
 
 -- Button ---------------------------------------------------------------------------------------
--- Our own button (Kim, 2026-11-26: the red Blizzard ones looked borrowed): a rounded box like the
+-- Our own button (Dukul, 2026-11-26: the red Blizzard ones looked borrowed): a rounded box like the
 -- cards, dark and warm with a gold edge and gold text. Kinds (b:SetKind):
 --   "normal"  as above
 --   "main"    gold filled, dark text: the one main action on a page (Open Duskfall, Try it, Paste)
@@ -110,16 +110,16 @@ UI.Tooltip = tooltip
 -- (Assets/Buttons/glyph-<name>, white, tinted like the text) instead of a label.
 local BUTTON_LOOK = {
   normal = { bottom = { 0.09, 0.06, 0.03, 0.92 }, top = { 0.26, 0.19, 0.1, 0.92 }, border = { 1, 0.82, 0, 0.75 },
-             text = { 1, 0.82, 0 }, shadow = true, sweep = true },   -- edge gold to blue, as the window (Kim, 1.3.0)
+             text = { 1, 0.82, 0 }, shadow = true, sweep = true },   -- edge gold to blue, as the window (Dukul, 1.3.0)
   main   = { bottom = { 0.5, 0.33, 0.05, 1 }, top = { 0.95, 0.75, 0.26, 1 }, border = { 1, 0.92, 0.55, 0.95 },
              text = { 0.14, 0.08, 0 }, shadow = false },
   danger = { bottom = { 0.1, 0.03, 0.02, 0.92 }, top = { 0.27, 0.09, 0.06, 0.92 }, border = { 0.95, 0.35, 0.22, 0.6 },
              text = { 1, 0.72, 0.55 }, shadow = true },
-  -- Disabled, whatever the kind: grey (Kim: the beige disabled Paste didn't read as "not now")
+  -- Disabled, whatever the kind: grey (Dukul: the beige disabled Paste didn't read as "not now")
   off    = { bottom = { 0.08, 0.08, 0.08, 0.85 }, top = { 0.18, 0.18, 0.18, 0.85 }, border = { 0.55, 0.55, 0.55, 0.4 },
              text = { 0.5, 0.5, 0.5 }, shadow = true },
 }
--- Hover (Kim): the button fills, fading in over HOVER_FADE seconds, so it shows even under the cursor
+-- Hover (Dukul): the button fills, fading in over HOVER_FADE seconds, so it shows even under the cursor
 -- light: normal fills gold, main gets brighter, danger fills red; the text turns to match.
 local BUTTON_HOT = {
   normal = { bottom = { 0.55, 0.37, 0.06, 1 }, top = { 0.98, 0.79, 0.3, 1 }, border = { 1, 0.92, 0.55, 0.95 },
@@ -248,7 +248,7 @@ function UI.Button(parent, text, w, onClick, h)
 end
 
 -- Glow ring ------------------------------------------------------------------------------------
--- The moon's glow (Kim): a sun glare (Interface/Glues/Models/UI_Tauren/UI_Goblin_Sunglare, file
+-- The moon's glow (Dukul): a sun glare (Interface/Glues/Models/UI_Tauren/UI_Goblin_Sunglare, file
 -- 1063590, from the login screen) turning slowly and breathing slowly, fading in and out over
 -- GLOW_FADE seconds. A soft gold disc (Assets/dot) where the image is missing. Its animation runs
 -- only while it shows. Used by the moon badge, the minimap button (UI/Moon.lua M.AddRing) and the
@@ -273,8 +273,8 @@ function UI.GlowRing(host, anchor, size, o)
   if not glare then glare = pcall(glow.SetTexture, glow, GLOW_PATH) and glow:GetTexture() end
   local body, bodyShare   -- the pill's soft base under its rays, at a share of the glow's alpha
   if o.pill then
-    -- The big switch's glow (Kim, 2026-11-28): the round halo did not fit the pill, and a plain
-    -- gradient pill had no life (Kim: strands and godrays). The sun glare's rays turn behind a
+    -- The big switch's glow (Dukul, 2026-11-28): the round halo did not fit the pill, and a plain
+    -- gradient pill had no life (Dukul: strands and godrays). The sun glare's rays turn behind a
     -- pill-shaped soft mask (Assets/Shapes/glow-pill, own, PIL: a 54 x 28 switch with 30 px of glow
     -- round it), over a faint pill of the same shape. o.pill = { width, height } of the whole glow.
     local w, h = o.pill[1], o.pill[2]
@@ -345,7 +345,7 @@ function UI.GlowRing(host, anchor, size, o)
 end
 
 -- Switch ---------------------------------------------------------------------------------------
--- An iOS-style on / off switch in place of every checkbox (Kim, 2026-11-26). A pill, a gold
+-- An iOS-style on / off switch in place of every checkbox (Dukul, 2026-11-26). A pill, a gold
 -- gradient when on and Duskfall blue to dark blue when off, with a white knob that slides across
 -- while the colours crossfade. o.big: larger, "On" / "Off" under the label and the moon's glow
 -- behind it while on (only the main Duskfall on / off). The label is part of the button.
@@ -523,7 +523,7 @@ function UI.Switch(parent, o)
   return b
 end
 
--- The old checkbox name: every checkbox is a switch now (Kim)
+-- The old checkbox name: every checkbox is a switch now (Dukul)
 function UI.Check(parent, o) return UI.Switch(parent, o) end
 
 -- Slider ---------------------------------------------------------------------------------------
@@ -563,20 +563,20 @@ function UI.Slider(parent, width, o)
   if o.default ~= nil then text = text .. "  |cff888888" .. L["W_DEFAULT"]:format(fmt(o.default)) .. "|r" end
   lbl:SetText(text)
 
-  -- Reset as an icon (Kim, 1.2.0: the word ran out of the button in German, and the icon leaves the
+  -- Reset as an icon (Dukul, 1.2.0: the word ran out of the button in German, and the icon leaves the
   -- slider more room); the tooltip names it
   local reset = UI.Button(h, "", 24, nil, 20)
   reset:SetGlyph("reset")
   reset:SetPoint("TOPRIGHT", h, "TOPRIGHT", 0, -16)
   tooltip(reset, L["BTN_RESET"], L["W_RESET_TIP"])
 
-  -- Our own slider (Kim): gold track, the diamond, < > steppers; the mark is the default
+  -- Our own slider (Dukul): gold track, the diamond, < > steppers; the mark is the default
   local enabled = true
   local sync
   local cur = snap(o.get and o.get() or o.value)
   local light = UI.LightSlider(h, 10, { labelW = 0, valueW = 0, min = o.min, max = o.max, step = step,
     mid = o.default or o.min, lineH = 14, steppers = true,
-    -- Duskfall blue (less) to gold (more), as the window (Kim, 1.3.0); the channel sliders keep theirs
+    -- Duskfall blue (less) to gold (more), as the window (Dukul, 1.3.0); the channel sliders keep theirs
     from = UI.RING_BLUE, to = { 1, 0.85, 0.45 }, stepColors = { UI.RING_BLUE, UI.RING_GOLD },
     get = function() return cur end,
     set = function(v)
@@ -660,9 +660,9 @@ function UI.Dropdown(parent, width, o)
   end
   h._dd = dd
 
-  -- Live state (1.3.2, Kim; the Look editor's When): h:SetLive(on, value) puts the now dot at the
+  -- Live state (1.3.2, Dukul; the Look editor's When): h:SetLive(on, value) puts the now dot at the
   -- right end of the label line (the dots stand in a column), value just left of it (small, grey:
-  -- the time of day, the weather); h:SetWarn(on) gives the box a faint red edge (Kim: red = stops it; the dots are orange): its condition is
+  -- the time of day, the weather); h:SetWarn(on) gives the box a faint red edge (Dukul: red = stops it; the dots are orange): its condition is
   -- not true here, so the Look does not apply where you stand. Both add a line to the box's tooltip.
   local liveDot = UI.NowDot(h)
   liveDot:SetPoint("TOPRIGHT", h, "TOPRIGHT", -4, 0)
@@ -803,7 +803,7 @@ function UI.ScopeDropdown(parent, width, o)
 end
 
 -- Icon button ----------------------------------------------------------------------------------
--- A square link button in our buttons' normal look (rounded, dark, gold edge; Kim) with
+-- A square link button in our buttons' normal look (rounded, dark, gold edge; Dukul) with
 -- BigNoteBox's coloured symbol on top (Assets/bt-<symbol>-normal, -press when pressed, 1 px down).
 -- Hover brightens it, disabled greys the symbol. o = { onClick, tip, tipSub }. The button owns its
 -- mouse scripts; add behaviour with HookScript.
@@ -854,7 +854,7 @@ function UI.IconButton(parent, size, symbol, o)
   return btn
 end
 
--- Title bar button (Kim, 2026-11-27: the scaled-down link-button art looked low-res): our own round
+-- Title bar button (Dukul, 2026-11-27: the scaled-down link-button art looked low-res): our own round
 -- disc with a gold ring (Assets/Buttons/tb-disc) and a white glyph tinted gold (tb-x, tb-help), drawn
 -- 8x and scaled to 64 px. Hover lights the disc and the glyph, press darkens it and moves the glyph
 -- 1 px down. glyph = "x" or "help"; o = { tip, tipSub, onClick }.
@@ -1097,7 +1097,7 @@ function UI.RoundBox(f, o)
 end
 
 -- Back button: round, in the buttons' normal look (dark, gold edge) with our gold chevron
--- pointing left (Kim). o = { tip, tipSub, onClick }. Same size rules as UI.IconButton.
+-- pointing left (Dukul). o = { tip, tipSub, onClick }. Same size rules as UI.IconButton.
 function UI.BackButton(parent, size, o)
   o = o or {}
   local b = CreateFrame("Button", nil, parent)
@@ -1147,12 +1147,12 @@ function UI.Card(host, x, y, w, h)
 end
 
 -- Now dot -------------------------------------------------------------------------------------
--- A small round light for what is true where you stand right now (1.3.2, Kim): above the time /
+-- A small round light for what is true where you stand right now (1.3.2, Dukul): above the time /
 -- weather / inside choice in simple Places, after a When label and on a Where row in the Look editor.
--- It never means "picked" (that is the gold). Orange, darker at the bottom (Kim, 1.3.2: green = in
+-- It never means "picked" (that is the gold). Orange, darker at the bottom (Dukul, 1.3.2: green = in
 -- effect, red = off, orange = true here; gradient, green, white and blue were tried and dropped).
 -- Hover: "In effect where you are right now". (A slow pulse in the middle was tried and dropped,
--- Kim: not visible, not needed.)
+-- Dukul: not visible, not needed.)
 -- UI.NowDot(parent, size) -> frame (hidden; :SetShown)
 local NOW_LO, NOW_HI = { 0.95, 0.42, 0.05 }, { 1, 0.68, 0.22 }
 UI.NOW_TIP_COLOR = "|cff40ff40"
@@ -1162,7 +1162,7 @@ local function paintNow(d)
   UI.Gradient(d.core, "VERTICAL", lo, hi, file)
   UI.Gradient(d.halo, "VERTICAL", { lo[1], lo[2], lo[3], 0.25 }, { hi[1], hi[2], hi[3], 0.25 }, file)
 end
--- Size 5 (Kim: 7 with a wide halo looked too big): a 1 px dark edge and a faint glow just around it.
+-- Size 5 (Dukul: 7 with a wide halo looked too big): a 1 px dark edge and a faint glow just around it.
 function UI.NowDot(parent, size)
   size = size or 5
   local d = CreateFrame("Frame", nil, parent)
@@ -1195,16 +1195,16 @@ end
 -- A row of joined buttons, one of them picked (as macOS). Widths follow the texts.
 -- o = { items = fn() -> { { value, text, icon, tip }, ... }, get = fn() -> value, set = fn(value),
 --       height }. Returns a frame with :Refresh() (reads items and value again), :SetEnabled(on).
--- Items: { key, label, icon, tip, iconOnly }. iconOnly (1.3.2, Kim): only the icon shows (20 px), and
+-- Items: { key, label, icon, tip, iconOnly }. iconOnly (1.3.2, Dukul): only the icon shows (20 px), and
 -- the label becomes the tooltip's title (Time and Weather in simple Places). Art for it: 32 x 32,
--- about 1:1 on screen (Kim: 128 shrunk to 18 px looked blurred).
+-- about 1:1 on screen (Dukul: 128 shrunk to 18 px looked blurred).
 local ICON_ONLY_W = 28
 function UI.Segmented(parent, width, o)
   local H = o.height or 24
   local f = CreateFrame("Frame", nil, parent)
   f:SetSize(width, H)
   UI.RoundBox(f, { radius = 7, sub = 2, bottom = { 0, 0, 0, 0.6 }, top = { 0.14, 0.11, 0.07, 0.6 },
-    border = { 1, 0.82, 0, 0.6 }, sweep = true })   -- gold to blue, as the window (Kim, 1.3.0)
+    border = { 1, 0.82, 0, 0.6 }, sweep = true })   -- gold to blue, as the window (Dukul, 1.3.0)
   local buttons, items = {}, {}
   local enabled = true
 
@@ -1297,11 +1297,11 @@ function UI.Segmented(parent, width, o)
       b:SetPoint("TOPLEFT", f, "TOPLEFT", x, 0)
       b:SetSize(w, H)
       x = x + w
-      -- No divider next to the picked choice: its gold edge is the divider (Kim)
+      -- No divider next to the picked choice: its gold edge is the divider (Dukul)
       local prevPicked = i > 1 and items[i - 1][1] == cur
       b.sep:SetShown(i > 1 and it[1] ~= cur and not prevPicked)
       b.icon:SetShown(it[3] ~= nil)
-      -- Smoothed shrinking (mipmaps): small icons from bigger art stay clean, not pixelated (Kim)
+      -- Smoothed shrinking (mipmaps): small icons from bigger art stay clean, not pixelated (Dukul)
       if it[3] and not pcall(b.icon.SetTexture, b.icon, it[3], nil, nil, "TRILINEAR") then b.icon:SetTexture(it[3]) end
       b.text:ClearAllPoints()
       b.icon:ClearAllPoints()
@@ -1320,7 +1320,7 @@ function UI.Segmented(parent, width, o)
       local first, last = i == 1, i == #items
       b.pick:SetCorners(first, last, first, last)
       b.pick:SetShown(on)
-      -- Dark on the gold, without the drop shadow (it smeared the letters, Kim)
+      -- Dark on the gold, without the drop shadow (it smeared the letters, Dukul)
       if on then
         b.text:SetTextColor(0.14, 0.08, 0)
         b.text:SetShadowOffset(0, 0)
@@ -1357,13 +1357,13 @@ UI.CHANNEL_GRADIENT = {
 --   Gamma      [ dark ======|=====O====== light ]    +0.10
 -- Simple mode's slider: the track is a gradient (what the value does to the picture), the mark in
 -- the middle is 0 ("no change"), a line under the track runs from the mark to the thumb: gold above
--- the mark, Duskfall blue below it, fading out towards the mark (Kim, 2026-11-27).
+-- the mark, Duskfall blue below it, fading out towards the mark (Dukul, 2026-11-27).
 -- Right-click puts it back to 0. The range should be symmetric around 0.
 -- o = { label, min, max, step, from = { r, g, b }, to = { r, g, b }, get = fn() -> v,
 --       mid = the mark's value (default 0), labelW / valueW = column widths (0 = none),
 --       set = fn(v), fmt = fn(v) -> text, tip, lineH = height of the middle mark (the row
 --       spacing joins stacked sliders' marks into one line), steppers = true for < > buttons at
---       the ends (one step each; Advanced and Settings, Kim) }. :Refresh(), :SetEnabled(on),
+--       the ends (one step each; Advanced and Settings, Dukul) }. :Refresh(), :SetEnabled(on),
 --       :SetRange(min, max, mid), :SetValue(v, silent), :GetValue().
 function UI.LightSlider(parent, width, o)
   local LABEL_W, VALUE_W, H = o.labelW or 84, o.valueW or 96, 30
@@ -1386,7 +1386,7 @@ function UI.LightSlider(parent, width, o)
   local val = UI.Label(h, "", "GameFontHighlight")
   val:SetPoint("RIGHT", h, "RIGHT", 0, 0)
   val:SetWidth(VALUE_W)
-  -- o.sub = fn(v) -> text: a small grey second line under the value (Kim, 1.3.2: simple Places puts
+  -- o.sub = fn(v) -> text: a small grey second line under the value (Dukul, 1.3.2: simple Places puts
   -- the change "(+0.20)" there, so the value column is narrow and the track long). The value moves
   -- up while the line has text.
   local sub
@@ -1395,7 +1395,7 @@ function UI.LightSlider(parent, width, o)
     sub:SetPoint("TOPLEFT", val, "BOTTOMLEFT", 0, -1)
     sub:SetWidth(VALUE_W)
   end
-  val:SetJustifyH("LEFT")   -- right next to the track, so the track can be long (Kim)
+  val:SetJustifyH("LEFT")   -- right next to the track, so the track can be long (Dukul)
   if VALUE_W == 0 then val:Hide() end
   if o.tip then
     local hot = CreateFrame("Frame", nil, h)
@@ -1418,7 +1418,7 @@ function UI.LightSlider(parent, width, o)
   pcall(sl.EnableMouseWheel, sl, false)
   -- Duskfall's own gold diamond (Assets/diamond: gem facets lit from the top left). The slider
   -- moves its thumb to a layer of its choosing, so the layer is set again afterwards: on top of
-  -- the middle line (Kim)
+  -- the middle line (Dukul)
   local thumb = sl:CreateTexture(nil, "OVERLAY", nil, 7)
   thumb:SetTexture(UI.ART .. "Shapes\\diamond")
   thumb:SetSize(22, 22)
@@ -1433,7 +1433,7 @@ function UI.LightSlider(parent, width, o)
   -- The thumb's centre travels from half its width to the other end minus that: the track too
   INSET = 11
 
-  -- Rounded ends (Kim, 2026-11-28): half circles (Shapes/dot cut in half) in the end colours, just
+  -- Rounded ends (Dukul, 2026-11-28): half circles (Shapes/dot cut in half) in the end colours, just
   -- outside the straight part, so the track keeps its length and the well stays 2 px around it
   local DOT = UI.ART .. "Shapes\\dot"
   local function cap(rel, side, w, hgt, layer, sub, y0, y1)
@@ -1612,7 +1612,7 @@ function UI.LightSlider(parent, width, o)
 end
 
 -- Clear X, search box, help icon ----------------------------------------------------------------
--- The round clear / remove X (1.3.2, Kim: the last borrowed art, BigNoteBox's red X, did not fit):
+-- The round clear / remove X (1.3.2, Dukul: the last borrowed art, BigNoteBox's red X, did not fit):
 -- the title bar's round button with its X (Close), quiet and grey at rest like the help "?", its
 -- colours back while the mouse is on it. Search boxes, the Look editor's Where rows, simple Styles.
 -- Callers may still SetScript("OnClick") on it.
@@ -1637,7 +1637,7 @@ end
 function UI.SearchBox(parent, width, o)
   local eb = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
   eb:SetSize(width - 6, o.height or 22)
-  -- Taller than the template: its 8 px end caps skew when stretched (Kim), so our own rounded
+  -- Taller than the template: its 8 px end caps skew when stretched (Dukul), so our own rounded
   -- box instead, covering the frame exactly, and the text moved in off its edge.
   local inset = 0
   if o.height then
@@ -1678,9 +1678,9 @@ function UI.SearchBox(parent, width, o)
 end
 
 -- A small, quiet "?" next to a feature: a tooltip on hover, and a click opens that topic in Help
--- (ns.Help.Open). Since 1.3.2 (Kim) it is the title bar's round "?" (UI.TitleButton), muted at rest
+-- (ns.Help.Open). Since 1.3.2 (Dukul) it is the title bar's round "?" (UI.TitleButton), muted at rest
 -- and full on hover, in place of BigNoteBox's help art. Defined after UI.TitleButton is (call time).
--- At rest grey and faint, so it never stands out (Kim); its colours come back on hover.
+-- At rest grey and faint, so it never stands out (Dukul); its colours come back on hover.
 local HELP_REST = 0.35
 function UI.HelpIcon(parent, topic, title, text)
   local b = UI.TitleButton(parent, 16, "help", { onClick = function() if ns.Help then ns.Help.Open(topic) end end })
@@ -1709,8 +1709,8 @@ function UI.HelpIcon(parent, topic, title, text)
 end
 
 -- Scroll bars ----------------------------------------------------------------------------------
--- A list's scroll bar shows only when there is something to scroll (Kim).
--- Duskfall's colours on the game's MinimalScrollBar (Kim, 1.3.2): the thumb greyed, then gold at the
+-- A list's scroll bar shows only when there is something to scroll (Dukul).
+-- Duskfall's colours on the game's MinimalScrollBar (Dukul, 1.3.2): the thumb greyed, then gold at the
 -- top to Duskfall blue at the bottom (the window frame's sweep), the track a dark well, the up arrow
 -- gold and the down arrow blue (as the sliders' < and >). A piece the client names differently is
 -- simply left as it is. Hover highlights are left alone.
@@ -1733,7 +1733,7 @@ function UI.SkinScroll(bar)
   local thumb = track and track.Thumb
   scrollTextures(track, function(t) solid(t, { 0.32, 0.28, 0.24 }, 0.9) end)
   if thumb then
-    -- Our own thumb (Kim: tinting the game's dark art only gave brown): its art hidden, a bright bar
+    -- Our own thumb (Dukul: tinting the game's dark art only gave brown): its art hidden, a bright bar
     -- gold at the top to blue at the bottom, with round ends (Shapes/dot halves), as the slider
     -- tracks; a soft light while the mouse is on it
     scrollTextures(thumb, function(t) t:SetAlpha(0) end)
@@ -1770,7 +1770,7 @@ function UI.SkinScroll(bar)
     layout()
   end
   -- The arrows: our own chevron (Assets/Buttons/chevron, as on Places), gold up and blue down, in
-  -- place of the game's art (Kim: the tinted ones looked out of place next to the new thumb);
+  -- place of the game's art (Dukul: the tinted ones looked out of place next to the new thumb);
   -- lighter on hover, faint where the list ends, 1 px down while pressed
   local function arrow(btn, turn, c, hi)
     if not btn then return end
@@ -1823,7 +1823,7 @@ local function propagate(f, on)
 end
 
 -- Keyboard on, keys passed on (for ESC handling). EnableKeyboard and SetPropagateKeyboardInput are
--- protected in combat (ADDON_ACTION_BLOCKED even inside pcall; Kim 2026-11-27: the window first
+-- protected in combat (ADDON_ACTION_BLOCKED even inside pcall; Dukul 2026-11-27: the window first
 -- opened while the pet fought): in combat it waits for combat to end.
 local keyWait
 function UI.KeyboardOn(f)
@@ -1978,7 +1978,7 @@ function UI.Confirm(text, onAccept)
   StaticPopup_Show("DUSKFALL_CONFIRM", text, nil, onAccept)
 end
 
--- Gentle fade in / out for our windows (Kim, 2026-11-27: "all windows fade gently, but not too long").
+-- Gentle fade in / out for our windows (Dukul, 2026-11-27: "all windows fade gently, but not too long").
 -- UI.Fader(f, o): f fades in on every show (from its alpha at attach time, or o.alpha) and gets
 --   f:FadeHide([seconds])  fade out, then the real Hide (OnHide fires at the end)
 --   f:IsOpen()             shown and not fading out (use this for toggles)
@@ -1988,7 +1988,7 @@ end
 -- our taint into the game menu), so ESC in combat still closes at once. Out of combat, o.esc = true
 -- catches ESC on the frame and fades it instead; a second ESC while it fades closes it at once and
 -- passes on (the game menu opens as usual).
-UI.FADE_IN, UI.FADE_OUT = 0.3, 0.3   -- Kim, 2026-11-27
+UI.FADE_IN, UI.FADE_OUT = 0.3, 0.3   -- Dukul, 2026-11-27
 local function smooth(t) return t * t * (3 - 2 * t) end
 function UI.Fader(f, o)
   o = o or {}

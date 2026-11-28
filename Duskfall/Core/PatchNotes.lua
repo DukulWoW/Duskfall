@@ -1,8 +1,8 @@
 -- Duskfall Core/PatchNotes.lua: the patch notes shown in the window (About > Patch Notes, Help >
 -- Patch Notes, the toast after an update). Newest first. kind = "new", "change" or "fix".
--- Only what players need to know, and only against the release before (Kim, 2026-11-27).
+-- Only what players need to know, and only against the release before (Dukul, 2026-11-27).
 -- date = nil while a version is not released yet; set it when tagging, as YYYY-MM-DD (numbers read the
--- same in every language, Kim 2026-11-27).
+-- same in every language, Dukul 2026-11-27).
 -- The text of each note is in Locales/enUS.lua (PN_<version>_<nn>), so it can be translated:
 -- a new note is a new key there and its L["..."] here.
 local ADDON, ns = ...
@@ -13,22 +13,22 @@ ns.PATCH_NOTES = {
     { "new", L["PN_132_01"] },
     { "new", L["PN_132_02"] },
     { "new", L["PN_132_03"] },
-    { "change", L["PN_132_04"] },
-    { "change", L["PN_132_05"] },
     { "new", L["PN_132_06"] },
     { "new", L["PN_132_07"] },
-    { "fix", L["PN_132_08"] },
+    { "change", L["PN_132_04"] },
+    { "change", L["PN_132_05"] },
     { "change", L["PN_132_09"] },
     { "change", L["PN_132_10"] },
     { "change", L["PN_132_11"] },
+    { "fix", L["PN_132_08"] },
   } },
   { version = "1.3.1", date = "2026-11-28", notes = {
+    { "new", L["PN_131_05"] },
+    { "new", L["PN_131_06"] },   -- the winter teaser (Dukul): the only mention of the snow
     { "change", L["PN_131_01"] },
     { "change", L["PN_131_02"] },
     { "change", L["PN_131_03"] },
     { "change", L["PN_131_04"] },
-    { "new", L["PN_131_05"] },
-    { "new", L["PN_131_06"] },   -- the winter teaser (Kim): the only mention of the snow
   } },
   { version = "1.3.0", date = "2026-11-28", notes = {
     { "new", L["PN_130_04"] },

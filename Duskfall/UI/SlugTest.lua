@@ -1,4 +1,4 @@
--- Duskfall UI/SlugTest.lua: /dusk slugtest (testing, not in help; Kim 2026-11-28). Every script
+-- Duskfall UI/SlugTest.lua: /dusk slugtest (testing, not in help; Dukul 2026-11-28). Every script
 -- Duskfall ships, in the font that language uses, at several sizes: plain on top, Slug under it, so
 -- the Slug renderer can be checked before it goes further than the large text (UI.Slug).
 -- The samples are written as Lua escapes: code files stay ASCII.

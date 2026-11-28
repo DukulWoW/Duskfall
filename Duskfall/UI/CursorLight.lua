@@ -1,5 +1,5 @@
 -- Duskfall UI/CursorLight.lua: light that follows the mouse over Duskfall's own windows (the main
--- window, the mini panel, the welcome; Kim, 2026-11-26). Idea from Hoverlight, written from scratch
+-- window, the mini panel, the welcome; Dukul, 2026-11-26). Idea from Hoverlight, written from scratch
 -- (Hoverlight is GPL; nothing of its code or art is used).
 --
 -- An addon has no shaders, so the light is made from what there is (probe T1: one mask texture
@@ -13,7 +13,7 @@
 --     window), so a dark screen still lifts.
 -- The light grows from nothing when the mouse comes over a window and shrinks away when it leaves
 -- (FADE seconds), breathing a little. Its OnUpdate runs only while the window is shown.
--- Cost (Kim, 2026-11-27: 115-120 fps down to 110-112): every twin is a full extra draw (the wood
+-- Cost (Dukul, 2026-11-27: 115-120 fps down to 110-112): every twin is a full extra draw (the wood
 -- twin covers the whole window), masked or not. So the twins of a window are hidden whenever its
 -- light is out (the mouse is not over it); they only draw while the light shows.
 -- settings.cursorLight = false switches it off, settings.cursorLightStrength scales it.
@@ -37,7 +37,7 @@ local FPS_MIN, FPS_BACK = 60, 70     -- off below 60 frames a second, back above
 
 local pending, masked = {}, {}
 
--- Frame rate guard (Kim, 2026-11-27): looked at twice a second, so one slow frame does not switch it
+-- Frame rate guard (Dukul, 2026-11-27): looked at twice a second, so one slow frame does not switch it
 local slow, fpsAt = false, 0
 local function fpsOk()
   local now = GetTime()

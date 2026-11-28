@@ -1,4 +1,4 @@
--- Duskfall UI/Simple.lua: the Places tab in simple mode, the default (Kim, 2026-11-26: "What would
+-- Duskfall UI/Simple.lua: the Places tab in simple mode, the default (Dukul, 2026-11-26: "What would
 -- Apple do?"). One question: how should it look here? Advanced mode (the switch left of the
 -- window's close button) shows the full place list and the Look editor instead.
 --   left:  where you are and what is in effect; Place / Time / Inside pickers choose which setting
@@ -47,9 +47,9 @@ local ITYPE_NAME = { party = L["ITYPE_PARTY"], raid = L["ITYPE_RAID"], pvp = L["
 -- What a Look is in simple terms -------------------------------------------------------------------
 -- { key = place key or nil (everywhere), time = period or nil, io = "indoors" / "outdoors" / "underwater" / nil },
 -- or nil when it needs Advanced mode.
--- Before / after (Kim, 2026-11-27): hold to see your own settings, let go for this place again.
+-- Before / after (Dukul, 2026-11-27): hold to see your own settings, let go for this place again.
 -- icon = true: a narrow button with the before / after symbol (Assets/Buttons/compare), where the
--- word does not fit (Places' button row; Kim keeps L["SP_MINI"] as it is).
+-- word does not fit (Places' button row; Dukul keeps L["SP_MINI"] as it is).
 local function compareButton(parent, w, icon)
   local b = UI.Button(parent, icon and "" or L["BTN_COMPARE"], w or 96)
   if icon then
@@ -70,7 +70,7 @@ local function compareButton(parent, w, icon)
   return b
 end
 
--- Weather in simple mode (1.3.2, Kim): rain, snow, sandstorm or clear; bad weather in general and
+-- Weather in simple mode (1.3.2, Dukul): rain, snow, sandstorm or clear; bad weather in general and
 -- "other" stay Advanced. sel.weather <-> the When string.
 local WEATHER_WHEN = { rain = "weather:rain", snow = "weather:snow", sand = "weather:sand", clear = "!weather" }
 local WEATHER_OF_WHEN = {}
@@ -112,7 +112,7 @@ SP.FindLook = findLook
 local function kindOf(key) return key and ns.PlaceUI.kindOf(key) end
 local function noIndoors(key) local k = kindOf(key) return k == "instance" or k == "itype" end
 
--- Another zone has a part with the same name (then the list adds the zone; Kim: the names were cut off)
+-- Another zone has a part with the same name (then the list adds the zone; Dukul: the names were cut off)
 local function sharedName(key)
   local zone, name = key:match("^sub:([^:]+):(.+)$")
   if not name then return false end
@@ -237,7 +237,7 @@ function SP.Create(parent, hooks)
 
   local sel = {}             -- the setting the sliders show
   local picked = false       -- sel was clicked in Your places, so it stays when you walk somewhere
-                             -- else; a pick in the Place / Time / Inside rows follows you (Kim)
+                             -- else; a pick in the Place / Time / Inside rows follows you (Dukul)
   local lastPlace
   local previewEnd
   local refresh
@@ -282,7 +282,7 @@ function SP.Create(parent, hooks)
     end)
   end
 
-  -- Mini panel Reset (Kim, 1.3.0): what each setting was before the mini panel changed it, one
+  -- Mini panel Reset (Dukul, 1.3.0): what each setting was before the mini panel changed it, one
   -- record per setting touched since the panel opened (the sliders may follow you somewhere else).
   -- nil while the panel is closed.
   local miniBefore
@@ -338,7 +338,7 @@ function SP.Create(parent, hooks)
   card:SetPoint("TOPRIGHT", left, "TOPRIGHT", -12, -10)
   card:SetHeight(82)
   UI.RoundBox(card, { radius = 10, bottom = { 0, 0, 0, 0.5 }, top = { 0.22, 0.17, 0.1, 0.4 },
-    border = { 1, 0.82, 0, 0.12 } })   -- soft: strong gold is for controls (Kim)
+    border = { 1, 0.82, 0, 0.12 } })   -- soft: strong gold is for controls (Dukul)
   local placeText = UI.Label(card, "", "GameFontNormalHuge")
   placeText:SetPoint("TOPLEFT", card, "TOPLEFT", 14, -12)
   placeText:SetPoint("RIGHT", card, "RIGHT", -14, 0)
@@ -414,9 +414,9 @@ function SP.Create(parent, hooks)
   end
   tip(row(L["SP_PLACE"], placeSeg), "wins", L["SP_PLACE"], L["SP_PLACE_TIP"])
 
-  -- Time and Weather share a row (1.3.2, Kim): the times of day as icons only (names in their
+  -- Time and Weather share a row (1.3.2, Dukul): the times of day as icons only (names in their
   -- tooltips), then "Weather" and its icons. Both 32 x 32 for the 20 px buttons: Assets/Weather/ui-<kind>
-  -- and Assets/Day/ui-<period>-small (placeholders until Kim's art; the big Day medallions stay for
+  -- and Assets/Day/ui-<period>-small (placeholders until Dukul's art; the big Day medallions stay for
   -- the Time of day page)
   local GAPX = 12
   local wLabel = UI.Label(left, L["LE_WEATHER"], "GameFontNormal")
@@ -459,7 +459,7 @@ function SP.Create(parent, hooks)
 
   local ioSeg = UI.Segmented(left, SEG_W, {
     items = function()
-      -- Underwater as a fourth choice (Kim, 2026-11-27); dungeons have no indoors / outdoors, but water
+      -- Underwater as a fourth choice (Dukul, 2026-11-27); dungeons have no indoors / outdoors, but water
       local out = { { "any", L["SP_IN_AND_OUT"], nil, L["SP_IN_AND_OUT_TIP"] } }
       if not noIndoors(sel.key) then
         out[#out + 1] = { "indoors", L["INDOORS"], nil, L["SP_INDOORS_TIP"] }
@@ -482,7 +482,7 @@ function SP.Create(parent, hooks)
 
   -- Left: the sliders --------------------------------------------------------------------------
   -- The value column is as wide as the widest value it shows, in this language's font, so the values
-  -- end at the rows' right edge and the tracks get the rest (Kim, 1.3.2)
+  -- end at the rows' right edge and the tracks get the rest (Dukul, 1.3.2)
   do
     local m = left:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     local w = 0
@@ -499,7 +499,7 @@ function SP.Create(parent, hooks)
     return { label = ch.label, min = def.min, max = def.max, step = def.step,
       from = UI.CHANNEL_GRADIENT[def.key].from, to = UI.CHANNEL_GRADIENT[def.key].to, tip = def.tip,
       -- What you get, as the game's own slider shows it, and under it the change from your baseline
-      -- (Kim; 1.3.2: the change on its own line, so the value column is narrow and the track longer)
+      -- (Dukul; 1.3.2: the change on its own line, so the value column is narrow and the track longer)
       valueW = VALUE_COL,
       fmt = function(v)
         local base = ns.db.baseline and ns.db.baseline[def.key] or 0
@@ -548,7 +548,7 @@ function SP.Create(parent, hooks)
     return next(out) and out or nil
   end
   -- Paste into a Look, or (look nil) into the setting the pickers show, made if it is missing:
-  -- set it up for Any time by mistake, Copy, pick Night, Paste (Kim)
+  -- set it up for Any time by mistake, Copy, pick Night, Paste (Dukul)
   local function pasteValues(look)
     local vals = clipFor(look and look.absolute)
     if not vals then return end
@@ -559,13 +559,13 @@ function SP.Create(parent, hooks)
     refresh(true)
   end
 
-  -- Reset, Mini panel, Copy and Paste in a rounded box at the bottom, the hint just above (Kim)
+  -- Reset, Mini panel, Copy and Paste in a rounded box at the bottom, the hint just above (Dukul)
   local actions = CreateFrame("Frame", nil, left)
   actions:SetPoint("BOTTOMLEFT", left, "BOTTOMLEFT", 12, 8)
   actions:SetPoint("BOTTOMRIGHT", left, "BOTTOMRIGHT", -12, 8)
   actions:SetHeight(46)
   UI.RoundBox(actions, { radius = 10, bottom = { 0, 0, 0, 0.5 }, top = { 0.22, 0.17, 0.1, 0.4 },
-    border = { 1, 0.82, 0, 0.12 } })   -- soft: strong gold is for controls (Kim)
+    border = { 1, 0.82, 0, 0.12 } })   -- soft: strong gold is for controls (Dukul)
   local reset = UI.Button(actions, L["BTN_RESET"], 76, function()
     local look = current()
     if not look then return end
@@ -579,7 +579,7 @@ function SP.Create(parent, hooks)
   reset:SetKind("danger")
   reset:SetPoint("LEFT", actions, "LEFT", 10, 0)
   UI.Tooltip(reset, L["BTN_RESET"], L["SP_RESET_TIP"])
-  -- Mini panel (Kim): the window steps aside for a small panel with only the sliders, so the
+  -- Mini panel (Dukul): the window steps aside for a small panel with only the sliders, so the
   -- whole screen shows the change. Back (or closing it) brings the window back.
   local mini, miniSliders, miniTitle, miniHint = nil, {}, nil, nil
   local miniFollows = false   -- opened for where you stand (a launcher): it follows you as you move
@@ -612,8 +612,8 @@ function SP.Create(parent, hooks)
     if type(pos) == "table" and pos.point then m:SetPoint(pos.point, UIParent, pos.rel or pos.point, pos.x or 0, pos.y or 0)
     else m:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 140) end
     UI.RoundBox(m, { radius = 12, bottom = { 0.03, 0.02, 0.01, 0.72 }, top = { 0.14, 0.11, 0.07, 0.72 },
-      border = { 1, 0.82, 0, 0.85 }, sweep = true })   -- gold to blue, as the window frame (Kim)
-    -- The round icon half out of the top-left corner, as on the main window (Kim)
+      border = { 1, 0.82, 0, 0.85 }, sweep = true })   -- gold to blue, as the window frame (Dukul)
+    -- The round icon half out of the top-left corner, as on the main window (Dukul)
     local badge = CreateFrame("Frame", nil, m)
     badge:SetSize(52, 52)
     badge:SetPoint("TOPLEFT", m, "TOPLEFT", -16, 16)
@@ -646,7 +646,7 @@ function SP.Create(parent, hooks)
     end
     local cmp = compareButton(m, 96)
     cmp:SetPoint("BOTTOMRIGHT", m, "BOTTOMRIGHT", -12, 10)
-    -- Reset (Kim, 1.3.0): back to the values from when the panel opened, no question asked. An
+    -- Reset (Dukul, 1.3.0): back to the values from when the panel opened, no question asked. An
     -- icon, as the sliders' Reset, so the hint keeps its room.
     local undo = UI.Button(m, "", 28, function()
       if not miniBefore or #miniBefore == 0 then return end
@@ -688,7 +688,7 @@ function SP.Create(parent, hooks)
     m:Hide()
     mini = m
   end
-  -- here = true: for where you stand, following you (shift-left-click on a launcher, Kim 1.3.0);
+  -- here = true: for where you stand, following you (shift-left-click on a launcher, Dukul 1.3.0);
   -- else the setting the page shows (the Mini panel button)
   local function openMini(here)
     if not mini then buildMini() end
@@ -738,7 +738,7 @@ function SP.Create(parent, hooks)
   UI.Tooltip(pasteBtn, L["PASTE_VALUES"], L["SP_PASTE_TIP"])
   local cmpBtn = compareButton(actions, 40, true)
   cmpBtn:SetPoint("LEFT", pasteBtn, "RIGHT", 8, 0)
-  -- The row centred in its box: the same room on both sides (Kim, 1.3.1)
+  -- The row centred in its box: the same room on both sides (Dukul, 1.3.1)
   local function centreRow()
     local row = 4 * 8
     for _, b in ipairs({ reset, miniBtn, copyBtn, pasteBtn, cmpBtn }) do row = row + (b:GetWidth() or 0) end
@@ -777,7 +777,7 @@ function SP.Create(parent, hooks)
 
   -- Search: empty = your places; typed = your places and every place you have been that match
   local query = ""
-  -- 32 high: its bottom lines up with the Here card's on the left (Kim)
+  -- 32 high: its bottom lines up with the Here card's on the left (Dukul)
   local search = UI.SearchBox(right, 300, { placeholder = L["SP_SEARCH"], height = 32,
     onChange = function(t)
       query = (t or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
@@ -949,7 +949,7 @@ function SP.Create(parent, hooks)
         rows[#rows + 1] = { look = look, shape = shapeOf(look), live = live[look] or false, label = label }
       end
     end
-    -- The settings in effect here first (Kim, 1.3.0), then a divider, then the rest
+    -- The settings in effect here first (Dukul, 1.3.0), then a divider, then the rest
     table.sort(rows, function(a, b)
       if a.live ~= b.live then return a.live end
       if a.label ~= b.label then return a.label < b.label end

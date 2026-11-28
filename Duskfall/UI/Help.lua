@@ -1,7 +1,7 @@
--- Duskfall UI/Help.lua: how Duskfall works, in short topics (Kim, 2026-11-26). Opened by the help
+-- Duskfall UI/Help.lua: how Duskfall works, in short topics (Dukul, 2026-11-26). Opened by the help
 -- button between Advanced and the close button; it lies over the tabs until closed (the button
 -- again, Close, or ESC). Topics on the left, the text on the right. The text scrolls when a topic is
--- longer than the box (1.3.2, Kim: Commands ran off the bottom; Help is the one place that may scroll):
+-- longer than the box (1.3.2, Dukul: Commands ran off the bottom; Help is the one place that may scroll):
 -- a one-row WowScrollBoxList (the template the place lists use) with our scrollbar, hidden when it fits.
 -- Public: ns.Help.Toggle(), ns.Help.Open(key), ns.Help.Shown(), ns.Help.Hide()
 local ADDON, ns = ...
@@ -10,15 +10,15 @@ local L = ns.L
 local H = {}
 ns.Help = H
 
--- Links (Kim, 2026-11-27, as BNB's help): Duskfall blue text that opens what it names (gold stays for
--- names that only stand out, Kim). Targets:
+-- Links (Dukul, 2026-11-27, as BNB's help): Duskfall blue text that opens what it names (gold stays for
+-- names that only stand out, Dukul). Targets:
 -- settings:<page>, tab:<id>, calibrate, notes (the OnHyperlinkClick in build)
 local function LINK(target, text) return "|cff5c80ff|Hdusk:" .. target .. "|h" .. text .. "|h|r" end
--- Pictures in the text (Kim): our own art, inline
+-- Pictures in the text (Dukul): our own art, inline
 local ART = "Interface\\AddOns\\Duskfall\\Assets\\"
 local function PIC(file, size) return "|T" .. ART .. file .. ":" .. (size or 16) .. "|t" end
 -- Topic keys for ns.Help.Open (the "?" icons next to features)
--- Order (1.3.2, Kim): first steps, then everyday use, then extras, Commands last
+-- Order (1.3.2, Dukul): first steps, then everyday use, then extras, Commands last
 local KEYS = { start = 1, starter = 2, modes = 3, wins = 4, time = 5, own = 6, feel = 7, compare = 8, hdr = 9,
                indicator = 10, sounds = 11, sharing = 12, others = 13, commands = 14 }
 local PITCH, ROW_H = 32, 28   -- topic rows (14 topics fit the window: pages never scroll)
@@ -51,7 +51,7 @@ local textArea, textBox, measure, contentH = nil, nil, nil, 0
 local current = 1
 local demos = {}   -- topic key -> live sample frame (above the text)
 
--- The Day/Night indicator topic's live sample (Kim, 1.3.0): the game's own indicator art as it is
+-- The Day/Night indicator topic's live sample (Dukul, 1.3.0): the game's own indicator art as it is
 -- now (sun by day, moon by night; from the client, not copied), Duskfall's badge on its rim at the
 -- hour, as on the minimap, and the glow ring breathing behind it.
 local SAMPLE = 1.7
@@ -91,7 +91,7 @@ local function indicatorDemo(parent)
   d:Hide()
   return d
 end
--- The Time of day and weather topic's live sample (1.3.2, Kim): the simple Time and Weather rows,
+-- The Time of day and weather topic's live sample (1.3.2, Dukul): the simple Time and Weather rows,
 -- Any picked (gold), the now dots on what is true where you stand; it follows changes while shown.
 -- Clicks change nothing (the pick stays Any).
 local DOT_W = 176
@@ -146,7 +146,7 @@ local function show(i)
   -- A live sample above the text, for the topics that have one
   local key = TOPICS[i].key
   for k, d in pairs(demos) do d:SetShown(k == key) end
-  -- On the indicator page, the welcome's arrow points at the real one too (Kim, 1.3.0)
+  -- On the indicator page, the welcome's arrow points at the real one too (Dukul, 1.3.0)
   if ns.Welcome and ns.Welcome.Point then ns.Safe(ns.Welcome.Point, "help arrow", key == "indicator") end
   -- The row is as tall as the sample plus the text at the box's width; a new topic starts at the top
   local w = textArea:GetWidth()
@@ -158,7 +158,7 @@ local function show(i)
   textBox:SetDataProvider(CreateDataProvider({ { text = text, key = key, w = w } }))
   for n, b in ipairs(buttons) do
     b.pick:SetShown(n == i)
-    -- Dark on the gold, without the drop shadow (it smeared the letters, Kim)
+    -- Dark on the gold, without the drop shadow (it smeared the letters, Dukul)
     if n == i then
       b.text:SetTextColor(0.14, 0.08, 0)
       b.text:SetShadowOffset(0, 0)
@@ -172,7 +172,7 @@ end
 local function build()
   -- An overlay over the pages (W.NewOverlay: wood, title, Close, fades, hides the page and strip)
   local f = W.NewOverlay(L["HELP_TITLE"])
-  -- Patch Notes next to Close (Kim)
+  -- Patch Notes next to Close (Dukul)
   local notes = UI.Button(f, L["AB_PATCH"], 120, function() if ns.PatchNotes then ns.PatchNotes.Open() end end)
   notes:SetPoint("RIGHT", f.closeBtn, "LEFT", -8, 0)
 

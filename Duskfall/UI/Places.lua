@@ -8,7 +8,7 @@
 --          is in effect), then a divider. A double chevron on the Here line opens / closes all.
 --   right: the selected place, its Looks (on/off, Delete, "active" / "matches" tags) and the
 --          quick-add buttons. Clicking a Look (or adding one) opens the Look editor over the tab.
--- Opening the window selects the place of the Look in effect now, and that Look (Kim).
+-- Opening the window selects the place of the Look in effect now, and that Look (Dukul).
 -- A flat list with open / closed zones, not Blizzard's tree view (untested on Forever).
 local ADDON, ns = ...
 local UI, W, C, S, D, R = ns.UI, ns.Window, ns.Channels, ns.Situations, ns.Detect, ns.Resolver
@@ -31,7 +31,7 @@ for _, it in ipairs(ITYPES) do ITYPE_NAME[it.key] = it.name end
 
 local KIND_TEXT = { sub = L["KIND_SUB"], zone = L["KIND_ZONE"], instance = L["KIND_INSTANCE"], itype = L["KIND_ITYPE"] }
 
--- Everywhere (1.3.2, Kim): the Looks with no place on (weather only, night only, ...) get a row of
+-- Everywhere (1.3.2, Dukul): the Looks with no place on (weather only, night only, ...) get a row of
 -- their own under Here. "*" is its key in this file only (as in simple mode); such Looks have an
 -- empty Where list (or every place switched off, which also counts everywhere).
 local EVERY = "*"
@@ -226,7 +226,7 @@ local function changed(why)
   D.Evaluate(why)
 end
 
--- A list's background: a rounded dark well, as Your places in simple mode (Kim)
+-- A list's background: a rounded dark well, as Your places in simple mode (Dukul)
 local function shade(parent)
   return UI.RoundBox(parent, { radius = 8, bottom = { 0, 0, 0, 0.32 }, top = { 0, 0, 0, 0.22 } })
 end
@@ -251,7 +251,7 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
   left:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", 0, 0)
   left:SetWidth(LEFT_W)
 
-  -- The same search box as simple mode (own rounded box, round clear X; Kim)
+  -- The same search box as simple mode (own rounded box, round clear X; Dukul)
   local search = UI.SearchBox(left, 160, { placeholder = L["PL_SEARCH"], height = 24,
     onChange = function() if refreshAll then refreshAll() end end })
   search:SetPoint("TOPLEFT", left, "TOPLEFT", 10, -8)
@@ -262,7 +262,7 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
     set = function(v) activeOnly = v refreshAll() end })
   active:SetPoint("LEFT", search, "RIGHT", 10, 0)
 
-  -- Open / close every zone (1.3.0, Kim): a double chevron at the end of the Here line. Down = it
+  -- Open / close every zone (1.3.0, Dukul): a double chevron at the end of the Here line. Down = it
   -- opens all (and the groups), up = it closes every zone.
   local canOpen = true       -- set by buildRows: something in the list is closed
   local zonesWithSubs = {}   -- set by buildRows
@@ -413,7 +413,7 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
       UI.Gradient(row.dot, "VERTICAL", { 0.05, 0.55, 0.1 }, { 0.55, 1, 0.5 }, UI.ART .. "Shapes\\dot")
       row.arrow = CreateFrame("Button", nil, row)
       row.arrow:SetSize(14, 14)
-      -- Our own gold disclosure chevron (Assets/chevron): right = closed, down = open (Kim)
+      -- Our own gold disclosure chevron (Assets/chevron): right = closed, down = open (Dukul)
       row.arrowTex = row.arrow:CreateTexture(nil, "ARTWORK")
       row.arrowTex:SetAllPoints()
       row.arrowTex:SetTexture(UI.ART .. "Buttons\\chevron")
@@ -521,7 +521,7 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
     end
     local rows = {}
 
-    -- Here, pinned at the top (1.3.0, Kim): the instance (and its type), or the zone and the part
+    -- Here, pinned at the top (1.3.0, Dukul): the instance (and its type), or the zone and the part
     -- of it you are in. Search and Active leave it alone.
     local pinned = {}
     local function pin(key, name, depth, fixed)
@@ -797,7 +797,7 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
   addNight:SetPoint("LEFT", addIn, "RIGHT", 8, 0)
   UI.Tooltip(addNight, L["PL_ADD_NIGHT"], L["PL_ADD_NIGHT_TIP"])
 
-  -- The Everywhere page has its own four (1.3.2, Kim): bad weather, rain, snow, night; named as
+  -- The Everywhere page has its own four (1.3.2, Dukul): bad weather, rain, snow, night; named as
   -- simple mode names them ("Everywhere in rain"), so rain / snow / night also show there
   local everyAdd = {}
   for i, a in ipairs({
@@ -968,7 +968,7 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
     if page:IsShown() and page.Back then return page.Back() end
     return false
   end
-  -- Switching to Advanced while a setting is open in simple mode opens that setting (Kim)
+  -- Switching to Advanced while a setting is open in simple mode opens that setting (Dukul)
   local opening = false
   ns.Listen("MODE", function(adv)
     if adv and not opening and simple:IsShown() and simple.CurrentLook then

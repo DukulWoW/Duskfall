@@ -1,11 +1,11 @@
--- Duskfall Locales/enUS.lua: every string the player sees, in English (v1.2.0, Kim 2026-11-27).
+-- Duskfall Locales/enUS.lua: every string the player sees, in English (v1.2.0, Dukul 2026-11-27).
 -- Loads first. Other languages (Locales/<code>.lua) load after it, return at once unless they are
 -- the active language, and set only the keys they translate; the rest stays English.
 -- Public: ns.L[key] (a missing key shows its own name, "!!KEY" in debug mode), ns.HasL(key),
 --         ns.locale (the active language code), ns.LANGS (codes /dusk lang accepts),
 --         ns.LANG_NAMES (each in its own name), ns.LANG_READY (shipped), ns.LANG_FONT (see below)
 -- Players pick a language in Settings (the menu left of Refresh), which saves DuskfallDB.lang too.
--- Testing (Kim): /dusk lang <code> shows another language on any client (DuskfallDB.lang);
+-- Testing (Dukul): /dusk lang <code> shows another language on any client (DuskfallDB.lang);
 -- /dusk pseudo mark puts "@@" before every string, so text that skips ns.L stands out;
 -- /dusk pseudo long also makes every word about 30% longer (overflow, pages never scroll).
 -- Both need the saved variables while this file runs: the TOC has LoadSavedVariablesFirst.
@@ -13,7 +13,7 @@
 local ADDON, ns = ...
 
 local db = type(DuskfallDB) == "table" and DuskfallDB or nil
--- No Russian (Kim, 1.3.0: Ukrainian instead). WoW has no Ukrainian or Japanese client: those two are
+-- No Russian (Dukul, 1.3.0: Ukrainian instead). WoW has no Ukrainian or Japanese client: those two are
 -- picked in Settings only, and always take the font swap below.
 ns.LANGS = { "enUS", "zhCN", "zhTW", "deDE", "frFR", "esES", "koKR", "jaJP", "ukUA" }
 ns.LANG_NAMES = { enUS = "English", zhCN = "简体中文", zhTW = "繁體中文", deDE = "Deutsch", frFR = "Français",

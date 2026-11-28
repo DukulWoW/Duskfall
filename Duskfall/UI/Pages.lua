@@ -49,7 +49,7 @@ local function stacker(parent, y)
 end
 
 -- A card: a rounded, softly shaded box with a title and an optional line under it, as on Time of
--- day and Baseline (Kim). Returns the card and add(widget, h, gap, x) that stacks widgets inside.
+-- day and Baseline (Dukul). Returns the card and add(widget, h, gap, x) that stacks widgets inside.
 local function card(p, x, y, w, h, title, desc, controls)
   local c = CreateFrame("Frame", nil, p)
   c:SetPoint("TOPLEFT", p, "TOPLEFT", x, y)
@@ -87,7 +87,7 @@ end
 
 local function buildGeneral(p)
   local controls = {}
-  -- Top row (Kim, 2026-11-27): Duskfall on the left, Sound on the right
+  -- Top row (Dukul, 2026-11-27): Duskfall on the left, Sound on the right
   local HALF = math.floor((FULL_W - 12) / 2)
   local topCard, top = card(p, 12, -50, HALF, 108, "Duskfall", nil, controls)   --noloc
   -- A switch's label fitted to the room it has (smaller, then cut with a hover)
@@ -132,7 +132,7 @@ local function buildGeneral(p)
       set = function(v) ns.cfg[onKey] = v end })
     sw:SetPoint("TOPLEFT", sc, "TOPLEFT", 16, y)
     controls[#controls + 1] = sw
-    -- The sound dropdowns line up with the channel's on the right, Play to their left (Kim)
+    -- The sound dropdowns line up with the channel's on the right, Play to their left (Dukul)
     local dd = UI.Dropdown(p, 132, { tip = L["GEN_SOUND_TIP"],
       items = function()
         local out = {}
@@ -143,7 +143,7 @@ local function buildGeneral(p)
       set = function(v) ns.cfg[nameKey] = v SND.Play(v) end })
     dd:SetPoint("TOPRIGHT", sc, "TOPRIGHT", -14, y + 16)
     controls[#controls + 1] = dd
-    -- Play as an icon in every language (Kim, 1.2.0: "Abspielen" ran into the switch's label)
+    -- Play as an icon in every language (Dukul, 1.2.0: "Abspielen" ran into the switch's label)
     local play = UI.Button(p, "", 26, function() SND.Play(ns.cfg[nameKey]) end, 22)
     play:SetGlyph("play", 12)
     play:SetPoint("RIGHT", dd._dd, "LEFT", -6, 0)
@@ -155,7 +155,7 @@ local function buildGeneral(p)
     "soundActive", "soundActiveName")
 
   local SL_W = FULL_W - 32
-  -- Timing and keys (Kim, 2026-11-27): the two timings side by side, Hold to brighten under them
+  -- Timing and keys (Dukul, 2026-11-27): the two timings side by side, Hold to brighten under them
   local _, timing = card(p, 12, -170, FULL_W, 166, L["GEN_TIMING"], L["GEN_TIMING_DESC"], controls)
   local HALF_SL = math.floor((SL_W - 24) / 2)
   local door = timing(UI.Slider(p, HALF_SL, { label = L["GEN_DOORWAY"], min = 0, max = 2, step = 0.1, default = 0.5,
@@ -176,7 +176,7 @@ local function buildGeneral(p)
     get = function() return ns.cfg.peekLift end,
     onChange = function(v) ns.cfg.peekLift = v end }), UI.SLIDER_H, 10)
 
-  -- Factory reset (Kim, 2026-11-26): a red box at the bottom, one button per kind of reset, each
+  -- Factory reset (Dukul, 2026-11-26): a red box at the bottom, one button per kind of reset, each
   -- asks first. None of them can be undone.
   local danger = CreateFrame("Frame", nil, p)
   danger:SetPoint("TOPLEFT", p, "TOPLEFT", 12, -348)
@@ -257,7 +257,7 @@ end
 
 local function buildTime(p)
   local add, refresh = stacker(p, -48)
-  -- The two dropdowns as wide as the day cards below and over them (Kim): (FULL_W - 12) / 2, 12 apart
+  -- The two dropdowns as wide as the day cards below and over them (Dukul): (FULL_W - 12) / 2, 12 apart
   local DD_W = math.floor((FULL_W - 12) / 2)
   local bar
   local src = UI.Dropdown(p, DD_W, { label = L["TM_SOURCE"],
@@ -280,7 +280,7 @@ local function buildTime(p)
   add(help, 14, 12)
   bar = UI.DayBar(p, FULL_W)
   add(bar, bar:GetHeight(), 8)
-  -- Bottom card (Kim): what happens when a part of the day begins; the day bar's Reset in it
+  -- Bottom card (Dukul): what happens when a part of the day begins; the day bar's Reset in it
   local tc = UI.Card(p, 12, 0, FULL_W, 96)
   tc:ClearAllPoints()
   tc:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -12)
@@ -304,7 +304,7 @@ end
 
 -- Baseline: the four values as cards in 2 x 2 (as Time of day), each with its value large and a
 -- slider on the game's own range, the mark at the game's default. Moving one changes the
--- baseline at once, and the screen with it (settings are changes from it) (Kim, 2026-11-26).
+-- baseline at once, and the screen with it (settings are changes from it) (Dukul, 2026-11-26).
 local BASE_STEP = { gamma = 0.01, brightness = 1, contrast = 1, bloom = 0.05 }
 
 local function buildBaseline(p)
@@ -313,7 +313,7 @@ local function buildBaseline(p)
   text:SetWidth(FULL_W)
   text:SetSpacing(2)
 
-  local GAP, CARD_H = 12, 155   -- tall enough to fill down to the actions box (Kim)
+  local GAP, CARD_H = 12, 155   -- tall enough to fill down to the actions box (Dukul)
   local cardW = math.floor((FULL_W - GAP) / 2)
   local cards = {}
   local pending = false
@@ -362,7 +362,7 @@ local function buildBaseline(p)
     sl:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 12, 10)
     cards[i] = { big = big, slider = sl, key = k }
     if k == "gamma" then
-      -- Black-lift tint (1.3.0, Kim): for screens where Gamma does nothing (UI/BlackLift.lua)
+      -- Black-lift tint (1.3.0, Dukul): for screens where Gamma does nothing (UI/BlackLift.lua)
       local lift = UI.Switch(card, { label = L["BL_LIFT"], tip = L["BL_LIFT_TIP"],
         get = function() return ns.cfg.blackLift == true end,
         set = function(v)
@@ -386,7 +386,7 @@ local function buildBaseline(p)
     end
   end
 
-  -- Actions in a rounded box at the bottom, the hint just above, as on Places (Kim)
+  -- Actions in a rounded box at the bottom, the hint just above, as on Places (Dukul)
   local actions = CreateFrame("Frame", nil, p)
   actions:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 12, 8)
   actions:SetSize(FULL_W, 46)
@@ -414,14 +414,14 @@ local function buildBaseline(p)
   local tip = UI.Label(p, L["BL_TIP"])
   tip:SetPoint("BOTTOMLEFT", actions, "TOPLEFT", 4, 6)
   tip:SetTextColor(0.7, 0.7, 0.7)
-  -- Calibrate (Kim, 2026-11-27): grey squares to set the baseline by (UI/Calibrate.lua)
+  -- Calibrate (Dukul, 2026-11-27): grey squares to set the baseline by (UI/Calibrate.lua)
   local calib = UI.Button(p, L["BL_CALIBRATE"], 120, function() if ns.Calibrate then ns.Calibrate.Open() end end)
   calib:SetKind("main")
   calib:SetPoint("LEFT", reset, "RIGHT", 8, 0)
   UI.Tooltip(calib, L["BL_CALIBRATE"], L["BL_CALIBRATE_TIP"])
   local help = UI.HelpIcon(p, "own", L["SET_BASELINE"], L["BL_HELP_TIP"])
   help:SetPoint("LEFT", calib, "RIGHT", 10, 0)
-  -- The row centred in its box (Kim, 1.3.1)
+  -- The row centred in its box (Dukul, 1.3.1)
   local row = save:GetWidth() + 8 + reset:GetWidth() + 8 + calib:GetWidth() + 10 + help:GetWidth()
   save:ClearAllPoints()
   save:SetPoint("LEFT", actions, "LEFT", math.max(10, math.floor((FULL_W - row) / 2 + 0.5)), 0)
@@ -509,7 +509,7 @@ local function buildDisplay(p)
       ns.Moon.Apply()
       if v and not ns.Moon.Found() then ns.Print(L["DS_NO_MOON"]) end
     end }), 26, 4)
-  -- "?" to the Help page about the indicator and its glow (Kim, 1.3.0)
+  -- "?" to the Help page about the indicator and its glow (Dukul, 1.3.0)
   local indicatorHelp = UI.HelpIcon(p, "indicator", L["HELP_INDICATOR"], L["DS_MOON_HELP_TIP"])
   indicatorHelp:SetPoint("LEFT", indicator, "RIGHT", 6, 0)
   mm(UI.Check(p, { label = L["DS_GLOW"],
@@ -530,8 +530,8 @@ local function buildDisplay(p)
     get = function() return ns.cfg.brokerText end,
     set = function(v) ns.cfg.brokerText = v ns.UpdateBroker() end }), UI.DROPDOWN_H, 8)
 
-  -- The game's own colorblind filter (Options > Accessibility), here for quick switching (Kim).
-  -- colorblindSimulator 0-3 and colorblindWeaknessFactor 0-1 exist on Forever (Kim, 2026-11-26:
+  -- The game's own colorblind filter (Options > Accessibility), here for quick switching (Dukul).
+  -- colorblindSimulator 0-3 and colorblindWeaknessFactor 0-1 exist on Forever (Dukul, 2026-11-26:
   -- "0 0.5"). Read from the game each time, never stored by Duskfall.
   local function cvarNum(name, d) return tonumber(GetCVar(name)) or d end
   local _, cb = card(p, 12 + HALF + 12, -50, HALF, 262, L["DS_CB"], L["DS_CB_DESC"], controls)
@@ -567,7 +567,7 @@ local function buildDisplay(p)
       ns.cfg.statusDisplay = v
       ns.StatusDisplay.Refresh(v == "change")
     end }), UI.DROPDOWN_H, 10)
-  -- Stays (Kim, 2026-11-27): as long as the change runs, or some seconds after it
+  -- Stays (Dukul, 2026-11-27): as long as the change runs, or some seconds after it
   local stays = UI.Dropdown(p, QW, { label = L["DS_STAYS"],
     tip = L["DS_STAYS_TIP"],
     items = { { "change", L["DS_AS_LONG"] }, { 2, L["DS_AFTER"]:format(2) }, { 4, L["DS_AFTER"]:format(4) },
@@ -601,7 +601,7 @@ local function buildDisplay(p)
   controls[#controls + 1] = qlFor
   local move = UI.Button(p, L["DS_MOVE"], 120, function() ns.StatusDisplay.Unlock(20) end)
   UI.Tooltip(move, L["DS_MOVE"], L["DS_MOVE_TIP"])
-  -- Centred in the card (Kim, 1.3.1): Move 120 + Reset position 120 + Test 90, 8 apart
+  -- Centred in the card (Dukul, 1.3.1): Move 120 + Reset position 120 + Test 90, 8 apart
   sd(move, 22, 8, math.floor((FULL_W - (120 + 8 + 120 + 8 + 90)) / 2 + 0.5) - 16)
   local reset = UI.Button(p, L["DS_RESET_POS"], 120, function() ns.StatusDisplay.ResetPosition() end)
   reset:SetPoint("LEFT", move, "RIGHT", 8, 0)
@@ -643,7 +643,7 @@ local SUBPAGES = {
       return table.concat(parts, "  ")
     end },
   { key = "chars", title = L["SET_CHARS"], build = buildCharacters, icon = "Interface\\Icons\\INV_Misc_Head_Human_01",
-    portrait = true,   -- the character you play (race and gender), as on the unit frame (Kim)
+    portrait = true,   -- the character you play (race and gender), as on the unit frame (Dukul)
     desc = L["SET_CHARS_DESC"],
     summary = function()
       local n = 0
@@ -668,25 +668,25 @@ W.AddTab("settings", L["TAB_SETTINGS"], function(page)
   overview:SetAllPoints()
   local open
 
-  -- The overview (Kim: less boring): a header with a quick on / off switch, then one rounded tile
+  -- The overview (Dukul: less boring): a header with a quick on / off switch, then one rounded tile
   -- per page in two columns, each with a round icon, its name, what is in it and a live summary.
   -- The whole tile opens the page.
   local title = UI.Label(overview, L["TAB_SETTINGS"], "GameFontNormalHuge")
   title:SetPoint("TOPLEFT", overview, "TOPLEFT", 14, -14)
-  -- The main on / off: the big switch with the moon's glow while on (Kim)
+  -- The main on / off: the big switch with the moon's glow while on (Dukul)
   local quick = UI.Switch(overview, { label = "Duskfall", big = true,   --noloc
     tip = L["SET_ON_TIP"],
     get = function() return ns.cfg.enabled end,
     set = function(v) D.SetEnabled(v) W.UpdateStatus() end })
   quick:SetPoint("TOPRIGHT", overview, "TOPRIGHT", -24, -12)
-  -- Refresh, left of the big switch (Kim): clears anything stuck and writes the settings for here
+  -- Refresh, left of the big switch (Dukul): clears anything stuck and writes the settings for here
   local refresh = UI.Button(overview, L["SET_REFRESH"], 96, function()
     D.Refresh()
     W.UpdateStatus()
   end, 24)
   refresh:SetPoint("RIGHT", quick, "LEFT", -28, 0)
   UI.Tooltip(refresh, L["SET_REFRESH"], L["SET_REFRESH_TIP"])
-  -- Language, left of Refresh (Kim, 1.2.0; BNB's selector): the game's language first, then each
+  -- Language, left of Refresh (Dukul, 1.2.0; BNB's selector): the game's language first, then each
   -- language in its own name with its flag; the ones not shipped yet greyed. A pick asks, saves
   -- db.lang (as /dusk lang) and reloads. On a client of another script the whole game's font changes
   -- (Locales/enUS.lua), and the question says so. Away from English, "Game language" keeps its
@@ -729,7 +729,7 @@ W.AddTab("settings", L["TAB_SETTINGS"], function(page)
   lang._dd:ClearAllPoints()
   lang._dd:SetPoint("RIGHT", refresh, "LEFT", -10, 0)
   local tiles = {}
-  -- Layout (Kim): General across the top, then Time of day | Baseline, then Display | Characters,
+  -- Layout (Dukul): General across the top, then Time of day | Baseline, then Display | Characters,
   -- tall enough to fill the page. TILE_SPOT = key -> { column (0, 1 or "full"), row }.
   local TILE_GAP, TILE_H = 12, 128
   local tileW = math.floor((FULL_W - TILE_GAP) / 2)
@@ -784,12 +784,12 @@ W.AddTab("settings", L["TAB_SETTINGS"], function(page)
       end
     end
     -- Fixed icons catch the cursor light too (not the ones that change: portrait, moon phase).
-    -- The copy gets the same round mask, or its square corners light up (Kim's screenshot).
+    -- The copy gets the same round mask, or its square corners light up (Dukul's screenshot).
     if def.icon and not def.iconFn and not def.portrait and ns.CursorLight then
       local lit = ns.CursorLight.Copy(icon, "art")
       if lit and round then lit:AddMaskTexture(round) end
     end
-    -- BigNoteBox's "Simple Glass Orb" frame round the icon (Kim): ui-glyphframe-2, file 237655
+    -- BigNoteBox's "Simple Glass Orb" frame round the icon (Dukul): ui-glyphframe-2, file 237655
     -- (1024 x 1024), the frame at 946,0 63 x 63 with its round hole at 950.5,3.5 56 x 56. Not on
     -- Time of day: its icons have a border of their own.
     if not def.iconFn then
@@ -844,7 +844,7 @@ W.AddTab("settings", L["TAB_SETTINGS"], function(page)
     overview:Show()
     return true
   end
-  -- Leaving the tab (or closing the window) goes back to the overview: coming back starts there (Kim)
+  -- Leaving the tab (or closing the window) goes back to the overview: coming back starts there (Dukul)
   page:SetScript("OnHide", function() page.Back() end)
   local function refreshTiles()
     quick:Refresh()
@@ -853,7 +853,7 @@ W.AddTab("settings", L["TAB_SETTINGS"], function(page)
   -- Winter (UI/Winter.lua): the snowflake switch in the bottom right corner, only in season
   if ns.Winter then
     local flake = ns.Winter.Switch(overview)
-    flake:SetPoint("BOTTOMRIGHT", W.frame, "BOTTOMRIGHT", -10, 10)   -- 10 px from the window's corner (Kim)
+    flake:SetPoint("BOTTOMRIGHT", W.frame, "BOTTOMRIGHT", -10, 10)   -- 10 px from the window's corner (Dukul)
     flake:SetFrameLevel(W.frame:GetFrameLevel() + 21)   -- over the border and the status strip, under overlays (+40)
   end
   overview:SetScript("OnShow", refreshTiles)
@@ -866,7 +866,7 @@ W.AddTab("settings", L["TAB_SETTINGS"], function(page)
 end, "right")
 
 -- About tab ---------------------------------------------------------------------------------------
--- One calm centred column (Kim: "think Apple"): icon, name, version, one line on what it does, the
+-- One calm centred column (Dukul: "think Apple"): icon, name, version, one line on what it does, the
 -- links, and the commands folded away behind a button.
 W.AddTab("about", L["TAB_ABOUT"], function(page)
   UI.Glow(page, nil, 0.8)
@@ -885,12 +885,12 @@ W.AddTab("about", L["TAB_ABOUT"], function(page)
     ns.Winter.AddFalling(snow)
   end
 
-  -- The name block (Kim, 2026-11-27): bigger, one line each: Duskfall / Version / by / Dukul
+  -- The name block (Dukul, 2026-11-27): bigger, one line each: Duskfall / Version / by / Dukul
   local logo = col:CreateTexture(nil, "ARTWORK")
   logo:SetSize(128, 128)
   logo:SetPoint("TOP", col, "TOP", 0, 0)
   logo:SetTexture(UI.ART .. "icon")
-  -- The minimap icon's glow behind the logo (Kim, 1.3.2): the sun glare's turning rays, always on
+  -- The minimap icon's glow behind the logo (Dukul, 1.3.2): the sun glare's turning rays, always on
   -- while About shows (its animation stops with the page)
   local logoGlow = UI.GlowRing(col, logo, 300, { breath = 1.0 })
   logoGlow.Set(true)
@@ -901,7 +901,7 @@ W.AddTab("about", L["TAB_ABOUT"], function(page)
   UI.Slug(name)
   name:SetPoint("TOP", logo, "BOTTOM", 0, -8)
   name:SetText("|cff3355ccD|cff506ac5u|cff6d7fbes|cff8a94b7k|cffa8a9aff|cffc5bea8a|cffe2d3a1l|cffffe89al|r")
-  -- A shadow for 44 px (Kim, 1.3.2: the font's 1 px one was meant for small text and the pale letters
+  -- A shadow for 44 px (Dukul, 1.3.2: the font's 1 px one was meant for small text and the pale letters
   -- sat on the glow): its own hard shadow 2 px out, and a soft dark copy a little further under it
   name:SetShadowOffset(2, -2)
   name:SetShadowColor(0, 0, 0, 0.85)
@@ -918,7 +918,7 @@ W.AddTab("about", L["TAB_ABOUT"], function(page)
   local by = UI.Label(col, L["AB_BY"], "GameFontHighlight")
   by:SetPoint("TOP", ver, "BOTTOM", 0, -6)
   by:SetTextColor(0.45, 0.45, 0.45)
-  -- "Dukul" in Duskfall blue (UI.RING_BLUE, the blue of the frame and the icon's ring; Kim)
+  -- "Dukul" in Duskfall blue (UI.RING_BLUE, the blue of the frame and the icon's ring; Dukul)
   local who = UI.Label(col, "|cff5c80ffDukul|r", "GameFontNormalLarge")
   who:SetPoint("TOP", by, "BOTTOM", 0, -4)
 
@@ -942,7 +942,7 @@ W.AddTab("about", L["TAB_ABOUT"], function(page)
     b:SetPoint("TOPLEFT", desc, "BOTTOM", -math.floor(rowW / 2) + (i - 1) * (SZ + GAP), -18)
   end
 
-  -- Commands, Help and Patch Notes in one row (Kim): Commands opens Help on its Commands topic
+  -- Commands, Help and Patch Notes in one row (Dukul): Commands opens Help on its Commands topic
   local BW, BG = 130, 10
   local row = {
     { L["AB_COMMANDS"], L["AB_COMMANDS_TIP"], function() if ns.Help then ns.Help.Open("commands") end end },
@@ -958,8 +958,8 @@ W.AddTab("about", L["TAB_ABOUT"], function(page)
     if i == math.ceil(#row / 2) then midBtn = b end
   end
 
-  -- The bottom (Kim, 2026-11-27): the status strip is hidden on this tab (W.UpdateStrip) and the
-  -- solidarity line from all of Kim's addons (as BigNoteBox's General tab) takes its place; a gold
+  -- The bottom (Dukul, 2026-11-27): the status strip is hidden on this tab (W.UpdateStrip) and the
+  -- solidarity line from all of Dukul's addons (as BigNoteBox's General tab) takes its place; a gold
   -- rule above it, and the fan project note centred between the buttons and the rule. The flags line
   -- is kept as written in every language (as in BigNoteBox). Own frame above the page's glow.
   local FLAG = UI.ART .. "Flags\\"
@@ -975,7 +975,7 @@ W.AddTab("about", L["TAB_ABOUT"], function(page)
   sol:SetPoint("CENTER", solFrame, "CENTER", 0, 0)
   sol:SetJustifyH("CENTER")
   sol:SetTextColor(0.85, 0.85, 0.85)
-  -- The rule: Duskfall blue at both ends, gold in the middle (Kim), as two gradient halves
+  -- The rule: Duskfall blue at both ends, gold in the middle (Dukul), as two gradient halves
   local rule = CreateFrame("Frame", nil, solFrame)
   rule:SetHeight(1)
   rule:SetPoint("BOTTOMLEFT", solFrame, "TOPLEFT", 8, 10)
