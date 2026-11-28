@@ -1,0 +1,37 @@
+name: Post changelog to Discord
+
+# Posts the CHANGELOG.md of an existing tag to the Dukul Discord changelog channel, without any
+# release. For a test, a repost, or a version that went out before the release workflow posted.
+# The release workflow does the same on its own for every v* tag (release.yml).
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag whose CHANGELOG.md to post (e.g. v1.3.0)'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Post
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_CHANGELOG_WEBHOOK }}
+          TAG: ${{ inputs.tag }}
+          ADDON_NAME: Duskfall
+          ADDON_COLOR: 3355cc
+          ADDON_ICON: https://raw.githubusercontent.com/DukulWoW/Duskfall/main/.github/logo.png
+          CURSEFORGE_URL: https://www.curseforge.com/wow/addons/duskfall
+          WAGO_URL: https://addons.wago.io/addons/duskfall
+        run: |
+          git show "$TAG:CHANGELOG.md" > "$RUNNER_TEMP/CHANGELOG.md"
+          python3 .github/discord-changelog.py "$TAG" "$RUNNER_TEMP/CHANGELOG.md"
