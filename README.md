@@ -20,16 +20,19 @@ For WoW Forever, in English, Simplified and Traditional Chinese, German, French,
 - **Places, found as you play.** Every subzone, zone and instance you visit is listed. Nothing
   changes until you set something, so the game looks the way you had it until you want otherwise.
 - **Simple to start.** Open Duskfall where you stand, pick the place (this part of the zone, the
-  whole zone or everywhere), a time of day, and indoors, outdoors or underwater if you like, and
-  move a slider for Gamma, Brightness, Contrast or Bloom. The change shows at once. Copy and Paste
+  whole zone or everywhere), a time of day, the weather (rain, snow, sandstorm or clear), and
+  indoors, outdoors or underwater if you like, and move a slider for Gamma, Brightness, Contrast or Bloom. The change shows at once. Copy and Paste
   move values from one setting to another, and the mini panel swaps the window for just the
   sliders, so you see the whole screen while you adjust.
 - **Looks, when you want more.** Advanced mode shows every place and a full editor. A Look is a
   set of values (as offsets from your own settings, or fixed values) for one or more places,
   optionally only indoors or outdoors, at dawn, day, dusk or night (or your own hours), in
-  combat, mounted, swimming, underwater, resting or as a ghost. The most specific Look wins, and
-  each value it leaves unset falls through to the next one. Preview shows a Look anywhere, and
-  Revert undoes what you changed.
+  combat, mounted, swimming, underwater, resting, as a ghost or with your torch lit, in bad weather,
+  rain, snow or a sandstorm. The most specific Look wins, and each value it leaves unset falls
+  through to the next one. Settings with no place, such as rain anywhere, have their own entry at
+  the top of the place list. A small light shows what is true where you stand, and a faint red
+  edge shows which condition keeps a setting from applying here. Preview shows a Look anywhere,
+  and Revert undoes what you changed.
 - **Styles: how changes feel.** Instant, Smooth, or Like your eyes: slowly into the dark with a
   short dip, quickly out into the light with a short glare, as real eyes adjust, gliding in fine
   steps. One slider sets the speed, and Try it shows you. Clarity raises Contrast with the light,
@@ -50,8 +53,9 @@ For WoW Forever, in English, Simplified and Traditional Chinese, German, French,
 - **Share.** Export a setting or a whole Style as one line of text and give it to a friend;
   Import takes it back in.
 - **Your settings stay yours.** Your own values are the baseline every setting changes from.
-  Logging out or switching Duskfall off puts them back. Moving one of the game's sliders
-  yourself is kept while you stay where you are. If the game's Gamma does nothing on your screen,
+  Logging out or switching Duskfall off puts them back. Moved one of the game's own sliders
+  yourself? Duskfall asks whether to keep it for this place, make it your default, or keep it
+  only while you stay. If the game's Gamma does nothing on your screen,
   Duskfall can also draw it as a soft tint over the world.
 - **Out of the way.** The minimap's Day/Night indicator (the sun or the moon) opens Duskfall, and
   glows softly while a setting is in effect; shift-left-click it for the mini panel of where you
