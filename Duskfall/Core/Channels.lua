@@ -8,7 +8,7 @@
 --         C.SameAll(a, b), C.Write(key, v, fine), C.WriteAll(values), C.IsOurs(cvar, value), C.Format(key, v),
 --         C.OnGamma (hook, set by UI/BlackLift.lua)
 -- fine = a transition step: written with `fine` decimals and no eps skip. The game keeps fractions
--- (Brightness 48.5, Gamma 1.1234 read back, Kim 2026-11-26), and whole steps showed in fades.
+-- (Brightness 48.5, Gamma 1.1234 read back, Dukul 2026-11-26), and whole steps showed in fades.
 local ADDON, ns = ...
 local L = ns.L
 local C = {}

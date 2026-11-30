@@ -6,7 +6,13 @@ _docs/
 _work/
 _reference/
 _filearchive/
-.claude/settings.local.json
+.claude/
+.claude*
+*claude*.md
 
 *.zip
 luac.out
+
+# Python caches
+__pycache__/
+*.pyc

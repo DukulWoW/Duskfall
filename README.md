@@ -9,59 +9,68 @@ Gamma, brightness and contrast that follow you through the world. Duskfall sets 
 Gamma, Brightness, Contrast and Bloom for where you are and what you are doing, and moves
 between them smoothly, the way your eyes adjust when you walk from sunlight into a cave.
 
-For WoW Forever, in English, Chinese, German and French. Download on [CurseForge](https://www.curseforge.com/wow/addons/duskfall) or [Wago](https://addons.wago.io/addons/duskfall).
+For WoW Forever, in English, Simplified and Traditional Chinese, German, French, Spanish, Korean, Japanese and Ukrainian. Download on [CurseForge](https://www.curseforge.com/wow/addons/duskfall) or [Wago](https://addons.wago.io/addons/duskfall).
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/DukulWoW/Duskfall/main/.github/screenshot-github.webp" alt="Duskfall screenshot" />
+</p>
 
 ## What it does
 
 - **Places, found as you play.** Every subzone, zone and instance you visit is listed. Nothing
   changes until you set something, so the game looks the way you had it until you want otherwise.
 - **Simple to start.** Open Duskfall where you stand, pick the place (this part of the zone, the
-  whole zone or everywhere), a time of day and indoors or outdoors if you like, and move a slider
-  for Gamma, Brightness, Contrast or Bloom. The change shows at once. Copy and Paste move values
-  from one setting to another, and the mini panel swaps the window for just the sliders, so you
-  see the whole screen while you adjust.
+  whole zone or everywhere), a time of day, the weather (rain, snow, sandstorm or clear), and
+  indoors, outdoors or underwater if you like, and move a slider for Gamma, Brightness, Contrast or Bloom. The change shows at once. Copy and Paste
+  move values from one setting to another, and the mini panel swaps the window for just the
+  sliders, so you see the whole screen while you adjust.
 - **Looks, when you want more.** Advanced mode shows every place and a full editor. A Look is a
   set of values (as offsets from your own settings, or fixed values) for one or more places,
   optionally only indoors or outdoors, at dawn, day, dusk or night (or your own hours), in
-  combat, mounted, swimming, underwater, resting or as a ghost. The most specific Look wins, and
-  each value it leaves unset falls through to the next one. Preview shows a Look anywhere, and
-  Revert undoes what you changed.
+  combat, mounted, swimming, underwater, resting, as a ghost or with your torch lit, in bad weather,
+  rain, snow or a sandstorm. The most specific Look wins, and each value it leaves unset falls
+  through to the next one. Settings with no place, such as rain anywhere, have their own entry at
+  the top of the place list. A small light shows what is true where you stand, and a faint red
+  edge shows which condition keeps a setting from applying here. Preview shows a Look anywhere,
+  and Revert undoes what you changed.
 - **Styles: how changes feel.** Instant, Smooth, or Like your eyes: slowly into the dark with a
   short dip, quickly out into the light with a short glare, as real eyes adjust, gliding in fine
-  steps. One slider sets the speed, and Try it shows you. Clarity raises Contrast with the light, so a
-  brighter screen stays crisp instead of grey. A Style is a named set of Looks with its own feel; every
-  character uses one, and all of them can share one.
+  steps. One slider sets the speed, and Try it shows you. Clarity raises Contrast with the light,
+  so a brighter screen stays crisp instead of grey. A Style is a named set of Looks with its own
+  feel; every character uses one, and all of them can share one.
+- **A head start.** The Dark Places Style adds a little more light in the darkest zones and at
+  night. Coming from another lighting addon? Duskfall can bring its settings along as a Style, and
+  tells you when two addons would fight over the same settings.
+- **Compare and brighten.** Hold Compare (or its key) to see your own settings for a moment, or
+  hold the Hold to brighten key to peer into a dark corner.
+- **Calibrate and HDR.** Grey squares to set your own look by, and an HDR tab for HDR screens:
+  peak brightness, paper white and strength, which the game's own options do not have.
 - **Time of day.** Dawn, day, dusk and night follow the server clock, the one the sky uses. Drag
   the edges of the day bar to change when each part starts, or use your computer's clock. A new
   part of the day fades in slowly, so you hardly notice it.
+- **Sounds.** A short sound when you walk into a new place, and one when a setting starts, if you
+  like. Sounds from other addons can be picked too.
 - **Share.** Export a setting or a whole Style as one line of text and give it to a friend;
   Import takes it back in.
 - **Your settings stay yours.** Your own values are the baseline every setting changes from.
-  Logging out or switching Duskfall off puts them back. Moving one of the game's sliders
-  yourself is kept while you stay where you are. If the game's Gamma does nothing on your screen,
+  Logging out or switching Duskfall off puts them back. Moved one of the game's own sliders
+  yourself? Duskfall asks whether to keep it for this place, make it your default, or keep it
+  only while you stay. If the game's Gamma does nothing on your screen,
   Duskfall can also draw it as a soft tint over the world.
 - **Out of the way.** The minimap's Day/Night indicator (the sun or the moon) opens Duskfall, and
   glows softly while a setting is in effect; shift-left-click it for the mini panel of where you
   stand. A minimap button shows up when another addon hides the indicator. Duskfall is also in the
-  addon compartment and on broker bars, there is a key binding to switch it on and off, and an
-  optional floating display shows what is in effect when it changes. The game's colorblind filter
-  is close at hand on Settings > Display.
+  addon compartment and on broker bars, there are key bindings to switch it on and off, compare
+  and brighten, and an optional floating display shows what is in effect when it changes, with a
+  bar while the change runs. The game's colorblind filter is close at hand on Settings > Display.
 - **Lighter or darker, quickly.** A Light slider under the status display, or the mouse wheel over
   Duskfall on a broker bar, makes where you stand lighter or darker at once and keeps it for that
   place.
-- **Compare and brighten.** Hold Compare (or its key) to see your own settings for a moment, or
-  hold the Hold to brighten key to peer into a dark corner.
-- **A head start.** The Dark Places Style adds a little more light in the darkest zones and at
-  night. Coming from another lighting addon? Duskfall can bring its settings along as a Style, and
-  tells you when two addons would fight over the same settings.
-- **Calibrate and HDR.** Grey squares to set your own look by, and an HDR tab for HDR screens:
-  peak brightness, paper white and strength, which the game's own options do not have.
-- **Sounds.** A short sound when you walk into a new place, and one when a setting starts, if you
-  like; other addons' sounds can be picked too.
 - **A window of its own.** The game's frame in the icon's gold and blue, windows that fade in and
   out, and a soft light that follows your mouse and lights everything under it in its own colour.
 - **Help built in.** A short welcome on your first login, a help button in the window that
-  explains everything in a few plain topics, with links to the pages, and the patch notes.
+  explains everything in a few plain topics with links to the pages, and the patch notes for
+  every version.
 - **In your language.** Duskfall follows your game's language, or pick one in Settings:
   Simplified and Traditional Chinese, German, French, Spanish, Korean, Japanese and Ukrainian,
   with English for everything else (Japanese and Ukrainian are picked in Settings). Slash commands

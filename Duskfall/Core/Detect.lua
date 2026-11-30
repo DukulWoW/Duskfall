@@ -36,10 +36,13 @@ local function signature(env)
   local parts = {
     tostring(env.instance), tostring(env.itype), tostring(env.zone), tostring(env.map), tostring(env.sub),
     b(env.indoors), b(env.resting), b(env.combat), b(env.mounted), b(env.swimming), b(env.underwater), b(env.ghost),
+    b(env.torch), tostring(env.weather),   -- 1.3.2: picked up by the 0.5 s tick like the rest
   }
   local base = table.concat(parts, "|")
   if usesTime(R.ActiveStyle()) then return base .. "|" .. env.hour .. ":" .. env.min, base end
-  return base, base
+  -- The time of day always (1.3.2): the window's now dots follow it even with no Look using time.
+  -- Outside base, so it counts as a time-only change (the target stays the same, nothing moves).
+  return base .. "|" .. tostring(env.period), base
 end
 
 function D.ClearHolds()
@@ -120,10 +123,10 @@ local function tick()
   if now - state.pendingAt >= (tonumber(ns.cfg.debounce) or 0.5) then D.Evaluate("change") end
 end
 
--- Before / after (Kim, 2026-11-27): while held, the baseline shows at once; let go and this place's
+-- Before / after (Dukul, 2026-11-27): while held, the baseline shows at once; let go and this place's
 -- values come back at once (also any slider moved by hand, and a place walked into meanwhile).
 -- Ends by itself after COMPARE_MAX seconds, in case the key-up never arrives (alt-tab, reload).
--- Hold to brighten (Kim, 2026-11-27, Earendil's idea): while held, what is on screen gets a lift
+-- Hold to brighten (Dukul, 2026-11-27, Earendil's idea): while held, what is on screen gets a lift
 -- (settings.peekLift 0 - 1: Gamma, and Brightness with Contrast so it does not go grey); let go
 -- and it is back. Works with Duskfall off too (lifts the baseline). Same safety as Compare.
 local COMPARE_MAX = 30
@@ -175,7 +178,7 @@ function D.Peek(on) hold("peek", on and true or false) end
 -- The calibration chart (UI/Calibrate.lua): the baseline, with Duskfall off too, until closed
 function D.Calibrate(on) hold("calib", on and true or false) end
 
--- Refresh (Kim, 2026-11-27): clears anything that could hold the screen (Compare, a Preview, a
+-- Refresh (Dukul, 2026-11-27): clears anything that could hold the screen (Compare, a Preview, a
 -- running fade, sliders moved by hand) and writes what belongs here now (the baseline when off).
 function D.Refresh()
   if not ns.db or not ns.db.baseline or not state.started then return end
@@ -240,7 +243,9 @@ ns.On("CVAR_UPDATE", function(name, value)
   T.Drop(ch.key)
   ns.db.lastApplied[ch.key] = v
   ns.Debug("held %s = %s", ch.key, tostring(v))
-  if not state.hinted then
+  -- 1.3.2: the "Keep this for here?" toast asks instead, when the game's Settings window was used
+  local asked = ns.KeepHere and ns.KeepHere.OnHeld(ch.key)
+  if not asked and not state.hinted then
     state.hinted = true
     ns.Print(ns.L["DETECT_HELD_HINT"], ch.label)
   end

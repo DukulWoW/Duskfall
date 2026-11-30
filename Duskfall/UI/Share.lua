@@ -1,5 +1,5 @@
 -- Duskfall UI/Share.lua: Export and Import of one setting (a Look) or a whole Style as a line of
--- text, to keep or to give to a friend (Kim, 2026-11-26).
+-- text, to keep or to give to a friend (Dukul, 2026-11-26).
 --   Look:  Duskfall:1:look:<name>^<where,...>^<when,...>^<absolute 0/1>^g=0.05,b=6,c=8,bl=-0.8
 --   Style: Duskfall:1:style:<name>^<mode>^<fade s>^<to dark s>^<dark dip>^<to light s>^<light glare>;<look>;<look>...
 --          (each <look> as above, without the "Duskfall:1:look:" in front)
@@ -21,7 +21,7 @@ local SHORT = { gamma = "g", brightness = "b", contrast = "c", bloom = "bl" }
 local LONG = { g = "gamma", b = "brightness", c = "contrast", bl = "bloom" }
 local MODES = { instant = true, fade = true, adapt = true }
 local FLAGS = { indoors = true, outdoors = true, resting = true, combat = true, mounted = true, swimming = true,
-                underwater = true, ghost = true }
+                underwater = true, ghost = true, torch = true, weather = true }
 
 local function esc(s)
   return (tostring(s or ""):gsub("[%%^,;|]", function(c) return string.format("%%%02X", c:byte()) end))
@@ -83,6 +83,8 @@ end
 local function validWhen(s)
   local k = s:gsub("^~", ""):gsub("^!", "")
   if FLAGS[k] then return true end
+  local wx = k:match("^weather:(%a+)$")
+  if wx then return wx == "rain" or wx == "snow" or wx == "sand" or wx == "other" end
   local t = k:match("^time:(.+)$")
   if not t then return false end
   return t == "dawn" or t == "day" or t == "dusk" or t == "night" or t:match("^%d%d?:%d%d%-%d%d?:%d%d$") ~= nil

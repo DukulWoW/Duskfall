@@ -214,6 +214,7 @@ W.AddTab("styles", L["TAB_STYLES"], function(tab)
 
   local title = UI.Header(right, "")
   title:SetFontObject("GameFontNormalLarge")
+  UI.Slug(title)
   title:SetPoint("TOPLEFT", right, "TOPLEFT", 4, -12)
   title:SetPoint("RIGHT", right, "RIGHT", -4, 0)
   title:SetWordWrap(false)
@@ -329,7 +330,7 @@ W.AddTab("styles", L["TAB_STYLES"], function(tab)
     get = function() return sel and trOf(sel).adapt.toLight.strength or 0.3 end,
     onChange = function(v) if sel then trOf(sel).adapt.toLight.strength = v end end }, COL, -294)
 
-  -- Rounded cards (Kim): the Style itself, then its transition; they replace the rule
+  -- Rounded cards (Dukul): the Style itself, then its transition; they replace the rule
   rule:Hide()
   local c1 = UI.Card(page, LEFT_W + 8, -4, 10, 134)
   c1:SetPoint("RIGHT", page, "RIGHT", -2, 0)

@@ -1,4 +1,4 @@
--- Duskfall UI/Welcome.lua: a small welcome on the first login after a new install (Kim, 2026-11-26:
+-- Duskfall UI/Welcome.lua: a small welcome on the first login after a new install (Dukul, 2026-11-26:
 -- "nothing fancy"). Shown once, a few seconds after login, then db.welcomed is set; tables from
 -- before v3 count as welcomed (Core.lua migration). /dusk welcome shows it again.
 -- Public: ns.Welcome.Show()
@@ -8,7 +8,6 @@ local UI = ns.UI
 local WL = {}
 ns.Welcome = WL
 
-local Y = "|cffffd100"
 local DELAY = 4   -- seconds after login, so it does not land in the loading-screen rush
 local frame
 
@@ -19,7 +18,7 @@ local function build()
   f:SetFrameStrata("DIALOG")
   f:SetToplevel(true)
   f:EnableMouse(true)
-  -- As the main window (Kim): the slate, cut round (Assets/round-rect-mask, made for this 2:1
+  -- As the main window (Dukul): the slate, cut round (Assets/round-rect-mask, made for this 2:1
   -- panel), at its own scale; the thin border sweeping gold to blue
   local slate = f:CreateTexture(nil, "BACKGROUND", nil, 0)
   slate:SetAllPoints()
@@ -53,7 +52,7 @@ local function build()
   body:SetSpacing(2)
   body:SetTextColor(0.9, 0.88, 0.84)
 
-  -- The starter Style (Kim): off unless ticked; used when the welcome is closed either way
+  -- The starter Style (Dukul): off unless ticked; used when the welcome is closed either way
   local starter = UI.Check(f, { label = L["WL_STARTER"], tip = L["WL_STARTER_TIP"] })
   starter:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 18, 50)
   local function takeStarter()
@@ -72,7 +71,7 @@ local function build()
   local later = UI.Button(f, L["WL_LATER"], 90, function() takeStarter() f:FadeHide() end, 26)
   later:SetPoint("RIGHT", open, "LEFT", -8, 0)
 
-  -- The About tab's link buttons (sites and bug reports), bottom left (Kim)
+  -- The About tab's link buttons (sites and bug reports), bottom left (Dukul)
   local SZ, GAP = 28, 8
   local n = 0
   for _, l in ipairs(ns.LINKS or {}) do
@@ -94,13 +93,13 @@ local function build()
   frame = f
 end
 
--- The arrow (Kim, 1.3.0): while the welcome shows, a gold arrow bobs next to the minimap's Day/Night
+-- The arrow (Dukul, 1.3.0): while the welcome shows, a gold arrow bobs next to the minimap's Day/Night
 -- indicator (or Duskfall's minimap button when the indicator can't be used; nothing when neither
 -- shows) with a small label. Clicking the label or the arrow opens Help on the indicator page and
 -- closes the welcome; it goes with the welcome, or when the indicator / button is clicked.
 -- The Help page about the indicator shows it too (WL.Point), with a shorter label ("help" mode).
 -- Players who had Duskfall before 1.3.0 never see the welcome: they get the arrow once on their
--- next login ("news" mode; db.indicatorShown), gone after NEWS_SECONDS if not clicked (Kim).
+-- next login ("news" mode; db.indicatorShown), gone after NEWS_SECONDS if not clicked (Dukul).
 local pointer
 local BOB, BOB_SPEED = 7, 4.5   -- px the arrow moves to and fro, and how fast
 local NEWS_SECONDS = 60
@@ -135,7 +134,7 @@ local function buildPointer()
   UI.RoundBox(box, { radius = 10, bottom = { 0.03, 0.02, 0.01, 0.92 }, top = { 0.14, 0.11, 0.07, 0.92 },
     border = { 1, 0.82, 0, 0.85 }, sweep = true })
   local head = UI.Label(box, L["WL_POINT"], "GameFontNormal")
-  -- Fixed widths, so the wrapped height is known before the box is laid out (Kim's screenshot: the
+  -- Fixed widths, so the wrapped height is known before the box is laid out (Dukul's screenshot: the
   -- second line ran out of the box)
   local TEXT_W = 236 - 24
   head:SetPoint("TOPLEFT", box, "TOPLEFT", 12, -10)

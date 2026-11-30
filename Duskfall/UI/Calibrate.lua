@@ -1,6 +1,6 @@
--- Duskfall UI/Calibrate.lua: a calibration chart for the baseline (Kim, 2026-11-27; the idea from
+-- Duskfall UI/Calibrate.lua: a calibration chart for the baseline (Dukul, 2026-11-27; the idea from
 -- Advanced Graphics Tuner, made our own). An overlay in the main window (W.NewOverlay) with three
--- strips drawn as plain colours (Gamma, Brightness and Contrast change the interface too, Kim):
+-- strips drawn as plain colours (Gamma, Brightness and Contrast change the interface too, Dukul):
 --   black level   squares from pure black up to 18/255, on black: Brightness
 --   white level   squares from 237/255 up to pure white, on white: Contrast
 --   grey ramp     21 even steps from black to white: Gamma

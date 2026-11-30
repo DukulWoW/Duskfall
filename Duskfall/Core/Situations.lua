@@ -7,8 +7,9 @@
 --   "instance:<instanceID>"   select(8, GetInstanceInfo())
 --   "itype:<party|raid|pvp|arena|scenario>"
 -- When (all must match):
---   indoors, outdoors, resting, combat, mounted, swimming, underwater, ghost,
---   "time:<dawn|day|dusk|night>", "time:HH:MM-HH:MM" (may wrap past midnight)
+--   indoors, outdoors, resting, combat, mounted, swimming, underwater, ghost, torch, weather,
+--   "time:<dawn|day|dusk|night>", "time:HH:MM-HH:MM" (may wrap past midnight),
+--   "weather:<rain|snow|sand|other>"
 -- "~" in front = switched off (kept, never matched). "!" in front of a When = negated.
 --
 -- Inside a dungeon C_Map.GetBestMapForUnit returns nil and the subzone is "" (A7, 2026-11-25):
@@ -50,6 +51,7 @@ local function clock()
   local h, m = GetGameTime()
   return h or 12, m or 0
 end
+S.Clock = clock   -- hour, minute (game or local time, as Settings says)
 
 function S.Period(hour)
   local b = (ns.cfg and ns.cfg.buckets) or ns.DEFAULTS.buckets
@@ -59,11 +61,34 @@ function S.Period(hour)
   return "dusk"
 end
 
--- Places the game calls outdoors though they are underground: they count as indoors (Kim, 1.3.0).
+-- Places the game calls outdoors though they are underground: they count as indoors (Dukul, 1.3.0).
 -- Undercity (map 1458) is flagged outdoors, which is why you can mount there (probe: IsIndoors()
 -- false, IsOutdoors() true in the Trade Quarter). The Ruins of Lordaeron above are Tirisfal's.
--- Ironforge (map 1455) too: under the mountain, but the game says outdoors (Kim, 2026-11-28).
+-- Ironforge (map 1455) too: under the mountain, but the game says outdoors (Dukul, 2026-11-28).
 local UNDERGROUND = { [1458] = true, [1455] = true }
+
+-- Torch (1.3.2): the buff of Night Watchman's Torch (item 280612), not an equipped item. Spell IDs
+-- from Night Watch Torch's notes (facts only; its code is All rights reserved), not seen by us yet.
+local TORCH_BUFFS = { 1309410, 1321139 }
+local function hasTorch()
+  local get = C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID
+  if not get then return false end
+  for _, id in ipairs(TORCH_BUFFS) do
+    if get(id) then return true end
+  end
+  return false
+end
+
+-- Weather (1.3.2): C_Weather.GetCurrentWeather() -> { type, intensity }; clear = 0, 0 (seen by Dukul).
+-- Types 1-4 from Night Watch Torch's notes, not seen by us yet. It counts while intensity > 0.
+-- The game reports no fog: mist and shade are not weather.
+S.WEATHER = { "rain", "snow", "sand", "other" }
+local WEATHER_OF = { [1] = "rain", [2] = "snow", [3] = "sand", [4] = "other" }
+local function weatherNow()
+  local w = C_Weather and C_Weather.GetCurrentWeather and C_Weather.GetCurrentWeather()
+  if type(w) ~= "table" or not w.type or (tonumber(w.intensity) or 0) <= 0 then return nil end
+  return WEATHER_OF[w.type] or (w.type ~= 0 and "other" or nil)
+end
 
 -- A subzone named like its zone is no part of it: the game gives unnamed spots the city's own name
 -- (Ironforge, 2026-11-28: GetSubZoneText() "Ironforge" in the Commons, "Vault of Ironforge" in the
@@ -93,6 +118,8 @@ function S.Snapshot()
   env.swimming = IsSwimming() and true or false
   env.underwater = (IsSubmerged and IsSubmerged()) and true or false
   env.ghost = UnitIsGhost("player") and true or false
+  env.torch = hasTorch()
+  env.weather = weatherNow()   -- "rain" / "snow" / "sand" / "other", or nil (clear)
   env.hour, env.min = clock()
   env.period = S.Period(env.hour)
   return env
@@ -114,6 +141,8 @@ local function whereScore(str, env)
   end
   return nil
 end
+
+S.WhereScore = whereScore   -- one Where entry here: its score, or nil (the Look editor's now dots)
 
 -- The best score of the Look's Where list, 0 when it has no active Where (everywhere), nil = no match.
 function S.LookWhere(look, env)
@@ -139,7 +168,11 @@ S.FLAGS = {
   swimming   = function(env) return env.swimming end,
   underwater = function(env) return env.underwater end,
   ghost      = function(env) return env.ghost end,
+  torch      = function(env) return env.torch end,
+  weather    = function(env) return env.weather ~= nil end,   -- any bad weather
 }
+local WEATHER_KIND = {}
+for _, w in ipairs(S.WEATHER) do WEATHER_KIND[w] = true end
 
 local function matchTime(rest, env)
   local h1, m1, h2, m2 = rest:match("^(%d+):(%d+)%-(%d+):(%d+)$")
@@ -164,6 +197,9 @@ local function whenMatch(str, env)
   local kind, rest = str:match("^(%a+):(.+)$")
   if kind == "time" then
     r = matchTime(rest, env)
+  elseif kind == "weather" then
+    if not WEATHER_KIND[rest] then return nil end
+    r = env.weather == rest
   elseif S.FLAGS[str] then
     r = S.FLAGS[str](env) and true or false
   else
@@ -172,6 +208,8 @@ local function whenMatch(str, env)
   if neg then return not r end
   return r
 end
+
+S.WhenMatch = whenMatch   -- one When entry here: true / false / nil (the Look editor's amber edges)
 
 -- The number of active When conditions when all match, nil when one does not.
 function S.LookWhen(look, env)

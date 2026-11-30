@@ -1,10 +1,10 @@
 -- Duskfall UI/Moon.lua (C-06): the minimap's Day/Night indicator (the sun / moon; Blizzard's old
--- name for it, Kim 1.3.0; "moon" in the code) opens Duskfall.
+-- name for it, Dukul 1.3.0; "moon" in the code) opens Duskfall.
 -- It is not GameTimeFrame but an anonymous child of MinimapCluster.MinimapContainer (made in
 -- Blizzard_Minimap/Camelot/Diel.lua), found by its .Background atlas "UI-HUD-Minimap-NightCycle"
 -- (A12, fstack). Clicking it does nothing by default, so it takes the minimap button's clicks
 -- (ns.LauncherClick) and adds Duskfall's lines under its tooltip. Hooking the moon's own mouse
--- scripts did nothing on Forever (Kim, 2026-11-26), so an invisible button of our own lies on top
+-- scripts did nothing on Forever (Dukul, 2026-11-26), so an invisible button of our own lies on top
 -- of it, one strata up so no minimap frame catches the click first. The moon itself is never
 -- changed; settings.moon = false hides the button.
 -- Minimap addons may hide, fade or move the moon off screen: M.Usable() checks it can really be
@@ -18,7 +18,7 @@ local UI = ns.UI
 local M = {}
 ns.Moon = M
 
--- The atlas follows the clock: "...-DayCycle" by day, "...-NightCycle" by night (Kim's /dusk moon,
+-- The atlas follows the clock: "...-DayCycle" by day, "...-NightCycle" by night (Dukul's /dusk moon,
 -- 2026-11-26: only the night one was looked for, so by day the moon was never found)
 local ATLAS = { ["ui-hud-minimap-daycycle"] = true, ["ui-hud-minimap-nightcycle"] = true }
 local moon, hooked, catcher
@@ -138,7 +138,7 @@ function M.Report()
   end)
 end
 
--- The glow (Kim): while a setting is in effect where you stand, the sun glare (UI.GlowRing)
+-- The glow (Dukul): while a setting is in effect where you stand, the sun glare (UI.GlowRing)
 -- behind the icon. settings.ringGlow = false switches it off. Used on the moon badge and on the
 -- minimap button (UI/Broker.lua).
 local rings = {}
@@ -170,25 +170,25 @@ local function hook()
   catcher:SetAllPoints(moon)
   catcher:SetFrameStrata("MEDIUM")
   catcher:RegisterForClicks("AnyUp")
-  -- A tiny Duskfall icon on the moon's lower right: the moon opens Duskfall (Kim). On the catcher,
+  -- A tiny Duskfall icon on the moon's lower right: the moon opens Duskfall (Dukul). On the catcher,
   -- so it shows and hides with the takeover.
   local badge = catcher:CreateTexture(nil, "OVERLAY")
   badge:SetSize(15, 15)
   badge:SetTexture(UI.ART .. "icon")
-  -- It goes round the moon's rim like the hour hand of a clock (Kim): 12 at the top, 3 on the
+  -- It goes round the moon's rim like the hour hand of a clock (Dukul): 12 at the top, 3 on the
   -- right, 6 at the bottom, 9 on the left; 3 at night sits where 3 in the afternoon does. Same
   -- clock as Duskfall's own (server or local).
   local disc = moon.Background or catcher
   local function place()
     local env = ns.Situations.Snapshot()
     local a = ((env.hour % 12) + env.min / 60) / 12 * 2 * math.pi
-    local r = math.max(8, (disc:GetWidth() or 30) / 2 + 1)   -- centred just outside the rim (Kim)
+    local r = math.max(8, (disc:GetWidth() or 30) / 2 + 1)   -- centred just outside the rim (Dukul)
     badge:ClearAllPoints()
     badge:SetPoint("CENTER", disc, "CENTER", r * math.sin(a), r * math.cos(a))
   end
   -- Behind it, the glow ring while a setting is in effect where you stand (M.AddRing)
   M.AddRing(catcher, badge, 36)
-  -- Grey while Duskfall is off (Kim)
+  -- Grey while Duskfall is off (Dukul)
   local function dim() badge:SetDesaturated(not ns.cfg.enabled) end
   dim()
   ns.Listen("ONOFF", function() ns.Safe(dim, "moon badge") end)

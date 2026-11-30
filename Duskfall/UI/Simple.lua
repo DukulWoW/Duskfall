@@ -1,4 +1,4 @@
--- Duskfall UI/Simple.lua: the Places tab in simple mode, the default (Kim, 2026-11-26: "What would
+-- Duskfall UI/Simple.lua: the Places tab in simple mode, the default (Dukul, 2026-11-26: "What would
 -- Apple do?"). One question: how should it look here? Advanced mode (the switch left of the
 -- window's close button) shows the full place list and the Look editor instead.
 --   left:  where you are and what is in effect; Place / Time / Inside pickers choose which setting
@@ -21,6 +21,7 @@ local LABEL_W = 62       -- at least; wider when a translated label needs it
 local LIST_ROW_H = 40
 local ROW_GAP = 40       -- Place / Time / Inside rows
 local SLIDER_GAP = 44    -- the sliders (the mini panel keeps 36)
+local VALUE_COL = 54     -- the sliders' value column, measured when the page is built (1.3.2)
 local PREVIEW_SECONDS = 10
 local EVERYWHERE = "*"
 local GREY = "|cff9d9d9d"
@@ -46,9 +47,9 @@ local ITYPE_NAME = { party = L["ITYPE_PARTY"], raid = L["ITYPE_RAID"], pvp = L["
 -- What a Look is in simple terms -------------------------------------------------------------------
 -- { key = place key or nil (everywhere), time = period or nil, io = "indoors" / "outdoors" / "underwater" / nil },
 -- or nil when it needs Advanced mode.
--- Before / after (Kim, 2026-11-27): hold to see your own settings, let go for this place again.
+-- Before / after (Dukul, 2026-11-27): hold to see your own settings, let go for this place again.
 -- icon = true: a narrow button with the before / after symbol (Assets/Buttons/compare), where the
--- word does not fit (Places' button row; Kim keeps L["SP_MINI"] as it is).
+-- word does not fit (Places' button row; Dukul keeps L["SP_MINI"] as it is).
 local function compareButton(parent, w, icon)
   local b = UI.Button(parent, icon and "" or L["BTN_COMPARE"], w or 96)
   if icon then
@@ -69,6 +70,13 @@ local function compareButton(parent, w, icon)
   return b
 end
 
+-- Weather in simple mode (1.3.2, Dukul): rain, snow, sandstorm or clear; bad weather in general and
+-- "other" stay Advanced. sel.weather <-> the When string.
+local WEATHER_WHEN = { rain = "weather:rain", snow = "weather:snow", sand = "weather:sand", clear = "!weather" }
+local WEATHER_OF_WHEN = {}
+for k, v in pairs(WEATHER_WHEN) do WEATHER_OF_WHEN[v] = k end
+local SIMPLE_WEATHERS = { "rain", "snow", "sand", "clear" }
+
 local function shapeOf(look)
   if look.on == false or look.absolute then return nil end
   if not UI.ScopeIsGlobal(look.scope) then return nil end
@@ -76,17 +84,19 @@ local function shapeOf(look)
   if #where > 1 then return nil end
   local key = where[1]
   if key and key:find("^[~!]") then return nil end
-  local time, io
+  local time, io, weather
   for _, s in ipairs(look.when or {}) do
     local t = s:match("^time:(%a+)$")
+    local wx = WEATHER_OF_WHEN[s]
     if t and PERIOD_NAME[t] and not time then time = t
     elseif (s == "indoors" or s == "outdoors" or s == "underwater") and not io then io = s
+    elseif wx and not weather then weather = wx
     else return nil end
   end
-  return { key = key, time = time, io = io }
+  return { key = key, time = time, io = io, weather = weather }
 end
 
-local function sameShape(a, b) return a.key == b.key and a.time == b.time and a.io == b.io end
+local function sameShape(a, b) return a.key == b.key and a.time == b.time and a.io == b.io and a.weather == b.weather end
 
 local function findLook(sh)
   for _, look in ipairs(R.ActiveStyle().looks) do
@@ -102,7 +112,7 @@ SP.FindLook = findLook
 local function kindOf(key) return key and ns.PlaceUI.kindOf(key) end
 local function noIndoors(key) local k = kindOf(key) return k == "instance" or k == "itype" end
 
--- Another zone has a part with the same name (then the list adds the zone; Kim: the names were cut off)
+-- Another zone has a part with the same name (then the list adds the zone; Dukul: the names were cut off)
 local function sharedName(key)
   local zone, name = key:match("^sub:([^:]+):(.+)$")
   if not name then return false end
@@ -128,8 +138,11 @@ local function describe(sh, long)
   local s = placeLabel(sh.key, long)
   if sh.io then s = L["SP_IO_" .. sh.io:upper()]:format(s) end
   if sh.time then s = L["SP_AT_" .. sh.time:upper()]:format(s) end
+  if sh.weather then s = L["SP_WX_" .. sh.weather:upper()]:format(s) end
   return s
 end
+
+SP.Describe = describe   -- UI/KeepHere.lua names the place it keeps a change for
 
 local function lookLabel(look)
   local sh = shapeOf(look)
@@ -163,6 +176,7 @@ local function newLook(sh)
   local when = {}
   if sh.time then when[#when + 1] = "time:" .. sh.time end
   if sh.io then when[#when + 1] = sh.io end
+  if sh.weather then when[#when + 1] = WEATHER_WHEN[sh.weather] end
   local look = { id = ns.NewID("l"), name = describe(sh), on = true, scope = { global = true }, absolute = false,
                  where = sh.key and { sh.key } or {}, when = when, values = {} }
   table.insert(R.ActiveStyle().looks, look)
@@ -223,7 +237,7 @@ function SP.Create(parent, hooks)
 
   local sel = {}             -- the setting the sliders show
   local picked = false       -- sel was clicked in Your places, so it stays when you walk somewhere
-                             -- else; a pick in the Place / Time / Inside rows follows you (Kim)
+                             -- else; a pick in the Place / Time / Inside rows follows you (Dukul)
   local lastPlace
   local previewEnd
   local refresh
@@ -268,7 +282,7 @@ function SP.Create(parent, hooks)
     end)
   end
 
-  -- Mini panel Reset (Kim, 1.3.0): what each setting was before the mini panel changed it, one
+  -- Mini panel Reset (Dukul, 1.3.0): what each setting was before the mini panel changed it, one
   -- record per setting touched since the panel opened (the sliders may follow you somewhere else).
   -- nil while the panel is closed.
   local miniBefore
@@ -283,7 +297,7 @@ function SP.Create(parent, hooks)
     if look then
       for i, l in ipairs(R.ActiveStyle().looks) do if l == look then idx = i break end end
     end
-    miniBefore[#miniBefore + 1] = { sh = { key = sel.key, time = sel.time, io = sel.io }, look = look, idx = idx,
+    miniBefore[#miniBefore + 1] = { sh = { key = sel.key, time = sel.time, io = sel.io, weather = sel.weather }, look = look, idx = idx,
                                     values = look and UI.DeepCopy(look.values or {}) or nil }
     if onMiniChange then onMiniChange() end
   end
@@ -324,7 +338,7 @@ function SP.Create(parent, hooks)
   card:SetPoint("TOPRIGHT", left, "TOPRIGHT", -12, -10)
   card:SetHeight(82)
   UI.RoundBox(card, { radius = 10, bottom = { 0, 0, 0, 0.5 }, top = { 0.22, 0.17, 0.1, 0.4 },
-    border = { 1, 0.82, 0, 0.12 } })   -- soft: strong gold is for controls (Kim)
+    border = { 1, 0.82, 0, 0.12 } })   -- soft: strong gold is for controls (Dukul)
   local placeText = UI.Label(card, "", "GameFontNormalHuge")
   placeText:SetPoint("TOPLEFT", card, "TOPLEFT", 14, -12)
   placeText:SetPoint("RIGHT", card, "RIGHT", -14, 0)
@@ -392,7 +406,7 @@ function SP.Create(parent, hooks)
       local key = v
       if key == EVERYWHERE then key = nil end
       -- A place where you are follows you; only the Your places pick (first button) stays put
-      pick({ key = key, time = sel.time, io = sel.io }, (picked and key == sel.key) and "list" or "row")
+      pick({ key = key, time = sel.time, io = sel.io, weather = sel.weather }, (picked and key == sel.key) and "list" or "row")
     end })
   local function tip(label, topic, title, text)
     local q = UI.HelpIcon(left, topic, title, text)
@@ -400,24 +414,52 @@ function SP.Create(parent, hooks)
   end
   tip(row(L["SP_PLACE"], placeSeg), "wins", L["SP_PLACE"], L["SP_PLACE_TIP"])
 
-  local timeSeg = UI.Segmented(left, SEG_W, {
+  -- Time and Weather share a row (1.3.2, Dukul): the times of day as icons only (names in their
+  -- tooltips), then "Weather" and its icons. Both 32 x 32 for the 20 px buttons: Assets/Weather/ui-<kind>
+  -- and Assets/Day/ui-<period>-small (placeholders until Dukul's art; the big Day medallions stay for
+  -- the Time of day page)
+  local GAPX = 12
+  local wLabel = UI.Label(left, L["LE_WEATHER"], "GameFontNormal")
+  local wLabelW = math.ceil(wLabel:GetUnboundedStringWidth()) + 6
+  local HALF_W = math.floor((SEG_W - GAPX - wLabelW) / 2)
+  local timeSeg = UI.Segmented(left, HALF_W, {
     items = function()
-      local out = { { "any", L["SP_ANY_TIME"], nil, L["SP_ANY_TIME_TIP"] } }
+      local out = { { "any", L["SP_ANY_T"], nil, L["SP_ANY_TIME_TIP"] } }
       for _, p in ipairs(PERIODS) do
-        out[#out + 1] = { p, PERIOD_NAME[p], UI.ART .. "Day\\ui-" .. p, L["SP_TIME_" .. p:upper()] }
+        out[#out + 1] = { p, PERIOD_NAME[p], UI.ART .. "Day\\ui-" .. p .. "-small", L["SP_TIME_" .. p:upper()], true }
       end
       return out
     end,
     get = function() return sel.time or "any" end,
+    now = function() return (D.state.env or S.Snapshot()).period end,
     set = function(v)
       if v == "any" then v = nil end
-      pick({ key = sel.key, time = v, io = sel.io }, picked and "list" or "row")
+      pick({ key = sel.key, time = v, io = sel.io, weather = sel.weather }, picked and "list" or "row")
     end })
+  local weatherY = y
   tip(row(L["SP_TIME"], timeSeg), "time", L["SP_TIME"], L["SP_TIME_TIP"])
+  local WX_NAME = { rain = L["WX_RAIN"], snow = L["WX_SNOW"], sand = L["WX_SAND"], clear = L["WX_CLEAR"] }
+  local weatherSeg = UI.Segmented(left, SEG_W - HALF_W - GAPX - wLabelW, {
+    items = function()
+      local out = { { "any", L["SP_ANY_W"], nil, L["SP_ANY_WEATHER_TIP"] } }
+      for _, w in ipairs(SIMPLE_WEATHERS) do
+        out[#out + 1] = { w, WX_NAME[w], UI.ART .. "Weather\\ui-" .. w, L["SP_WX_" .. w:upper() .. "_TIP"], true }
+      end
+      return out
+    end,
+    get = function() return sel.weather or "any" end,
+    -- Clear is no bad weather; "other" (type 4) has no choice here, so no dot
+    now = function() return (D.state.env or S.Snapshot()).weather or "clear" end,
+    set = function(v)
+      if v == "any" then v = nil end
+      pick({ key = sel.key, time = sel.time, io = sel.io, weather = v }, picked and "list" or "row")
+    end })
+  wLabel:SetPoint("TOPLEFT", left, "TOPLEFT", 12 + labelW + HALF_W + GAPX, weatherY - 5)
+  weatherSeg:SetPoint("TOPLEFT", left, "TOPLEFT", 12 + labelW + HALF_W + GAPX + wLabelW, weatherY)
 
   local ioSeg = UI.Segmented(left, SEG_W, {
     items = function()
-      -- Underwater as a fourth choice (Kim, 2026-11-27); dungeons have no indoors / outdoors, but water
+      -- Underwater as a fourth choice (Dukul, 2026-11-27); dungeons have no indoors / outdoors, but water
       local out = { { "any", L["SP_IN_AND_OUT"], nil, L["SP_IN_AND_OUT_TIP"] } }
       if not noIndoors(sel.key) then
         out[#out + 1] = { "indoors", L["INDOORS"], nil, L["SP_INDOORS_TIP"] }
@@ -427,25 +469,46 @@ function SP.Create(parent, hooks)
       return out
     end,
     get = function() return sel.io or "any" end,
+    -- Both can be true: under water outdoors lights Outdoors and Underwater (as the Looks match)
+    now = function()
+      local env = D.state.env or S.Snapshot()
+      return { indoors = env.indoors, outdoors = not env.indoors, underwater = env.underwater }
+    end,
     set = function(v)
       if v == "any" then v = nil end
-      pick({ key = sel.key, time = sel.time, io = v }, picked and "list" or "row")
+      pick({ key = sel.key, time = sel.time, io = v, weather = sel.weather }, picked and "list" or "row")
     end })
   tip(row(L["SP_INSIDE"], ioSeg), "wins", L["SP_INSIDE"], L["SP_INSIDE_TIP"])
 
   -- Left: the sliders --------------------------------------------------------------------------
+  -- The value column is as wide as the widest value it shows, in this language's font, so the values
+  -- end at the rows' right edge and the tracks get the rest (Dukul, 1.3.2)
+  do
+    local m = left:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    local w = 0
+    for _, t in ipairs({ "(+0.00)", "(-0.00)" }) do m:SetText(t) w = math.max(w, m:GetUnboundedStringWidth()) end   --noloc
+    m:SetFontObject("GameFontHighlight")
+    for _, t in ipairs({ "2.80", "100" }) do m:SetText(t) w = math.max(w, m:GetUnboundedStringWidth()) end   --noloc
+    m:Hide()
+    VALUE_COL = math.ceil(w) + 2
+  end
   y = y - 18
   local sliders = {}
   local function sliderOpts(def, lineH)
     local ch = C.byKey[def.key]
     return { label = ch.label, min = def.min, max = def.max, step = def.step,
       from = UI.CHANNEL_GRADIENT[def.key].from, to = UI.CHANNEL_GRADIENT[def.key].to, tip = def.tip,
-      -- What you get, as the game's own slider shows it, and the change from your baseline (Kim)
+      -- What you get, as the game's own slider shows it, and under it the change from your baseline
+      -- (Dukul; 1.3.2: the change on its own line, so the value column is narrow and the track longer)
+      valueW = VALUE_COL,
       fmt = function(v)
         local base = ns.db.baseline and ns.db.baseline[def.key] or 0
+        return C.Format(def.key, C.Clamp(def.key, base + v))
+      end,
+      sub = function(v)
         local t = C.Format(def.key, v)
         if v > 0 then t = "+" .. t end
-        return C.Format(def.key, C.Clamp(def.key, base + v)) .. "  " .. GREY .. "(" .. t .. ")|r"
+        return "(" .. t .. ")"
       end,
       zero = function()
         local base = ns.db.baseline and ns.db.baseline[def.key] or 0
@@ -485,7 +548,7 @@ function SP.Create(parent, hooks)
     return next(out) and out or nil
   end
   -- Paste into a Look, or (look nil) into the setting the pickers show, made if it is missing:
-  -- set it up for Any time by mistake, Copy, pick Night, Paste (Kim)
+  -- set it up for Any time by mistake, Copy, pick Night, Paste (Dukul)
   local function pasteValues(look)
     local vals = clipFor(look and look.absolute)
     if not vals then return end
@@ -496,13 +559,13 @@ function SP.Create(parent, hooks)
     refresh(true)
   end
 
-  -- Reset, Mini panel, Copy and Paste in a rounded box at the bottom, the hint just above (Kim)
+  -- Reset, Mini panel, Copy and Paste in a rounded box at the bottom, the hint just above (Dukul)
   local actions = CreateFrame("Frame", nil, left)
   actions:SetPoint("BOTTOMLEFT", left, "BOTTOMLEFT", 12, 8)
   actions:SetPoint("BOTTOMRIGHT", left, "BOTTOMRIGHT", -12, 8)
   actions:SetHeight(46)
   UI.RoundBox(actions, { radius = 10, bottom = { 0, 0, 0, 0.5 }, top = { 0.22, 0.17, 0.1, 0.4 },
-    border = { 1, 0.82, 0, 0.12 } })   -- soft: strong gold is for controls (Kim)
+    border = { 1, 0.82, 0, 0.12 } })   -- soft: strong gold is for controls (Dukul)
   local reset = UI.Button(actions, L["BTN_RESET"], 76, function()
     local look = current()
     if not look then return end
@@ -516,7 +579,7 @@ function SP.Create(parent, hooks)
   reset:SetKind("danger")
   reset:SetPoint("LEFT", actions, "LEFT", 10, 0)
   UI.Tooltip(reset, L["BTN_RESET"], L["SP_RESET_TIP"])
-  -- Mini panel (Kim): the window steps aside for a small panel with only the sliders, so the
+  -- Mini panel (Dukul): the window steps aside for a small panel with only the sliders, so the
   -- whole screen shows the change. Back (or closing it) brings the window back.
   local mini, miniSliders, miniTitle, miniHint = nil, {}, nil, nil
   local miniFollows = false   -- opened for where you stand (a launcher): it follows you as you move
@@ -549,8 +612,8 @@ function SP.Create(parent, hooks)
     if type(pos) == "table" and pos.point then m:SetPoint(pos.point, UIParent, pos.rel or pos.point, pos.x or 0, pos.y or 0)
     else m:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 140) end
     UI.RoundBox(m, { radius = 12, bottom = { 0.03, 0.02, 0.01, 0.72 }, top = { 0.14, 0.11, 0.07, 0.72 },
-      border = { 1, 0.82, 0, 0.85 }, sweep = true })   -- gold to blue, as the window frame (Kim)
-    -- The round icon half out of the top-left corner, as on the main window (Kim)
+      border = { 1, 0.82, 0, 0.85 }, sweep = true })   -- gold to blue, as the window frame (Dukul)
+    -- The round icon half out of the top-left corner, as on the main window (Dukul)
     local badge = CreateFrame("Frame", nil, m)
     badge:SetSize(52, 52)
     badge:SetPoint("TOPLEFT", m, "TOPLEFT", -16, 16)
@@ -583,7 +646,7 @@ function SP.Create(parent, hooks)
     end
     local cmp = compareButton(m, 96)
     cmp:SetPoint("BOTTOMRIGHT", m, "BOTTOMRIGHT", -12, 10)
-    -- Reset (Kim, 1.3.0): back to the values from when the panel opened, no question asked. An
+    -- Reset (Dukul, 1.3.0): back to the values from when the panel opened, no question asked. An
     -- icon, as the sliders' Reset, so the hint keeps its room.
     local undo = UI.Button(m, "", 28, function()
       if not miniBefore or #miniBefore == 0 then return end
@@ -625,7 +688,7 @@ function SP.Create(parent, hooks)
     m:Hide()
     mini = m
   end
-  -- here = true: for where you stand, following you (shift-left-click on a launcher, Kim 1.3.0);
+  -- here = true: for where you stand, following you (shift-left-click on a launcher, Dukul 1.3.0);
   -- else the setting the page shows (the Mini panel button)
   local function openMini(here)
     if not mini then buildMini() end
@@ -675,7 +738,7 @@ function SP.Create(parent, hooks)
   UI.Tooltip(pasteBtn, L["PASTE_VALUES"], L["SP_PASTE_TIP"])
   local cmpBtn = compareButton(actions, 40, true)
   cmpBtn:SetPoint("LEFT", pasteBtn, "RIGHT", 8, 0)
-  -- The row centred in its box: the same room on both sides (Kim, 1.3.1)
+  -- The row centred in its box: the same room on both sides (Dukul, 1.3.1)
   local function centreRow()
     local row = 4 * 8
     for _, b in ipairs({ reset, miniBtn, copyBtn, pasteBtn, cmpBtn }) do row = row + (b:GetWidth() or 0) end
@@ -698,6 +761,7 @@ function SP.Create(parent, hooks)
   right:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -8, 0)
   local head = UI.Header(right, L["SP_YOUR_PLACES"])
   head:SetFontObject("GameFontNormalLarge")
+  UI.Slug(head)
   head:SetPoint("TOPLEFT", right, "TOPLEFT", 4, -14)
   local headSub = UI.Label(right, L["SP_CLICK_ONE"])
   headSub:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -6)
@@ -713,7 +777,7 @@ function SP.Create(parent, hooks)
 
   -- Search: empty = your places; typed = your places and every place you have been that match
   local query = ""
-  -- 32 high: its bottom lines up with the Here card's on the left (Kim)
+  -- 32 high: its bottom lines up with the Here card's on the left (Dukul)
   local search = UI.SearchBox(right, 300, { placeholder = L["SP_SEARCH"], height = 32,
     onChange = function(t)
       query = (t or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
@@ -848,7 +912,7 @@ function SP.Create(parent, hooks)
       r.vals:SetText(e.kind)
       r.tag:SetText("")
       r.dot:Hide()
-      r.sel:SetShown(sel.key == e.place and not sel.time and not sel.io)
+      r.sel:SetShown(sel.key == e.place and not sel.time and not sel.io and not sel.weather)
       r.name:SetTextColor(0.85, 0.85, 0.85)
       r:SetScript("OnClick", function(_, button)
         if button == "LeftButton" then pick({ key = e.place }, "list") end
@@ -865,7 +929,7 @@ function SP.Create(parent, hooks)
       if button == "RightButton" then
         removeMenu(self, e.look)
       elseif e.shape then
-        pick({ key = e.shape.key, time = e.shape.time, io = e.shape.io }, "list")
+        pick({ key = e.shape.key, time = e.shape.time, io = e.shape.io, weather = e.shape.weather }, "list")
       elseif hooks.openAdvanced then
         ns.Safe(hooks.openAdvanced, "open advanced", e.look)
       end
@@ -885,7 +949,7 @@ function SP.Create(parent, hooks)
         rows[#rows + 1] = { look = look, shape = shapeOf(look), live = live[look] or false, label = label }
       end
     end
-    -- The settings in effect here first (Kim, 1.3.0), then a divider, then the rest
+    -- The settings in effect here first (Dukul, 1.3.0), then a divider, then the rest
     table.sort(rows, function(a, b)
       if a.live ~= b.live then return a.live end
       if a.label ~= b.label then return a.label < b.label end
@@ -927,8 +991,13 @@ function SP.Create(parent, hooks)
       if env.sub then parts[#parts + 1] = env.sub end
       parts[#parts + 1] = env.indoors and L["INDOORS"] or L["OUTDOORS"]
     end
-    parts[#parts + 1] = "|T" .. UI.ART .. "Day\\ui-" .. env.period .. ":16|t " .. PERIOD_NAME[env.period] ..
+    parts[#parts + 1] = "|T" .. UI.ART .. "Day\\ui-" .. env.period .. "-small:16|t " .. PERIOD_NAME[env.period] ..
       " " .. ns.FormatHour(env.hour, env.min)
+    -- Bad weather where you stand (1.3.2): its icon and name; clear weather says nothing
+    if env.weather then
+      local icon = env.weather ~= "other" and ("|T" .. UI.ART .. "Weather\\ui-" .. env.weather .. ":16|t ") or ""   --noloc
+      parts[#parts + 1] = icon .. (L["WX_" .. env.weather:upper()] or L["WX_BAD"])
+    end
     subText:SetText(table.concat(parts, GREY .. "   /   |r"))
     if not ns.cfg.enabled then
       nowText:SetText("|cffff4040" .. L["SP_OFF"] .. "|r")
@@ -971,6 +1040,7 @@ function SP.Create(parent, hooks)
     if full then
       placeSeg:Refresh()
       timeSeg:Refresh()
+      weatherSeg:Refresh()
       ioSeg:Refresh()   -- its choices follow the place (no indoors / outdoors in dungeons)
       for _, s in ipairs(sliders) do s:Refresh() end
     end
@@ -981,7 +1051,26 @@ function SP.Create(parent, hooks)
     refreshList()
   end
 
+  -- The card's clock moves on its own: once a second while the page shows, a new minute redraws it
+  -- (only the hour and minute; the rest waits for Detect, so doorways do not flicker here first)
+  local clockTicker
+  local function tickClock()
+    local env = D.state.env
+    if not env or not f:IsVisible() then return end
+    local h, m = S.Clock()
+    if h ~= env.hour or m ~= env.min then
+      local copy = {}
+      for k, v in pairs(env) do copy[k] = v end
+      copy.hour, copy.min = h, m
+      refreshCard(copy)
+    end
+  end
+  f:HookScript("OnHide", function()
+    if clockTicker then clockTicker:Cancel() clockTicker = nil end
+  end)
+
   f:SetScript("OnShow", function()
+    if not clockTicker then clockTicker = C_Timer.NewTicker(1, function() ns.Safe(tickClock, "card clock") end) end
     local env = D.state.env or S.Snapshot()
     lastPlace = placeID(env)
     -- Back from the mini panel: keep the setting that was being adjusted

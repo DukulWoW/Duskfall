@@ -1,5 +1,5 @@
--- Duskfall UI/HDR.lua: the HDR tab, right of Styles (Kim, 2026-11-27). Forever's Graphics options
--- have no HDR settings, but the client has the CVars (Kim's probe, 2026-11-27; none protected,
+-- Duskfall UI/HDR.lua: the HDR tab, right of Styles (Dukul, 2026-11-27). Forever's Graphics options
+-- have no HDR settings, but the client has the CVars (Dukul's probe, 2026-11-27; none protected,
 -- all apply at once, the client accepts any value, so the slider ranges are ours):
 --   HDROutput            0 / 1      HDR on or off (default 0)
 --   HDRPeakBrightness    nits       the screen's peak (default 400), used when useHDRPeakBrightness = 1
@@ -35,7 +35,7 @@ W.AddTab("hdr", "HDR", function(page)
   intro:SetWidth(FULL_W)
   intro:SetTextColor(0.7, 0.7, 0.7)
 
-  -- Kim: a plain warning, in red, for players without an HDR screen
+  -- Dukul: a plain warning, in red, for players without an HDR screen
   local warn = UI.Label(page, L["HDR_WARN"], "GameFontNormal")
   warn:SetPoint("TOPLEFT", intro, "BOTTOMLEFT", 0, -6)
   warn:SetWidth(FULL_W)
@@ -106,7 +106,7 @@ W.AddTab("hdr", "HDR", function(page)
   local s2, u2 = row("HDRBrightness", "useHDRBrightness", L["HDR_PAPER"], L["HDR_PAPER_TIP"], nits)
   local s3 = row("HDRFactor", nil, L["DS_STRENGTH"], L["HDR_FACTOR_TIP"],
     function(v) return string.format("%.1f", v) end)
-  -- Kim (1.3.1): "Use it" lines up with the HDR switch's label above (24 from the right edge)
+  -- Dukul (1.3.1): "Use it" lines up with the HDR switch's label above (24 from the right edge)
   local useW = math.max(u1:GetWidth(), u2:GetWidth())
   local w = FULL_W - 16 - 24 - useW - 24
   -- (each "Use it" hangs off its own slider's right edge, so it moves with the width)

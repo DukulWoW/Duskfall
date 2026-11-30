@@ -8,7 +8,7 @@
 --          is in effect), then a divider. A double chevron on the Here line opens / closes all.
 --   right: the selected place, its Looks (on/off, Delete, "active" / "matches" tags) and the
 --          quick-add buttons. Clicking a Look (or adding one) opens the Look editor over the tab.
--- Opening the window selects the place of the Look in effect now, and that Look (Kim).
+-- Opening the window selects the place of the Look in effect now, and that Look (Dukul).
 -- A flat list with open / closed zones, not Blizzard's tree view (untested on Forever).
 local ADDON, ns = ...
 local UI, W, C, S, D, R = ns.UI, ns.Window, ns.Channels, ns.Situations, ns.Detect, ns.Resolver
@@ -31,9 +31,16 @@ for _, it in ipairs(ITYPES) do ITYPE_NAME[it.key] = it.name end
 
 local KIND_TEXT = { sub = L["KIND_SUB"], zone = L["KIND_ZONE"], instance = L["KIND_INSTANCE"], itype = L["KIND_ITYPE"] }
 
+-- Everywhere (1.3.2, Dukul): the Looks with no place on (weather only, night only, ...) get a row of
+-- their own under Here. "*" is its key in this file only (as in simple mode); such Looks have an
+-- empty Where list (or every place switched off, which also counts everywhere).
+local EVERY = "*"
+
 local WHEN_TEXT = {
   indoors = L["WHEN_INDOORS"], outdoors = L["WHEN_OUTDOORS"], resting = L["WHEN_RESTING"], combat = L["WHEN_COMBAT"],
   mounted = L["WHEN_MOUNTED"], swimming = L["WHEN_SWIMMING"], underwater = L["WHEN_UNDERWATER"], ghost = L["WHEN_GHOST"],
+  torch = L["WHEN_TORCH"], weather = L["WHEN_WEATHER"], ["weather:rain"] = L["WHEN_RAIN"], ["weather:snow"] = L["WHEN_SNOW"],
+  ["weather:sand"] = L["WHEN_SAND"], ["weather:other"] = L["WHEN_WEATHER_OTHER"],
   ["time:dawn"] = L["WHEN_DAWN"], ["time:day"] = L["WHEN_DAY"], ["time:dusk"] = L["WHEN_DUSK"], ["time:night"] = L["WHEN_NIGHT"],
 }
 
@@ -64,6 +71,7 @@ local function groupOf(key)
 end
 
 local function placeName(key)
+  if key == EVERY then return L["EVERYWHERE"] end
   if ITYPE_NAME[key] then return ITYPE_NAME[key] end
   local p = ns.db.places[key]
   if p and p.name then return p.name end
@@ -85,7 +93,16 @@ local function zoneName(zkey)
   return (info and info.name) or zkey
 end
 
+-- No place switched on: the Look counts everywhere (S.LookWhere gives 0)
+local function isEverywhere(look)
+  for _, s in ipairs(look.where or {}) do
+    if s:sub(1, 1) ~= "~" then return false end
+  end
+  return true
+end
+
 local function usesPlace(look, key)
+  if key == EVERY then return isEverywhere(look), false end
   for _, s in ipairs(look.where or {}) do
     local k, off = stripOff(s)
     if k == key then return true, off end
@@ -99,6 +116,7 @@ local function countIn(styles)
   for _, st in ipairs(styles) do
     for _, look in ipairs(st.looks) do
       local seen = {}
+      if isEverywhere(look) then n[EVERY] = (n[EVERY] or 0) + 1 end
       for _, s in ipairs(look.where or {}) do
         local k = stripOff(s)
         if not seen[k] then
@@ -113,6 +131,7 @@ end
 
 -- Does this single place match where the player is?
 local function isHere(key, env)
+  if key == EVERY then return true end
   return env ~= nil and S.LookWhere({ where = { key } }, env) ~= nil
 end
 
@@ -144,6 +163,7 @@ local function winnerPlace(env)
         end
       end
       if bestK then return bestK, c.look end
+      if isEverywhere(c.look) then return EVERY, c.look end
     end
   end
   return nil
@@ -182,7 +202,7 @@ local function detailText(look, key)
   if #when > 0 then parts[#parts + 1] = table.concat(when, ", ") end
   local others = 0
   for _, s in ipairs(look.where or {}) do
-    if stripOff(s) ~= key then others = others + 1 end
+    if key ~= EVERY and stripOff(s) ~= key then others = others + 1 end
   end
   if others > 0 then parts[#parts + 1] = others == 1 and L["PL_OTHER_ONE"] or L["PL_OTHER_MANY"]:format(others) end
   local scope = look.scope
@@ -206,7 +226,7 @@ local function changed(why)
   D.Evaluate(why)
 end
 
--- A list's background: a rounded dark well, as Your places in simple mode (Kim)
+-- A list's background: a rounded dark well, as Your places in simple mode (Dukul)
 local function shade(parent)
   return UI.RoundBox(parent, { radius = 8, bottom = { 0, 0, 0, 0.32 }, top = { 0, 0, 0, 0.22 } })
 end
@@ -231,7 +251,7 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
   left:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", 0, 0)
   left:SetWidth(LEFT_W)
 
-  -- The same search box as simple mode (own rounded box, round clear X; Kim)
+  -- The same search box as simple mode (own rounded box, round clear X; Dukul)
   local search = UI.SearchBox(left, 160, { placeholder = L["PL_SEARCH"], height = 24,
     onChange = function() if refreshAll then refreshAll() end end })
   search:SetPoint("TOPLEFT", left, "TOPLEFT", 10, -8)
@@ -242,7 +262,7 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
     set = function(v) activeOnly = v refreshAll() end })
   active:SetPoint("LEFT", search, "RIGHT", 10, 0)
 
-  -- Open / close every zone (1.3.0, Kim): a double chevron at the end of the Here line. Down = it
+  -- Open / close every zone (1.3.0, Dukul): a double chevron at the end of the Here line. Down = it
   -- opens all (and the groups), up = it closes every zone.
   local canOpen = true       -- set by buildRows: something in the list is closed
   local zonesWithSubs = {}   -- set by buildRows
@@ -393,7 +413,7 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
       UI.Gradient(row.dot, "VERTICAL", { 0.05, 0.55, 0.1 }, { 0.55, 1, 0.5 }, UI.ART .. "Shapes\\dot")
       row.arrow = CreateFrame("Button", nil, row)
       row.arrow:SetSize(14, 14)
-      -- Our own gold disclosure chevron (Assets/chevron): right = closed, down = open (Kim)
+      -- Our own gold disclosure chevron (Assets/chevron): right = closed, down = open (Dukul)
       row.arrowTex = row.arrow:CreateTexture(nil, "ARTWORK")
       row.arrowTex:SetAllPoints()
       row.arrowTex:SetTexture(UI.ART .. "Buttons\\chevron")
@@ -415,7 +435,8 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
         if not d or d.row ~= "place" then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine(d.name, 1, 1, 1)
-        GameTooltip:AddLine(KIND_TEXT[kindOf(d.key)] or "", 0.8, 0.8, 0.8)
+        if d.key == EVERY then GameTooltip:AddLine(L["PL_EVERY_TIP"], 0.8, 0.8, 0.8, true)
+        else GameTooltip:AddLine(KIND_TEXT[kindOf(d.key)] or "", 0.8, 0.8, 0.8) end
         if not d.fixed then GameTooltip:AddLine(L["PL_FORGET_TIP"], 0.6, 0.6, 0.6) end
         GameTooltip:Show()
       end)
@@ -500,7 +521,7 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
     end
     local rows = {}
 
-    -- Here, pinned at the top (1.3.0, Kim): the instance (and its type), or the zone and the part
+    -- Here, pinned at the top (1.3.0, Dukul): the instance (and its type), or the zone and the part
     -- of it you are in. Search and Active leave it alone.
     local pinned = {}
     local function pin(key, name, depth, fixed)
@@ -523,8 +544,15 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
     if #pinned > 0 then
       rows[#rows + 1] = { row = "group", key = "g:here", name = L["PL_HERE"], depth = 0, open = not collapsed["g:here"] }
       if not collapsed["g:here"] then for _, e in ipairs(pinned) do rows[#rows + 1] = e end end
-      rows[#rows + 1] = { row = "divider", key = "g:div" }
     end
+    -- Everywhere: always shown (search and Active leave it alone, as Here); green dot and count
+    -- when one of its Looks is in effect
+    local everyLive = false
+    for look in pairs(activeL) do if isEverywhere(look) then everyLive = true end end
+    local ev = entry(EVERY, L["EVERYWHERE"], 0)
+    ev.pinned, ev.fixed, ev.live, ev.here = true, true, everyLive, true
+    rows[#rows + 1] = ev
+    rows[#rows + 1] = { row = "divider", key = "g:div" }
 
     -- Instances
     local inst = {}
@@ -641,6 +669,7 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
 
   local title = UI.Header(detail, "")
   title:SetFontObject("GameFontNormalLarge")
+  UI.Slug(title)
   title:SetPoint("TOPLEFT", detail, "TOPLEFT", 4, -12)
   title:SetPoint("RIGHT", detail, "RIGHT", -4, 0)
   title:SetWordWrap(false)
@@ -730,7 +759,8 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
   local function quickAdd(when, nameKey)
     if not selKey then return end
     local style = R.ActiveStyle()
-    local existing = ns.FindLook(style, selKey, when)
+    local every = selKey == EVERY
+    local existing = ns.FindLook(style, (not every) and selKey or nil, when)
     if existing then
       ns.Print(L["PL_EXISTS"], existing.name or "?")
       openEditor(existing)
@@ -750,7 +780,7 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
     end
     local name = nameKey and L[nameKey]:format(placeName(selKey)) or placeName(selKey)
     local look = { id = ns.NewID("l"), name = name, on = true, scope = { global = true }, absolute = false,
-                   where = { selKey }, when = when, values = values }
+                   where = every and {} or { selKey }, when = when, values = values }
     table.insert(style.looks, look)
     if n > 0 then ns.Print(L["PL_ADDED"], name) end
     changed("places")
@@ -767,12 +797,31 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
   addNight:SetPoint("LEFT", addIn, "RIGHT", 8, 0)
   UI.Tooltip(addNight, L["PL_ADD_NIGHT"], L["PL_ADD_NIGHT_TIP"])
 
-  -- The three share the width of the Looks list above (it stops 16 px short of the right: scrollbar)
+  -- The Everywhere page has its own four (1.3.2, Dukul): bad weather, rain, snow, night; named as
+  -- simple mode names them ("Everywhere in rain"), so rain / snow / night also show there
+  local everyAdd = {}
+  for i, a in ipairs({
+    { { "weather" }, "PL_EVERY_BAD", "PL_EVERY_BAD_TIP", "PL_EVERY_NAME_BAD" },
+    { { "weather:rain" }, "PL_EVERY_RAIN", "PL_EVERY_RAIN_TIP", "SP_WX_RAIN" },
+    { { "weather:snow" }, "PL_EVERY_SNOW", "PL_EVERY_SNOW_TIP", "SP_WX_SNOW" },
+    { { "time:night" }, "PL_EVERY_NIGHT", "PL_EVERY_NIGHT_TIP", "SP_AT_NIGHT" },
+  }) do
+    local b = UI.Button(detail, L[a[2]], 90, function() quickAdd(a[1], a[4]) end)
+    if i == 1 then b:SetPoint("BOTTOMLEFT", detail, "BOTTOMLEFT", 0, 10)
+    else b:SetPoint("LEFT", everyAdd[i - 1], "RIGHT", 8, 0) end
+    UI.Tooltip(b, L[a[2]], L[a[3]])
+    b:Hide()
+    everyAdd[i] = b
+  end
+
+  -- The buttons share the width of the Looks list above (it stops 16 px short of the right: scrollbar)
   local function sizeAdd()
     local w = (detail:GetWidth() or 0) - 16
     if w <= 0 then return end
     local each = math.floor((w - 2 * 8) / 3)
     for _, b in ipairs({ addAny, addIn, addNight }) do b:SetWidth(each) end
+    local each4 = math.floor((w - 3 * 8) / 4)
+    for _, b in ipairs(everyAdd) do b:SetWidth(each4) end
   end
   detail:HookScript("OnSizeChanged", sizeAdd)
   sizeAdd()
@@ -791,8 +840,13 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
     detail:Show()
     title:SetText(placeName(selKey))
     local k = kindOf(selKey)
+    local every = selKey == EVERY
     local kind = KIND_TEXT[k] or ""
     if k == "sub" then kind = L["PL_SUB_OF"]:format(kind, zoneName(zoneKeyOf(selKey))) end
+    if every then kind = L["PL_EVERY_KIND"] end
+    for _, b in ipairs({ addAny, addIn, addNight }) do b:SetShown(not every) end
+    for _, b in ipairs(everyAdd) do b:SetShown(every) end
+    listHead:SetText(every and L["PL_EVERY_HEAD"] or L["PL_LOOKS_HEAD"])
     local style = R.ActiveStyle()
     kindLine:SetText(kind .. "     " .. L["PL_STYLE"]:format("|cffffffff" .. (style.name or "?") .. "|r"))
 
@@ -914,7 +968,7 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
     if page:IsShown() and page.Back then return page.Back() end
     return false
   end
-  -- Switching to Advanced while a setting is open in simple mode opens that setting (Kim)
+  -- Switching to Advanced while a setting is open in simple mode opens that setting (Dukul)
   local opening = false
   ns.Listen("MODE", function(adv)
     if adv and not opening and simple:IsShown() and simple.CurrentLook then

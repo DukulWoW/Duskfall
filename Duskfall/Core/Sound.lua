@@ -1,4 +1,4 @@
--- Duskfall Core/Sound.lua: small sounds when walking into a place (Kim, 2026-11-27). Two, each on
+-- Duskfall Core/Sound.lua: small sounds when walking into a place (Dukul, 2026-11-27). Two, each on
 -- or off with its own sound (Settings > General):
 --   new place       the first time you walk into a place Duskfall has not seen (settings.soundNew, on)
 --   setting starts  walking in makes one of your settings take effect (settings.soundActive, off)
