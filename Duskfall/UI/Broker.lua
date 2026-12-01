@@ -46,6 +46,57 @@ function ns.StateText()
   return table.concat(names, " + ")
 end
 
+-- The broker's parts, in the order they show (1.3.3; Settings > Display ticks them)
+-- "G +0.10  B +2": what is on screen less your own values (the baseline); "no change" when equal
+function ns.ChangeText(dim)
+  local cur, base = C.ReadAll() or {}, ns.db and ns.db.baseline or {}
+  local out = {}
+  for _, ch in ipairs(C.list) do
+    local v, b = cur[ch.key], base[ch.key]
+    if v and b then
+      local d = tonumber(C.Format(ch.key, v - b)) or 0
+      if d ~= 0 then
+        local name = dim and ("|cffa0a0a0" .. ch.short .. "|r") or ch.short
+        out[#out + 1] = name .. " " .. (d > 0 and "+" or "") .. C.Format(ch.key, d)
+      end
+    end
+  end
+  if #out == 0 then return L["BR_NO_CHANGE"] end
+  return table.concat(out, "  ")
+end
+
+-- "Day > Night 40%" while dusk or dawn blends (Core/Resolver.lua gap candidates), else nil
+function ns.BlendText()
+  local env = D.state.env
+  if not env then return nil end
+  for _, c in ipairs(D.state.cands or {}) do
+    if c.blendTo and c.share then
+      local from, to = "PERIOD_DAY", "PERIOD_NIGHT"
+      if env.period == "dawn" then from, to = "PERIOD_NIGHT", "PERIOD_DAY" end
+      return L["BR_BLEND"]:format(L[from], L[to], math.floor(c.share * 100 + 0.5))
+    end
+  end
+  return nil
+end
+
+-- "Dusk in 12 min": the next part of the day and the time left (Settings > Time of day's clock)
+function ns.NextText()
+  local b = (ns.cfg and ns.cfg.buckets) or ns.DEFAULTS.buckets
+  local h, m = ns.Situations.Clock()
+  local now = h + m / 60
+  local best, name
+  for _, p in ipairs({ "dawn", "day", "dusk", "night" }) do
+    local left = (b[p] - now) % 24
+    if left > 0 and (not best or left < best) then best, name = left, p end
+  end
+  if not best then return "?" end
+  local mins = math.floor(best * 60 + 0.5)
+  local t
+  if mins >= 60 then t = L["BR_HMIN"]:format(math.floor(mins / 60), mins % 60)
+  else t = L["BR_MIN"]:format(mins) end
+  return L["BR_NEXT"]:format(L["PERIOD_" .. name:upper()], t)
+end
+
 -- "Day" or "Day, Rain": the time of day and any weather where you stand (1.3.3)
 local WX = { rain = "WX_RAIN", snow = "WX_SNOW", sand = "WX_SAND", other = "WX_OTHER" }
 function ns.TimeText()
@@ -117,6 +168,7 @@ end
 
 -- Light from the broker ------------------------------------------------------------------------
 local WHEEL_STEP = 0.05
+local BROKER_PARTS = { "style", "look", "values", "change", "light", "time", "blend", "next" }
 local function part(k) return ns.cfg and type(ns.cfg.brokerParts) == "table" and ns.cfg.brokerParts[k] == true end
 local function lightMode() return part("light") end
 local function lightReady()
@@ -183,11 +235,16 @@ function ns.UpdateBroker()
   -- Several parts: a middle dot between them (BR_SEP, per language), Light named, the values' letters
   -- grey (Dukul, 1.3.3: "more legible"); one part alone reads as before
   local n = 0
-  for _, k in ipairs({ "look", "values", "light", "time" }) do if part(k) then n = n + 1 end end
+  for _, k in ipairs(BROKER_PARTS) do if part(k) then n = n + 1 end end
   local many = n > 1
   local out = {}
+  if part("style") then
+    local st = ns.Resolver.ActiveStyle()
+    out[#out + 1] = st and st.name or "?"
+  end
   if part("look") then out[#out + 1] = ns.StateText() end
   if part("values") then out[#out + 1] = ns.ValuesText(many) end
+  if part("change") then out[#out + 1] = ns.ChangeText(many) end
   if part("light") then
     if not ns.cfg.enabled then
       if not part("look") then out[#out + 1] = L["WIN_OFF"] end
@@ -197,6 +254,11 @@ function ns.UpdateBroker()
     end
   end
   if part("time") then out[#out + 1] = ns.TimeText() end
+  if part("blend") then
+    local t = ns.BlendText()
+    if t then out[#out + 1] = t end   -- only while a blend runs (dusk, dawn)
+  end
+  if part("next") then out[#out + 1] = ns.NextText() end
   obj.text = table.concat(out, L["BR_SEP"])
 end
 
@@ -231,9 +293,13 @@ ns.Listen("ONOFF", function() ns.UpdateBroker() end)
 
 -- Values move during a transition: keep "values" broker text current (only in that mode).
 C_Timer.NewTicker(0.5, function()
-  if part("values") and ns.Transition.IsRunning() then
+  if (part("values") or part("change")) and ns.Transition.IsRunning() then
     ns.UpdateBroker()
   end
+end)
+-- The countdown and a blend move with the clock even when nothing else changes (1.3.3)
+C_Timer.NewTicker(10, function()
+  if part("next") or part("blend") then ns.UpdateBroker() end
 end)
 
 -- Addon compartment (TOC: AddonCompartmentFunc / FuncOnEnter / FuncOnLeave) -------------------

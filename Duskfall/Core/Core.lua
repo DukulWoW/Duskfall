@@ -27,7 +27,9 @@ ns.DEFAULTS = {
   moon = true,                  -- the minimap's day / night moon opens Duskfall (C-06)
   -- broker bars (1.3.3, was brokerText): any of the setting in effect, the values, the Light
   -- slider's value (1.3.0; the wheel works with it), the time of day and weather; none = icon only
-  brokerParts = { look = true, values = false, light = false, time = false },
+  -- 1.3.3 later: style, change from your own, blend progress, next part of the day (fill() adds them)
+  brokerParts = { look = true, values = false, light = false, time = false,
+                  style = false, change = false, blend = false, next = false },
   statusDisplay = "change",     -- floating display: "off", "change", "always"
   statusSeconds = 4,            -- "change": seconds it stays after the change is done
   statusStay = "seconds",       -- "seconds" (statusSeconds after the change) or "change" (as long as it runs)

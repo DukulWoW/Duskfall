@@ -48,6 +48,9 @@ end
 
 local frame, buttons, heading = nil, {}, nil
 local textArea, textBox, measure, contentH = nil, nil, nil, 0
+-- A picture on the first line ({pic:...}, 16 px) is taller than the text and reached above the row,
+-- where the scroll box cut it off (Dukul, 1.3.3: the Compare icon): the text starts this much lower
+local TOP_PAD = 4
 local current = 1
 local demos = {}   -- topic key -> live sample frame (above the text)
 
@@ -163,7 +166,7 @@ local function show(i)
   measure:SetWidth(w)
   measure:SetText(text)
   local demoH = demos[key] and (demos[key]:GetHeight() + 8) or 0
-  contentH = math.ceil(demoH + measure:GetStringHeight() + 8)
+  contentH = math.ceil(demoH + measure:GetStringHeight() + 8 + TOP_PAD)
   textBox:SetDataProvider(CreateDataProvider({ { text = text, key = key, w = w } }))
   for n, b in ipairs(buttons) do
     b.pick:SetShown(n == i)
@@ -297,7 +300,7 @@ local function build()
     end
     row.body:ClearAllPoints()
     if d then row.body:SetPoint("TOPLEFT", d, "BOTTOMLEFT", 0, -8)
-    else row.body:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0) end
+    else row.body:SetPoint("TOPLEFT", row, "TOPLEFT", 0, -TOP_PAD) end
     row.body:SetWidth(e.w)
     row.body:SetText(e.text)
   end)

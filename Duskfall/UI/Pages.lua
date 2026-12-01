@@ -528,8 +528,10 @@ local function buildDisplay(p)
     get = function() return ns.cfg.minimapButton or "auto" end,
     set = function(v) ns.cfg.minimapButton = v ns.UpdateMinimapButton() end }), UI.DROPDOWN_H, 10)
   -- Several parts at once (1.3.3, Dukul): ticks, shown in this order
-  local BR_PARTS = { { "look", L["DS_BR_LOOK"], L["DS_BR_S_LOOK"] }, { "values", L["DS_BR_VALUES"], L["DS_BR_S_VALUES"] },
-                     { "light", L["DS_BR_LIGHT"], L["DS_BR_S_LIGHT"] }, { "time", L["DS_BR_TIME"], L["DS_BR_S_TIME"] } }
+  local BR_PARTS = { { "style", L["DS_BR_STYLE"], L["DS_BR_S_STYLE"] }, { "look", L["DS_BR_LOOK"], L["DS_BR_S_LOOK"] },
+                     { "values", L["DS_BR_VALUES"], L["DS_BR_S_VALUES"] }, { "change", L["DS_BR_CHANGE"], L["DS_BR_S_CHANGE"] },
+                     { "light", L["DS_BR_LIGHT"], L["DS_BR_S_LIGHT"] }, { "time", L["DS_BR_TIME"], L["DS_BR_S_TIME"] },
+                     { "blend", L["DS_BR_BLEND"], L["DS_BR_S_BLEND"] }, { "next", L["DS_BR_NEXT"], L["DS_BR_S_NEXT"] } }
   mm(UI.Dropdown(p, DD_W, { label = L["DS_BROKER"],
     tip = L["DS_BROKER_TIP"], multi = true, items = BR_PARTS,
     isOn = function(v) return ns.cfg.brokerParts[v] == true end,
