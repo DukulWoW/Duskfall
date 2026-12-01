@@ -75,6 +75,13 @@ L["AI_DUNGEONS"] = "Dungeons und Schlachtzüge"
 L["AI_ZONES"] = "Dunkle Zonen (Gamma %s)"
 L["AI_BASE_ASK"] = "%s hat das Bild schon aufgehellt, als Duskfall deine Ausgangswerte übernommen hat (Gamma %s, Helligkeit %d, Kontrast %d). Stattdessen deine eigenen Einstellungen von vorher verwenden (Gamma %s, Helligkeit %d, Kontrast %d)?"
 L["AI_BASE_DONE"] = "Deine Ausgangswerte sind jetzt deine eigenen Einstellungen von vor dem anderen Addon. Du kannst sie unter Einstellungen > Ausgangswerte ändern."
+L["AI_GFX_SHADOWS"] = "Schattenqualität"
+L["AI_GFX_SSAO"] = "Umgebungsverdeckung"
+L["AI_GFX_SHARPEN"] = "Schärfung"
+L["AI_GFX_WEATHER"] = "Wetterpartikel"
+L["AI_GFX_WARN"] = "%s hat auch Grafikeinstellungen geändert: %s. Wenn du es ausschaltest, bietet Duskfall an, deine eigenen zurückzuholen."
+L["AI_GFX_ASK"] = "%s hat einige Grafikeinstellungen geändert, solange es an war: %s. Deine eigenen Einstellungen zurückholen?"
+L["AI_GFX_DONE"] = "Deine eigenen Grafikeinstellungen sind zurück (%s hatte geändert: %s)."
 
 -- Chat: slash commands (the commands and their words stay English) -----------------------------
 L["SL_NOT_READY"] = "Noch nicht bereit."
@@ -813,6 +820,7 @@ L["CF_UNKNOWN_CHAT_PIC"] = "etwas anderes als Duskfall ändert immer wieder %s. 
 L["CF_PANO_BODY"] = "%s setzt bei jedem Einloggen seine eigenen Werte für %s wieder ein, über die von Duskfall.\n\nDu kannst beide behalten: Drück in %s den Zurücksetzen-Pfeil neben jeder dieser Einstellungen. Dann überlässt %s sie Duskfall."
 L["CF_PANO_CHAT"] = "%s setzt bei jedem Einloggen seine eigenen Werte für %s wieder ein, über die von Duskfall. Drück dort den Zurücksetzen-Pfeil daneben, um beide zu behalten."
 L["CF_OPEN"] = "%s öffnen"
+L["CF_GFX_BACK"] = "%s hat auch Grafikeinstellungen geändert (%s). Schaltest du es hier aus, kommen deine eigenen zurück."
 
 -- Welcome --------------------------------------------------------------------------------------
 L["WL_TITLE"] = "Willkommen bei Duskfall"
@@ -854,6 +862,7 @@ L["PN_132_10"] = "Grafik-Addons, die das Bild nur ändern, wenn du ihre Regler b
 L["PN_132_11"] = "Die Warnung, dass etwas anderes dein Bild ständig ändert, nennt jetzt die geladenen Grafik-Addons, die das können. Bei einem, das bei jedem Einloggen sein eigenes Bild wieder einsetzt, zeigt sie, wie du beide behältst."
 L["PN_133_01"] = "Weitere Licht-Addons können ihre Einstellungen als neuen Stil mitbringen: über die Warnung, dass sich zwei Addons in die Quere kommen, oder auf dem Reiter „Stile“, solange das andere Addon noch an ist. Hat Duskfall deine Ausgangswerte übernommen, während das Addon das Bild aufgehellt hat, bietet es dir deine eigenen Einstellungen wieder an."
 L["PN_133_02"] = "Einstellungen für Tag und Nacht gehen in der Abenddämmerung und im Morgengrauen ineinander über, wenn ein Ort keine eigene Einstellung dafür hat (vorher galten dann deine eigenen Einstellungen). Erweiterter Modus: stattdessen Halten oder deine eigenen Einstellungen, je Stil."
+L["PN_133_04"] = "Du wechselst von einem Licht-Addon, das auch Grafikeinstellungen geändert hat (Schatten, Umgebungsverdeckung und Ähnliches)? Duskfall sagt es dir und holt deine eigenen zurück, sobald das Addon aus ist."
 L["PN_133_03"] = "Einstellungen > Ausgangswerte zeigt die neuen Werte, sobald du sie in der Kalibrierung speicherst oder deine Ausgangswerte auf andere Weise änderst."
 L["PN_130_04"] = "Duskfall spricht jetzt auch Spanisch, Koreanisch, Japanisch und Ukrainisch. Japanisch und Ukrainisch (dafür gibt es keinen Spielclient) wählst du in den Einstellungen."
 L["PN_130_06"] = "Klarheit: Der Kontrast steigt mit dem Licht, damit ein helleres Bild klar bleibt statt grau. Ein Regler pro Stil (Reiter Stile); neue Stile beginnen bei der Hälfte."

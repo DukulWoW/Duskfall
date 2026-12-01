@@ -75,6 +75,13 @@ L["AI_DUNGEONS"] = "Mazmorras y bandas"
 L["AI_ZONES"] = "Zonas oscuras (Gamma %s)"
 L["AI_BASE_ASK"] = "%s ya estaba aclarando la imagen cuando Duskfall tomó tus valores de referencia (Gamma %s, Brillo %d, Contraste %d). ¿Usar en su lugar tus propios ajustes de antes (Gamma %s, Brillo %d, Contraste %d)?"
 L["AI_BASE_DONE"] = "tus valores de referencia son ahora tus propios ajustes de antes del otro complemento. Puedes cambiarlos en Ajustes > Valores de referencia."
+L["AI_GFX_SHADOWS"] = "calidad de sombras"
+L["AI_GFX_SSAO"] = "oclusión ambiental"
+L["AI_GFX_SHARPEN"] = "nitidez"
+L["AI_GFX_WEATHER"] = "partículas del clima"
+L["AI_GFX_WARN"] = "%s también cambió ajustes gráficos: %s. Cuando lo desactives, Duskfall te ofrecerá recuperar los tuyos."
+L["AI_GFX_ASK"] = "%s cambió algunos ajustes gráficos mientras estaba activo: %s. ¿Recuperar tus propios ajustes?"
+L["AI_GFX_DONE"] = "tus propios ajustes gráficos han vuelto (%s había cambiado: %s)."
 
 -- Chat: slash commands (the commands and their words stay English) -----------------------------
 L["SL_NOT_READY"] = "todavía no está listo."
@@ -813,6 +820,7 @@ L["CF_UNKNOWN_CHAT_PIC"] = "algo distinto de Duskfall sigue cambiando %s. Comple
 L["CF_PANO_BODY"] = "%s vuelve a poner sus propios valores de %s cada vez que entras, por encima de los de Duskfall.\n\nPuedes conservar ambos: en %s, pulsa la flecha de restablecer junto a cada uno de esos ajustes. Así %s se los deja a Duskfall."
 L["CF_PANO_CHAT"] = "%s vuelve a poner sus propios valores de %s en cada inicio de sesión, por encima de los de Duskfall. Pulsa su flecha de restablecer en ese complemento para conservar ambos."
 L["CF_OPEN"] = "Abrir %s"
+L["CF_GFX_BACK"] = "%s también cambió ajustes gráficos (%s). Si lo desactivas aquí, vuelven los tuyos."
 
 -- Welcome --------------------------------------------------------------------------------------
 L["WL_TITLE"] = "Te damos la bienvenida a Duskfall"
@@ -854,6 +862,7 @@ L["PN_132_10"] = "Los complementos gráficos que solo cambian la imagen cuando m
 L["PN_132_11"] = "El aviso de que algo sigue cambiando tu imagen ahora nombra los complementos gráficos cargados que pueden hacerlo. Para uno que vuelve a poner su propia imagen en cada inicio de sesión, explica cómo conservar ambos."
 L["PN_133_01"] = "Más complementos de iluminación pueden traer sus ajustes como un estilo nuevo: desde el aviso de que dos complementos chocan, o en la pestaña Estilos mientras el otro complemento sigue activo. Si Duskfall tomó tus valores de referencia mientras ese complemento aclaraba la imagen, te ofrece recuperar tus propios ajustes."
 L["PN_133_02"] = "Los ajustes de Día y Noche se funden entre sí al atardecer y al amanecer cuando un lugar no tiene un ajuste propio para esas horas (antes, esas horas volvían a tus propios ajustes). Modo avanzado: Mantener o tus propios ajustes en su lugar, por estilo."
+L["PN_133_04"] = "¿Vienes de un complemento de iluminación que también cambiaba ajustes gráficos (sombras, oclusión ambiental y similares)? Duskfall te avisa y recupera los tuyos cuando ese complemento está desactivado."
 L["PN_133_03"] = "Ajustes > Valores de referencia muestra los nuevos valores en cuanto los guardas en la calibración o cambias tus valores de referencia de otra forma."
 L["PN_130_04"] = "Duskfall también está disponible en español, coreano, japonés y ucraniano. El japonés y el ucraniano (el juego no tiene cliente en esos idiomas) se eligen en los Ajustes."
 L["PN_130_06"] = "Claridad: el contraste sube con la luz, para que una pantalla más clara siga nítida en lugar de gris. Un control por estilo (pestaña Estilos); los estilos nuevos empiezan en la mitad."

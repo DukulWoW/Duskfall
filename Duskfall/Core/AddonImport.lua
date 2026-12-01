@@ -128,6 +128,35 @@ local function fbEntries()
   return out
 end
 
+-- Graphics settings Forever Bright changed (its "Classic extras": ambient occlusion, shadows,
+-- sharpening, weather). It puts them back only when the player unticks them in it, not when it is
+-- turned off, so they stay changed (Dukul's test, 2026-12-01: shadows 5 -> 0, ambient occlusion
+-- 4 -> 0). Its db.originals has the player's own values. Gamma, Brightness, Contrast and Bloom are
+-- Duskfall's own business (the baseline), so not here.
+local FB_TONE = { Gamma = true, Brightness = true, Contrast = true, bloomUserMult = true }   --noloc
+local function sameValue(a, b)
+  local x, y = tonumber(a), tonumber(b)
+  if x and y then return math.abs(x - y) < 0.001 end
+  return tostring(a) == tostring(b)
+end
+AI.SameValue = sameValue
+
+local function fbGraphics()
+  local db = rawget(_G, "ForeverBrightDB")   --noloc
+  if type(db) ~= "table" or type(db.originals) ~= "table" then return nil end
+  local out = {}
+  for name, orig in pairs(db.originals) do
+    if not FB_TONE[name] then
+      local cur = GetCVar(name)
+      if cur ~= nil and orig ~= nil and not sameValue(cur, orig) then
+        out[#out + 1] = { cvar = name, orig = tostring(orig), now = tostring(cur) }
+      end
+    end
+  end
+  table.sort(out, function(a, b) return a.cvar < b.cvar end)
+  return out
+end
+
 -- NightLight (1.3.3, Dukul; NightLightDB, per character): a day and a night Gamma the player picks by
 -- hand. As Everywhere and Everywhere at night.
 local function nlEntries()
@@ -161,7 +190,7 @@ local SOURCES = {
   },
   {
     folder = "ForeverBright", name = "Forever Bright",   --noloc
-    entries = fbEntries, clarity = 0,
+    entries = fbEntries, clarity = 0, graphics = fbGraphics,
     baseline = function()
       local db = rawget(_G, "ForeverBrightDB")   --noloc
       return type(db) == "table" and fbOriginals(db) or nil
@@ -329,6 +358,7 @@ function AI.Run(src)
   end
   if matched == 0 then return nil, 0, skipped end
   table.insert(ns.db.styles, st)
+  AI.NoteGraphics(src, false)
   -- The player's own values as the other addon saved them, when Duskfall's baseline differs (it was
   -- taken while that addon was already changing the screen)
   local own = src.baseline and src.baseline()
@@ -379,6 +409,11 @@ function AI.Report(st, matched, skipped, from, own)
   if matched == 1 then ns.Print(ns.L["AI_IMPORTED_ONE"], st.name)
   else ns.Print(ns.L["AI_IMPORTED_MANY"], matched, st.name) end
   if #skipped > 0 then ns.Print(ns.L["AI_SKIPPED"], table.concat(skipped, "; ")) end
+  -- The other addon changed graphics settings too (Dukul: tell people)
+  local g = ns.db.gfxRestore
+  if g and g.from == from and not g.auto then
+    ns.Print(ns.L["AI_GFX_WARN"], from, AI.GraphicsLabels(g.list))
+  end
   local function askUse()
     ns.UI.Confirm(ns.L["AI_USE_NOW"]:format(st.name), function() AI.Use(st) end)
   end
@@ -430,7 +465,70 @@ end
 function AI.RunBeforeReload(src)
   local st, matched, skipped, own = AI.Run(src)
   ns.db.addonImported = { id = st and st.id, matched = matched, skipped = skipped, from = src.name, own = own }
+  AI.NoteGraphics(src, true)
 end
+
+-- Graphics settings another addon changed (1.3.3, Dukul) -----------------------------------------
+-- The other addon's own record of the player's values is only readable while it is on, so it is
+-- noted at import (or when Duskfall's dialog turns it off). At the first login with that addon off,
+-- every setting that still holds the addon's value goes back: at once when Duskfall's button turned
+-- it off (its dialog says so), else after asking. A setting the player changed since is left alone.
+local GFX_LABEL = {
+  graphicsShadowQuality = "AI_GFX_SHADOWS", raidGraphicsShadowQuality = "AI_GFX_SHADOWS",   --noloc
+  graphicsSSAO = "AI_GFX_SSAO", raidGraphicsSSAO = "AI_GFX_SSAO",   --noloc
+  ResampleAlwaysSharpen = "AI_GFX_SHARPEN", ResampleQuality = "AI_GFX_SHARPEN",   --noloc
+  ResampleSharpness = "AI_GFX_SHARPEN", weatherDensity = "AI_GFX_WEATHER",   --noloc
+}
+
+function AI.GraphicsLabels(list)
+  local out, seen = {}, {}
+  for _, e in ipairs(list or {}) do
+    local key = GFX_LABEL[e.cvar]
+    local text = key and ns.L[key] or e.cvar
+    if not seen[text] then
+      seen[text] = true
+      out[#out + 1] = text
+    end
+  end
+  return table.concat(out, ns.L["KH_SEP"])
+end
+
+-- What src changed, or nil (the addon is off, or changed nothing)
+function AI.GraphicsChanged(src)
+  local list = src and src.graphics and src.graphics()
+  if list and #list > 0 then return list end
+end
+
+-- Note it for the next login without the addon. auto = put back without asking.
+function AI.NoteGraphics(src, auto)
+  local list = AI.GraphicsChanged(src)
+  if list then
+    ns.db.gfxRestore = { from = src.name, folder = src.folder, auto = auto and true or false, list = list }
+  elseif auto and ns.db.gfxRestore and ns.db.gfxRestore.folder == (src and src.folder) then
+    ns.db.gfxRestore.auto = true
+  end
+end
+
+ns.Listen("ENABLE", function()
+  local g = ns.db and ns.db.gfxRestore
+  if not g then return end
+  if C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded(g.folder) then return end   -- still on
+  ns.db.gfxRestore = nil
+  local left = {}
+  for _, e in ipairs(g.list or {}) do
+    if sameValue(GetCVar(e.cvar), e.now) then left[#left + 1] = e end
+  end
+  if #left == 0 then return end
+  local function putBack()
+    for _, e in ipairs(left) do pcall(SetCVar, e.cvar, e.orig) end
+    ns.Print(ns.L["AI_GFX_DONE"], g.from, AI.GraphicsLabels(left))
+  end
+  if g.auto then
+    C_Timer.After(2, putBack)
+  else
+    C_Timer.After(5, function() ns.UI.Confirm(ns.L["AI_GFX_ASK"]:format(g.from, AI.GraphicsLabels(left)), putBack) end)
+  end
+end)
 
 ns.Listen("ENABLE", function()
   local pending = ns.db and ns.db.addonImported

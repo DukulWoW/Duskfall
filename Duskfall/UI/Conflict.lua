@@ -178,15 +178,22 @@ local function knownWarning(name)
   else
     body = body .. "\n\n" .. L["CF_RELOADS"]:format(title)
   end
+  -- 1.3.3: graphics settings it changed come back when Duskfall turns it off (Core/AddonImport.lua)
+  local gfx = AI and AI.GraphicsChanged(src)
+  if gfx then body = body .. "\n\n" .. L["CF_GFX_BACK"]:format(title, AI.GraphicsLabels(gfx)) end
+  local function off()
+    if src and AI then AI.NoteGraphics(src, true) end
+    turnOff(name)
+  end
   local buttons = {}
   if canImport then
     buttons[#buttons + 1] = { L["CF_IMPORT_OFF"]:format(title), 230, function()
       AI.RunBeforeReload(src)
       turnOff(name)
     end }
-    buttons[#buttons + 1] = { L["CF_TURN_OFF"]:format(title), 150, function() turnOff(name) end }
+    buttons[#buttons + 1] = { L["CF_TURN_OFF"]:format(title), 150, off }
   else
-    buttons[#buttons + 1] = { L["CF_TURN_OFF_RELOAD"]:format(title), 220, function() turnOff(name) end }
+    buttons[#buttons + 1] = { L["CF_TURN_OFF_RELOAD"]:format(title), 220, off }
   end
   buttons[#buttons + 1] = { L["CF_KEEP"], 110, function() setOk(name) end }
   return {

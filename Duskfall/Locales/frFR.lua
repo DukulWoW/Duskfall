@@ -75,6 +75,13 @@ L["AI_DUNGEONS"] = "Donjons et raids"
 L["AI_ZONES"] = "Zones sombres (Gamma %s)"
 L["AI_BASE_ASK"] = "%s éclaircissait déjà l’image quand Duskfall a pris votre référence (Gamma %s, Luminosité %d, Contraste %d). Utiliser plutôt vos propres réglages d’avant (Gamma %s, Luminosité %d, Contraste %d) ?"
 L["AI_BASE_DONE"] = "votre référence est maintenant vos propres réglages d’avant l’autre addon. Vous pouvez la modifier dans Paramètres > Référence."
+L["AI_GFX_SHADOWS"] = "qualité des ombres"
+L["AI_GFX_SSAO"] = "occlusion ambiante"
+L["AI_GFX_SHARPEN"] = "netteté"
+L["AI_GFX_WEATHER"] = "particules météo"
+L["AI_GFX_WARN"] = "%s a aussi modifié des réglages graphiques : %s. Quand vous le désactivez, Duskfall propose de remettre les vôtres."
+L["AI_GFX_ASK"] = "%s a modifié des réglages graphiques pendant qu’il était actif : %s. Remettre vos propres réglages ?"
+L["AI_GFX_DONE"] = "vos propres réglages graphiques sont revenus (%s avait modifié : %s)."
 
 -- Chat: slash commands (the commands and their words stay English) -----------------------------
 L["SL_NOT_READY"] = "pas encore prêt."
@@ -813,6 +820,7 @@ L["CF_UNKNOWN_CHAT_PIC"] = "autre chose que Duskfall change sans cesse %s. Addon
 L["CF_PANO_BODY"] = "%s remet ses propres valeurs pour %s à chaque connexion, par-dessus celles de Duskfall.\n\nVous pouvez garder les deux : dans %s, appuyez sur la flèche de réinitialisation à côté de chacun de ces réglages. %s les laisse alors à Duskfall."
 L["CF_PANO_CHAT"] = "%s remet ses propres valeurs pour %s à chaque connexion, par-dessus celles de Duskfall. Appuyez sur leur flèche de réinitialisation dans cet addon pour garder les deux."
 L["CF_OPEN"] = "Ouvrir %s"
+L["CF_GFX_BACK"] = "%s a aussi modifié des réglages graphiques (%s). Le désactiver ici remet les vôtres."
 
 -- Welcome --------------------------------------------------------------------------------------
 L["WL_TITLE"] = "Bienvenue dans Duskfall"
@@ -854,6 +862,7 @@ L["PN_132_10"] = "Les addons graphiques qui ne changent l’image que lorsque vo
 L["PN_132_11"] = "L’avertissement indiquant qu’autre chose change sans cesse votre image nomme maintenant les addons graphiques chargés qui peuvent le faire. Pour celui qui remet sa propre image à chaque connexion, il explique comment garder les deux."
 L["PN_133_01"] = "D’autres addons d’éclairage peuvent apporter leurs réglages comme nouveau style : depuis l’avertissement indiquant que deux addons se gênent, ou dans l’onglet Styles tant que l’autre addon est encore actif. Si Duskfall a pris votre référence pendant que cet addon éclaircissait l’image, il vous propose de récupérer vos propres réglages."
 L["PN_133_02"] = "Les réglages Jour et Nuit se fondent l’un dans l’autre au crépuscule et à l’aube, quand un lieu n’a pas son propre réglage Crépuscule ou Aube (avant, ces moments revenaient à vos propres réglages). Mode avancé : Maintenir ou vos propres réglages à la place, par style."
+L["PN_133_04"] = "Vous quittez un addon d’éclairage qui modifiait aussi des réglages graphiques (ombres, occlusion ambiante, etc.) ? Duskfall vous le signale et remet les vôtres une fois cet addon désactivé."
 L["PN_133_03"] = "Paramètres > Référence affiche les nouvelles valeurs dès que vous les enregistrez dans l’étalonnage, ou que vous changez votre référence d’une autre façon."
 L["PN_130_04"] = "Duskfall parle aussi espagnol, coréen, japonais et ukrainien. Le japonais et l’ukrainien (le jeu n’a pas de client dans ces langues) se choisissent dans les Paramètres."
 L["PN_130_06"] = "Clarté : le contraste monte avec la lumière, pour qu’une image plus claire reste nette au lieu de grise. Un curseur par style (onglet Styles) ; les nouveaux styles commencent à la moitié."
