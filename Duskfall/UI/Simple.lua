@@ -241,8 +241,23 @@ function SP.Create(parent, hooks)
   local lastPlace
   local previewEnd
   local refresh
+  local refreshRows   -- the four rows only (their dots), safe while a slider is dragged
 
   local function current() return findLook(sel) end
+
+  -- "Has a setting here" (1.3.3, Dukul): would this choice, with the other rows as they are picked,
+  -- show a saved setting? The rows' dots say so (UI.Segmented o.saved).
+  local function hasSetting(sh)
+    if noIndoors(sh.key) and sh.io ~= "underwater" then sh.io = nil end
+    local look = findLook(sh)
+    return look ~= nil and type(look.values) == "table" and next(look.values) ~= nil
+  end
+  local function savedWith(field, v)
+    local sh = { key = sel.key, time = sel.time, io = sel.io, weather = sel.weather }
+    if v == "any" then v = nil end
+    sh[field] = v
+    return hasSetting(sh)
+  end
   f.CurrentLook = current   -- UI/Places.lua: Advanced opens the setting being adjusted
 
   -- Showing edits ------------------------------------------------------------------------------
@@ -309,11 +324,16 @@ function SP.Create(parent, hooks)
     if math.abs(v) < 1e-6 then
       if not look then return end
       look.values[k] = nil
-      if next(look.values) == nil then removeLook(look) end
+      if next(look.values) == nil then
+        removeLook(look)
+        if refreshRows then refreshRows() end
+      end
     else
+      local made = not look
       look = look or newLook(sel)
       look.values = look.values or {}
       look.values[k] = v
+      if made and refreshRows then refreshRows() end
     end
     show()
   end
@@ -402,6 +422,10 @@ function SP.Create(parent, hooks)
       return out
     end,
     get = function() return sel.key or EVERYWHERE end,
+    saved = function(v)
+      if v == EVERYWHERE then v = nil end
+      return savedWith("key", v)
+    end,
     set = function(v)
       local key = v
       if key == EVERYWHERE then key = nil end
@@ -432,6 +456,7 @@ function SP.Create(parent, hooks)
     end,
     get = function() return sel.time or "any" end,
     now = function() return (D.state.env or S.Snapshot()).period end,
+    saved = function(v) return savedWith("time", v) end,
     set = function(v)
       if v == "any" then v = nil end
       pick({ key = sel.key, time = v, io = sel.io, weather = sel.weather }, picked and "list" or "row")
@@ -450,6 +475,7 @@ function SP.Create(parent, hooks)
     get = function() return sel.weather or "any" end,
     -- Clear is no bad weather; "other" (type 4) has no choice here, so no dot
     now = function() return (D.state.env or S.Snapshot()).weather or "clear" end,
+    saved = function(v) return savedWith("weather", v) end,
     set = function(v)
       if v == "any" then v = nil end
       pick({ key = sel.key, time = sel.time, io = sel.io, weather = v }, picked and "list" or "row")
@@ -474,11 +500,18 @@ function SP.Create(parent, hooks)
       local env = D.state.env or S.Snapshot()
       return { indoors = env.indoors, outdoors = not env.indoors, underwater = env.underwater }
     end,
+    saved = function(v) return savedWith("io", v) end,
     set = function(v)
       if v == "any" then v = nil end
       pick({ key = sel.key, time = sel.time, io = v, weather = sel.weather }, picked and "list" or "row")
     end })
   tip(row(L["SP_INSIDE"], ioSeg), "wins", L["SP_INSIDE"], L["SP_INSIDE_TIP"])
+  refreshRows = function()
+    placeSeg:Refresh()
+    timeSeg:Refresh()
+    weatherSeg:Refresh()
+    ioSeg:Refresh()
+  end
 
   -- Left: the sliders --------------------------------------------------------------------------
   -- The value column is as wide as the widest value it shows, in this language's font, so the values

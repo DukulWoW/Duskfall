@@ -644,19 +644,33 @@ function UI.Dropdown(parent, width, o)
     if type(o.items) == "function" then return o.items() end
     return o.items
   end
+  -- o.multi (1.3.3): ticks instead of one pick; o.isOn(value), o.toggle(value), and o.summary() for
+  -- the closed box's text (the menu stays open while ticking, as the scope dropdown)
+  local function multiText()
+    if o.multi and o.summary then pcall(dd.OverrideText, dd, o.summary()) end
+  end
   local function build()
     dd:SetupMenu(function(_, root)
       local list = items()
       -- Long lists (other addons' sounds) scroll inside the menu instead of running off the screen
       if #list > 20 and root.SetScrollMode then pcall(root.SetScrollMode, root, 20 * 20) end
       for _, it in ipairs(list) do
+        if o.multi then
+          root:CreateCheckbox(it[2], function() return o.isOn(it[1]) and true or false end, function()
+            ns.Safe(o.toggle, "dropdown", it[1])
+            multiText()
+            return MenuResponse and MenuResponse.Refresh
+          end)
+        else
         local r = root:CreateRadio(it[2],
           function(v) return o.get() == v end,
           function(v) ns.Safe(o.set, "dropdown", v) end,
           it[1])
         if it[3] and r and r.SetEnabled then r:SetEnabled(false) end   -- it[3]: shown, not pickable
+        end
       end
     end)
+    multiText()
   end
   h._dd = dd
 
@@ -702,6 +716,7 @@ function UI.Dropdown(parent, width, o)
   function h:Refresh()
     build()
     if dd.GenerateMenu then pcall(dd.GenerateMenu, dd) end
+    multiText()
   end
   build()
   return h
@@ -1149,13 +1164,17 @@ end
 -- Now dot -------------------------------------------------------------------------------------
 -- A small round light for what is true where you stand right now (1.3.2, Dukul): above the time /
 -- weather / inside choice in simple Places, after a When label and on a Where row in the Look editor.
--- It never means "picked" (that is the gold). Orange, darker at the bottom (Dukul, 1.3.2: green = in
--- effect, red = off, orange = true here; gradient, green, white and blue were tried and dropped).
+-- Not the "picked" fill: a dot with a dark edge above the choice. Darker at the bottom (Dukul, 1.3.2:
+-- green = in effect, red = off, orange = true here; gradient, green, white and blue were tried then).
 -- Hover: "In effect where you are right now". (A slow pulse in the middle was tried and dropped,
 -- Dukul: not visible, not needed.)
+-- 1.3.3 trial (Dukul: "two states, let's use our colors"): Duskfall gold for true here, blue for
+-- has a setting. Orange (NOW_LO_ORANGE / NOW_HI_ORANGE) comes back if gold does not mesh.
 -- UI.NowDot(parent, size) -> frame (hidden; :SetShown)
-local NOW_LO, NOW_HI = { 0.95, 0.42, 0.05 }, { 1, 0.68, 0.22 }
+local NOW_LO_ORANGE, NOW_HI_ORANGE = { 0.95, 0.42, 0.05 }, { 1, 0.68, 0.22 }   -- luacheck: ignore
+local NOW_LO, NOW_HI = { 0.85, 0.58, 0.05 }, { 1, 0.86, 0.3 }
 UI.NOW_TIP_COLOR = "|cff40ff40"
+UI.SET_BLUE, UI.SET_TIP_COLOR = { 0.3, 0.42, 0.95 }, "|cff7f9cff"   -- "has a setting here" (1.3.3)
 local function paintNow(d)
   local lo, hi = NOW_LO, NOW_HI
   local file = UI.ART .. "Shapes\\dot"
@@ -1180,10 +1199,41 @@ function UI.NowDot(parent, size)
   d.core:SetSize(size, size)
   d.core:SetPoint("CENTER")
   paintNow(d)
+  d.now, d.set = true, false
+  -- What the dot says (1.3.3, Dukul's sketch): now = true where you stand (gold, dark edge);
+  -- set = that choice already has a setting here (a blue dot alone, or a blue ring round the gold
+  -- when both). One dot in one spot, so the rows' gaps never hold two.
+  function d:SetState(now, set)
+    self.now, self.set = now and true or false, set and true or false
+    if self.now then
+      paintNow(self)
+      self.core:SetSize(size, size)
+      self.halo:Show()
+      if self.set then
+        self.rim:SetVertexColor(UI.RING_BLUE[1], UI.RING_BLUE[2], UI.RING_BLUE[3], 1)
+        self.rim:SetSize(size + 3, size + 3)
+      else
+        self.rim:SetVertexColor(0, 0, 0, 0.6)
+        self.rim:SetSize(size + 1, size + 1)
+      end
+    else
+      -- Set only: the gold dot's size and glow, in blue with a lighter blue edge (Dukul, 1.3.3 trial)
+      local b = UI.SET_BLUE
+      local file = UI.ART .. "Shapes\\dot"
+      UI.Gradient(self.core, "VERTICAL", { b[1] * 0.7, b[2] * 0.7, b[3] * 0.8 }, { b[1] * 1.2, b[2] * 1.2, 1 }, file)
+      UI.Gradient(self.halo, "VERTICAL", { b[1], b[2], b[3], 0.25 }, { b[1], b[2], b[3], 0.25 }, file)
+      self.core:SetSize(size, size)
+      self.halo:Show()
+      self.rim:SetVertexColor(UI.RING_BLUE[1], UI.RING_BLUE[2], UI.RING_BLUE[3], 1)
+      self.rim:SetSize(size + 1, size + 1)
+    end
+    self:SetShown(self.now or self.set)
+  end
   d:EnableMouse(true)
   d:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:AddLine(UI.NOW_TIP_COLOR .. ns.L["NOW_HERE"] .. "|r", 1, 1, 1, true)
+    if self.now then GameTooltip:AddLine(UI.NOW_TIP_COLOR .. ns.L["NOW_HERE"] .. "|r", 1, 1, 1, true) end
+    if self.set then GameTooltip:AddLine(UI.SET_TIP_COLOR .. ns.L["SET_HERE"] .. "|r", 1, 1, 1, true) end
     GameTooltip:Show()
   end)
   d:SetScript("OnLeave", function(self) if GameTooltip:IsOwned(self) then GameTooltip:Hide() end end)
@@ -1194,7 +1244,7 @@ end
 --   [ Canals | Undercity | Everywhere ]
 -- A row of joined buttons, one of them picked (as macOS). Widths follow the texts.
 -- o = { items = fn() -> { { value, text, icon, tip }, ... }, get = fn() -> value, set = fn(value),
---       height }. Returns a frame with :Refresh() (reads items and value again), :SetEnabled(on).
+--       height, now = fn() -> value or { value = true }, saved = fn(value) -> has a setting }. Returns a frame with :Refresh() (reads items and value again), :SetEnabled(on).
 -- Items: { key, label, icon, tip, iconOnly }. iconOnly (1.3.2, Dukul): only the icon shows (20 px), and
 -- the label becomes the tooltip's title (Time and Weather in simple Places). Art for it: 32 x 32,
 -- about 1:1 on screen (Dukul: 128 shrunk to 18 px looked blurred).
@@ -1237,12 +1287,14 @@ function UI.Segmented(parent, width, o)
     end)
     b:SetScript("OnEnter", function(self)
       local it = items[self.index]
-      local now = self.nowDot:IsShown()
-      if not it or not (it[4] or it[5] or now or self.text:IsTruncated()) then return end
+      local shown = self.nowDot:IsShown()
+      local now, set = shown and self.nowDot.now, shown and self.nowDot.set
+      if not it or not (it[4] or it[5] or shown or self.text:IsTruncated()) then return end
       GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
       GameTooltip:AddLine(it[2], 1, 1, 1)
       if it[4] then GameTooltip:AddLine(it[4], 0.8, 0.8, 0.8, true) end
       if now then GameTooltip:AddLine(UI.NOW_TIP_COLOR .. ns.L["NOW_HERE"] .. "|r", 1, 1, 1, true) end
+      if set then GameTooltip:AddLine(UI.SET_TIP_COLOR .. ns.L["SET_HERE"] .. "|r", 1, 1, 1, true) end
       GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function(self) if GameTooltip:IsOwned(self) then GameTooltip:Hide() end end)
@@ -1329,7 +1381,8 @@ function UI.Segmented(parent, width, o)
         b.text:SetShadowOffset(1, -1)
       end
       b:SetEnabled(enabled)
-      b.nowDot:SetShown(now[it[1]] and true or false)
+      -- o.saved(value) (1.3.3): that choice already has a setting; the same dot says it
+      b.nowDot:SetState(now[it[1]], o.saved and o.saved(it[1]))
       b:Show()
     end
     for i = #items + 1, #buttons do
