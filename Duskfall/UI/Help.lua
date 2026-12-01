@@ -93,6 +93,7 @@ local function indicatorDemo(parent)
 end
 -- The Time of day and weather topic's live sample (1.3.2, Dukul): the simple Time and Weather rows,
 -- Any picked (gold), the now dots on what is true where you stand; it follows changes while shown.
+-- 1.3.3: Night shows a sample "has a setting" dot (blue, or a blue ring when it is night).
 -- Clicks change nothing (the pick stays Any).
 local DOT_W = 176
 local function dotsDemo(parent)
@@ -107,7 +108,8 @@ local function dotsDemo(parent)
       return out
     end,
     get = function() return "any" end, set = function() end,
-    now = function() return env().period end })
+    now = function() return env().period end,
+    saved = function(v) return v == "night" end })   -- 1.3.3: a sample "has a setting" dot
   timeRow:SetPoint("TOPLEFT", d, "TOPLEFT", 0, -12)
   local wxRow = UI.Segmented(d, DOT_W, {
     items = function()
@@ -123,7 +125,14 @@ local function dotsDemo(parent)
   cap:SetWidth(DOT_W * 2 + 12)
   cap:SetWordWrap(true)
   cap:SetTextColor(0.75, 0.75, 0.75)
-  local function layout() d:SetHeight(12 + 24 + 6 + math.ceil(cap:GetStringHeight())) end
+  local cap2 = UI.Label(d, L["HELP_DOTS_SET"]:format(L["PERIOD_NIGHT"]), "GameFontHighlightSmall")
+  cap2:SetPoint("TOPLEFT", cap, "BOTTOMLEFT", 0, -4)
+  cap2:SetWidth(DOT_W * 2 + 12)
+  cap2:SetWordWrap(true)
+  cap2:SetTextColor(0.75, 0.75, 0.75)
+  local function layout()
+    d:SetHeight(12 + 24 + 6 + math.ceil(cap:GetStringHeight()) + 4 + math.ceil(cap2:GetStringHeight()))
+  end
   function d.Refresh()
     timeRow:Refresh()
     wxRow:Refresh()

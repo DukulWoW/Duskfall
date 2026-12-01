@@ -1156,6 +1156,7 @@ end
 -- UI.NowDot(parent, size) -> frame (hidden; :SetShown)
 local NOW_LO, NOW_HI = { 0.95, 0.42, 0.05 }, { 1, 0.68, 0.22 }
 UI.NOW_TIP_COLOR = "|cff40ff40"
+UI.SET_BLUE, UI.SET_TIP_COLOR = { 0.3, 0.42, 0.95 }, "|cff7f9cff"   -- "has a setting here" (1.3.3)
 local function paintNow(d)
   local lo, hi = NOW_LO, NOW_HI
   local file = UI.ART .. "Shapes\\dot"
@@ -1180,10 +1181,38 @@ function UI.NowDot(parent, size)
   d.core:SetSize(size, size)
   d.core:SetPoint("CENTER")
   paintNow(d)
+  d.now, d.set = true, false
+  -- What the dot says (1.3.3, Dukul's sketch): now = true where you stand (orange, dark edge);
+  -- set = that choice already has a setting here (a smaller blue dot alone, or a blue ring round the
+  -- orange when both). One dot in one spot, so the rows' gaps never hold two.
+  function d:SetState(now, set)
+    self.now, self.set = now and true or false, set and true or false
+    if self.now then
+      paintNow(self)
+      self.core:SetSize(size, size)
+      self.halo:Show()
+      if self.set then
+        self.rim:SetVertexColor(UI.RING_BLUE[1], UI.RING_BLUE[2], UI.RING_BLUE[3], 1)
+        self.rim:SetSize(size + 3, size + 3)
+      else
+        self.rim:SetVertexColor(0, 0, 0, 0.6)
+        self.rim:SetSize(size + 1, size + 1)
+      end
+    else
+      self.core:SetTexture(UI.ART .. "Shapes\\dot")
+      self.core:SetVertexColor(UI.SET_BLUE[1], UI.SET_BLUE[2], UI.SET_BLUE[3], 1)
+      self.core:SetSize(size - 1, size - 1)
+      self.halo:Hide()
+      self.rim:SetVertexColor(0, 0, 0, 0.45)
+      self.rim:SetSize(size, size)
+    end
+    self:SetShown(self.now or self.set)
+  end
   d:EnableMouse(true)
   d:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:AddLine(UI.NOW_TIP_COLOR .. ns.L["NOW_HERE"] .. "|r", 1, 1, 1, true)
+    if self.now then GameTooltip:AddLine(UI.NOW_TIP_COLOR .. ns.L["NOW_HERE"] .. "|r", 1, 1, 1, true) end
+    if self.set then GameTooltip:AddLine(UI.SET_TIP_COLOR .. ns.L["SET_HERE"] .. "|r", 1, 1, 1, true) end
     GameTooltip:Show()
   end)
   d:SetScript("OnLeave", function(self) if GameTooltip:IsOwned(self) then GameTooltip:Hide() end end)
@@ -1194,7 +1223,7 @@ end
 --   [ Canals | Undercity | Everywhere ]
 -- A row of joined buttons, one of them picked (as macOS). Widths follow the texts.
 -- o = { items = fn() -> { { value, text, icon, tip }, ... }, get = fn() -> value, set = fn(value),
---       height }. Returns a frame with :Refresh() (reads items and value again), :SetEnabled(on).
+--       height, now = fn() -> value or { value = true }, saved = fn(value) -> has a setting }. Returns a frame with :Refresh() (reads items and value again), :SetEnabled(on).
 -- Items: { key, label, icon, tip, iconOnly }. iconOnly (1.3.2, Dukul): only the icon shows (20 px), and
 -- the label becomes the tooltip's title (Time and Weather in simple Places). Art for it: 32 x 32,
 -- about 1:1 on screen (Dukul: 128 shrunk to 18 px looked blurred).
@@ -1237,12 +1266,14 @@ function UI.Segmented(parent, width, o)
     end)
     b:SetScript("OnEnter", function(self)
       local it = items[self.index]
-      local now = self.nowDot:IsShown()
-      if not it or not (it[4] or it[5] or now or self.text:IsTruncated()) then return end
+      local shown = self.nowDot:IsShown()
+      local now, set = shown and self.nowDot.now, shown and self.nowDot.set
+      if not it or not (it[4] or it[5] or shown or self.text:IsTruncated()) then return end
       GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
       GameTooltip:AddLine(it[2], 1, 1, 1)
       if it[4] then GameTooltip:AddLine(it[4], 0.8, 0.8, 0.8, true) end
       if now then GameTooltip:AddLine(UI.NOW_TIP_COLOR .. ns.L["NOW_HERE"] .. "|r", 1, 1, 1, true) end
+      if set then GameTooltip:AddLine(UI.SET_TIP_COLOR .. ns.L["SET_HERE"] .. "|r", 1, 1, 1, true) end
       GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function(self) if GameTooltip:IsOwned(self) then GameTooltip:Hide() end end)
@@ -1329,7 +1360,8 @@ function UI.Segmented(parent, width, o)
         b.text:SetShadowOffset(1, -1)
       end
       b:SetEnabled(enabled)
-      b.nowDot:SetShown(now[it[1]] and true or false)
+      -- o.saved(value) (1.3.3): that choice already has a setting; the same dot says it
+      b.nowDot:SetState(now[it[1]], o.saved and o.saved(it[1]))
       b:Show()
     end
     for i = #items + 1, #buttons do
