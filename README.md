@@ -23,7 +23,8 @@ For WoW Forever, in English, Simplified and Traditional Chinese, German, French,
   whole zone or everywhere), a time of day, the weather (rain, snow, sandstorm or clear), and
   indoors, outdoors or underwater if you like, and move a slider for Gamma, Brightness, Contrast or Bloom. The change shows at once. Copy and Paste
   move values from one setting to another, and the mini panel swaps the window for just the
-  sliders, so you see the whole screen while you adjust.
+  sliders, so you see the whole screen while you adjust. Small dots show what is true where you stand
+  (gold) and which choices already have a setting (blue), so you can see it all at a glance.
 - **Looks, when you want more.** Advanced mode shows every place and a full editor. A Look is a
   set of values (as offsets from your own settings, or fixed values) for one or more places,
   optionally only indoors or outdoors, at dawn, day, dusk or night (or your own hours), in
@@ -62,7 +63,9 @@ For WoW Forever, in English, Simplified and Traditional Chinese, German, French,
 - **Out of the way.** The minimap's Day/Night indicator (the sun or the moon) opens Duskfall, and
   glows softly while a setting is in effect; shift-left-click it for the mini panel of where you
   stand. A minimap button shows up when another addon hides the indicator. Duskfall is also in the
-  addon compartment and on broker bars, there are key bindings to switch it on and off, compare
+  addon compartment and on broker bars (tick what the bar shows: the Style, the setting in effect, the
+  values, the change from your own, Light, the time of day and weather, the dusk blend, a countdown to
+  the next part of the day), there are key bindings to switch it on and off, compare
   and brighten, and an optional floating display shows what is in effect when it changes, with a
   bar while the change runs. The game's colorblind filter is close at hand on Settings > Display.
 - **Lighter or darker, quickly.** A Light slider under the status display, or the mouse wheel over
