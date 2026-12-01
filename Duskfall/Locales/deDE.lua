@@ -71,6 +71,10 @@ L["AI_STARTER"] = "Einstieg"
 L["AI_DARK_PLACES"] = "Dunkle Orte"
 L["AI_STARTER_NONE"] = "Der Einstiegsstil hat keinen seiner Orte gefunden."
 L["AI_STARTER_USED"] = "Stil „%s“ wird verwendet: Dunkle Orte und Nächte sind etwas heller. Du kannst ihn auf dem Reiter „Stile“ ändern."
+L["AI_DUNGEONS"] = "Dungeons und Schlachtzüge"
+L["AI_ZONES"] = "Dunkle Zonen (Gamma %s)"
+L["AI_BASE_ASK"] = "%s hat das Bild schon aufgehellt, als Duskfall deine Ausgangswerte übernommen hat (Gamma %s, Helligkeit %d, Kontrast %d). Stattdessen deine eigenen Einstellungen von vorher verwenden (Gamma %s, Helligkeit %d, Kontrast %d)?"
+L["AI_BASE_DONE"] = "deine Ausgangswerte sind jetzt deine eigenen Einstellungen von vor dem anderen Addon. Du kannst sie unter Einstellungen > Ausgangswerte ändern."
 
 -- Chat: slash commands (the commands and their words stay English) -----------------------------
 L["SL_NOT_READY"] = "Noch nicht bereit."
@@ -843,6 +847,7 @@ L["PN_132_08"] = "Hilfe: Ein langes Thema lässt sich jetzt scrollen, statt unte
 L["PN_132_09"] = "Das runde X, das eine Suche leert oder einen Eintrag entfernt, passt jetzt zum X in der Titelleiste: unauffällig, bis du darauf zeigst."
 L["PN_132_10"] = "Grafik-Addons, die das Bild nur ändern, wenn du ihre Regler bewegst, lösen die Warnung „die beiden kommen sich in die Quere“ nicht mehr aus."
 L["PN_132_11"] = "Die Warnung, dass etwas anderes dein Bild ständig ändert, nennt jetzt die geladenen Grafik-Addons, die das können. Bei einem, das bei jedem Einloggen sein eigenes Bild wieder einsetzt, zeigt sie, wie du beide behältst."
+L["PN_133_01"] = "Weitere Licht-Addons können ihre Einstellungen als neuen Stil mitbringen: über die Warnung, dass sich zwei Addons in die Quere kommen, oder auf dem Reiter „Stile“, solange das andere Addon noch an ist. Hat Duskfall deine Ausgangswerte übernommen, während das Addon das Bild aufgehellt hat, bietet es dir deine eigenen Einstellungen wieder an."
 L["PN_130_04"] = "Duskfall spricht jetzt auch Spanisch, Koreanisch, Japanisch und Ukrainisch. Japanisch und Ukrainisch (dafür gibt es keinen Spielclient) wählst du in den Einstellungen."
 L["PN_130_06"] = "Klarheit: Der Kontrast steigt mit dem Licht, damit ein helleres Bild klar bleibt statt grau. Ein Regler pro Stil (Reiter Stile); neue Stile beginnen bei der Hälfte."
 L["PN_130_07"] = "Lichtregler: Unter der Statusanzeige macht ein Regler deinen Ort sofort heller oder dunkler und speichert das für diesen Ort (Einstellungen > Anzeige)."

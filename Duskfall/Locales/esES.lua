@@ -71,6 +71,10 @@ L["AI_STARTER"] = "Inicial"
 L["AI_DARK_PLACES"] = "Lugares oscuros"
 L["AI_STARTER_NONE"] = "el estilo inicial no ha encontrado ninguno de sus lugares."
 L["AI_STARTER_USED"] = "se está usando el estilo «%s»: los lugares oscuros y las noches se ven un poco más claros. Puedes cambiarlo en la pestaña Estilos."
+L["AI_DUNGEONS"] = "Mazmorras y bandas"
+L["AI_ZONES"] = "Zonas oscuras (Gamma %s)"
+L["AI_BASE_ASK"] = "%s ya estaba aclarando la imagen cuando Duskfall tomó tus valores de referencia (Gamma %s, Brillo %d, Contraste %d). ¿Usar en su lugar tus propios ajustes de antes (Gamma %s, Brillo %d, Contraste %d)?"
+L["AI_BASE_DONE"] = "tus valores de referencia son ahora tus propios ajustes de antes del otro complemento. Puedes cambiarlos en Ajustes > Valores de referencia."
 
 -- Chat: slash commands (the commands and their words stay English) -----------------------------
 L["SL_NOT_READY"] = "todavía no está listo."
@@ -843,6 +847,7 @@ L["PN_132_08"] = "Ayuda: un tema largo se desplaza en lugar de salirse por abajo
 L["PN_132_09"] = "La X redonda que borra una búsqueda o quita una entrada coincide con la X de la barra de título: discreta hasta que pasas el puntero por encima."
 L["PN_132_10"] = "Los complementos gráficos que solo cambian la imagen cuando mueves sus controles deslizantes ya no reciben el aviso de «estos dos chocan»."
 L["PN_132_11"] = "El aviso de que algo sigue cambiando tu imagen ahora nombra los complementos gráficos cargados que pueden hacerlo. Para uno que vuelve a poner su propia imagen en cada inicio de sesión, explica cómo conservar ambos."
+L["PN_133_01"] = "Más complementos de iluminación pueden traer sus ajustes como un estilo nuevo: desde el aviso de que dos complementos chocan, o en la pestaña Estilos mientras el otro complemento sigue activo. Si Duskfall tomó tus valores de referencia mientras ese complemento aclaraba la imagen, te ofrece recuperar tus propios ajustes."
 L["PN_130_04"] = "Duskfall también está disponible en español, coreano, japonés y ucraniano. El japonés y el ucraniano (el juego no tiene cliente en esos idiomas) se eligen en los Ajustes."
 L["PN_130_06"] = "Claridad: el contraste sube con la luz, para que una pantalla más clara siga nítida en lugar de gris. Un control por estilo (pestaña Estilos); los estilos nuevos empiezan en la mitad."
 L["PN_130_07"] = "Control de luz: bajo el indicador de estado, un control aclara u oscurece al instante el lugar donde estás y lo guarda para este lugar (Ajustes > Pantalla)."
