@@ -431,69 +431,308 @@ local function buildBaseline(p)
   return refreshCards
 end
 
+-- Characters (1.3.4, Dukul): a fixed Global line, then a table of characters (race, class and faction
+-- icons, name, last seen, Style, own Looks); the card under it lists what is only for the picked
+-- character, ticked, with Move to / Copy to (Global or another character) and the round X that
+-- removes the character. The list and the card scroll inside; the page does not.
+local CH_RACES = { human = true, dwarf = true, nightelf = true, gnome = true, orc = true, scourge = true,
+                   tauren = true, troll = true, skyborne = true }
+local GAME_ICON = "Interface\\Icons\\"
+local COL = { icons = 6, name = 82, seen = 300, style = 400, own = 600 }
+local GREY_C = "|cff9d9d9d"
+
+local function setIcon(tex, path, trim)
+  tex:SetTexture(path)
+  tex:SetShown(path ~= nil)
+  if trim then tex:SetTexCoord(0.08, 0.92, 0.08, 0.92) else tex:SetTexCoord(0, 1, 0, 1) end
+end
+
+local function charIcons(row, c)
+  local race = c.race and c.race:lower()
+  setIcon(row.race, (race and CH_RACES[race]) and (UI.ART .. "Races\\" .. race .. "-"
+    .. (c.sex == 3 and "female" or "male")) or nil, true)
+  setIcon(row.class, c.class and (GAME_ICON .. "ClassIcon_" .. c.class) or nil, true)
+  local f = c.faction == "Alliance" and "UI_AllianceIcon" or c.faction == "Horde" and "UI_HordeIcon" or nil
+  setIcon(row.faction, f and (GAME_ICON .. f) or nil, false)
+end
+
+local function looksText(n)
+  return n == 1 and L["CH_LOOKS_ONE"] or L["CH_LOOKS_MANY"]:format(n)
+end
+
 local function buildCharacters(p)
-  local note = UI.Label(p, L["CH_NOTE"])
-  note:SetPoint("TOPLEFT", p, "TOPLEFT", 12, -48)
-  note:SetPoint("RIGHT", p, "RIGHT", -12, 0)
+  local sel = ns.charKey
+  local refresh, refreshCard
+
+  -- The Global line, fixed on top
+  local gl = CreateFrame("Frame", nil, p)
+  gl:SetPoint("TOPLEFT", p, "TOPLEFT", 12, -50)
+  gl:SetPoint("TOPRIGHT", p, "TOPRIGHT", -12, -50)
+  gl:SetHeight(32)
+  gl:SetFrameLevel(p:GetFrameLevel())
+  UI.RoundBox(gl, { radius = 8, bottom = { 0, 0, 0, 0.45 }, top = { 0.2, 0.15, 0.09, 0.4 },
+    border = { 1, 0.82, 0, 0.22 } })
+  local glIcon = p:CreateTexture(nil, "ARTWORK")
+  glIcon:SetSize(20, 20)
+  glIcon:SetPoint("LEFT", gl, "LEFT", COL.icons + 4, 0)
+  glIcon:SetTexture(UI.ART .. "icon")
+  local glName = UI.Label(p, L["SCOPE_GLOBAL"], "GameFontNormal")
+  glName:SetPoint("LEFT", gl, "LEFT", COL.name + 4, 0)
+  local glStyle = UI.Label(p, "", "GameFontHighlight")
+  glStyle:SetPoint("LEFT", gl, "LEFT", COL.style + 4, 0)
+  glStyle:SetWidth(COL.own - COL.style - 8)
+  glStyle:SetJustifyH("LEFT")
+  glStyle:SetWordWrap(false)
+  local glOwn = UI.Label(p, "", "GameFontHighlight")
+  glOwn:SetPoint("LEFT", gl, "LEFT", COL.own + 4, 0)
+  gl:EnableMouse(true)
+  UI.Tooltip(gl, L["SCOPE_GLOBAL"], L["CH_GLOBAL_TIP"])
+
+  -- Column heads
+  local heads = { { "name", L["CH_COL_NAME"] }, { "seen", L["CH_COL_SEEN"] }, { "style", L["CH_COL_STYLE"] },
+                  { "own", L["CH_COL_OWN"] } }
+  for _, h in ipairs(heads) do
+    local t = UI.Label(p, h[2], "GameFontNormalSmall")
+    t:SetPoint("TOPLEFT", p, "TOPLEFT", 12 + COL[h[1]] + 4, -92)
+    t:SetTextColor(0.6, 0.6, 0.6)
+  end
 
   local box = CreateFrame("Frame", nil, p, "WowScrollBoxList")
-  box:SetPoint("TOPLEFT", note, "BOTTOMLEFT", 0, -10)
-  box:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", -30, 10)
+  box:SetPoint("TOPLEFT", p, "TOPLEFT", 12, -108)
+  box:SetPoint("TOPRIGHT", p, "TOPRIGHT", -30, -108)
+  box:SetHeight(160)
   local scroll = CreateFrame("EventFrame", nil, p, "MinimalScrollBar")
   scroll:SetPoint("TOPLEFT", box, "TOPRIGHT", 8, 0)
   scroll:SetPoint("BOTTOMLEFT", box, "BOTTOMRIGHT", 8, 0)
 
-  local refresh
   local view = CreateScrollBoxListLinearView()
-  view:SetElementExtent(28)
-  view:SetElementInitializer("Frame", function(row, e)
+  view:SetElementExtent(32)
+  view:SetElementInitializer("Button", function(row, e)
     if not row.name then
       row.shade = row:CreateTexture(nil, "BACKGROUND")
       row.shade:SetAllPoints()
       row.shade:SetColorTexture(0, 0, 0, 0.25)
-      row.name = UI.Label(row, "", "GameFontHighlight")
-      row.name:SetPoint("LEFT", row, "LEFT", 8, 0)
-      row.name:SetWidth(230)
-      row.info = UI.Label(row, "", "GameFontHighlightSmall")
-      row.info:SetPoint("LEFT", row, "LEFT", 250, 0)
-      row.info:SetTextColor(0.7, 0.7, 0.7)
-      row.remove = UI.Button(row, L["BTN_REMOVE"], 80, nil, 20)
-      row.remove:SetKind("danger")
-      row.remove:SetPoint("RIGHT", row, "RIGHT", -6, 0)
-    end
-    local c = e.c
-    local name = c.name or "?"
-    local col = c.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[c.class]
-    if col and col.colorStr then name = "|c" .. col.colorStr .. name .. "|r" end
-    if e.guid == ns.charKey then name = name .. "  |cff9d9d9d" .. L["SL_YOU"] .. "|r" end
-    row.name:SetText(name)
-    local styles, looks = ns.CharUse(e.guid)
-    row.info:SetText(L["CH_LAST_SEEN"]:format(date("%Y-%m-%d", c.last or 0),
-      styles == 1 and L["CH_STYLES_ONE"] or L["CH_STYLES_MANY"]:format(styles),
-      looks == 1 and L["CH_LOOKS_ONE"] or L["CH_LOOKS_MANY"]:format(looks)))
-    row.shade:SetShown(e.index % 2 == 0)
-    row.remove:SetEnabled(e.guid ~= ns.charKey)
-    row.remove:SetScript("OnClick", function()
-      UI.Confirm(L["CH_REMOVE_Q"]:format(c.name or "?"), function()
-        local emptied = ns.RemoveCharacter(e.guid)
-        if emptied and emptied > 0 then
-          ns.Print("|cffff9f40" .. L["SL_SCOPES_EMPTIED"] .. "|r", emptied)
-        end
-        D.state.target = nil
-        D.Evaluate("chars")
+      row.hl = row:CreateTexture(nil, "BACKGROUND", nil, 1)
+      row.hl:SetAllPoints()
+      row.hl:SetColorTexture(1, 0.82, 0, 0.12)
+      row.hover = row:CreateTexture(nil, "HIGHLIGHT")
+      row.hover:SetAllPoints()
+      row.hover:SetColorTexture(1, 1, 1, 0.05)
+      local x = COL.icons
+      for _, k in ipairs({ "race", "class", "faction" }) do
+        local t = row:CreateTexture(nil, "ARTWORK")
+        t:SetSize(20, 20)
+        t:SetPoint("LEFT", row, "LEFT", x, 0)
+        row[k] = t
+        x = x + 24
+      end
+      local function col(key, w)
+        local fs = UI.Label(row, "", "GameFontHighlight")
+        fs:SetPoint("LEFT", row, "LEFT", COL[key] + 4, 0)
+        fs:SetWidth(w)
+        fs:SetJustifyH("LEFT")
+        fs:SetWordWrap(false)
+        return fs
+      end
+      row.name = col("name", COL.seen - COL.name - 8)
+      row.seen = col("seen", COL.style - COL.seen - 8)
+      row.style = col("style", COL.own - COL.style - 8)
+      row.own = col("own", 100)
+      row:SetScript("OnClick", function(self)
+        sel = self.guid
         refresh()
       end)
-    end)
+    end
+    local c = e.c
+    row.guid = e.guid
+    charIcons(row, c)
+    local name = UI.CharColored(e.guid)
+    if e.guid == ns.charKey then name = name .. "  " .. GREY_C .. L["SL_YOU"] .. "|r" end
+    row.name:SetText(name)
+    row.seen:SetText(e.guid == ns.charKey and L["CH_NOW"] or date("%Y-%m-%d", c.last or 0))
+    local st = ns.StyleOf(e.guid)
+    local stName = st and st.name or "?"
+    if st and ns.ScopeOf(st.scope, e.guid, true) ~= "char" then
+      row.style:SetText(GREY_C .. stName .. " (" .. L["SCOPE_GLOBAL"] .. ")|r")
+    else
+      row.style:SetText(stName)
+    end
+    local _, looks = ns.CharUse(e.guid)
+    row.own:SetText(looks > 0 and looksText(looks) or (GREY_C .. "-|r"))
+    row.shade:SetShown(e.index % 2 == 0)
+    row.hl:SetShown(e.guid == sel)
   end)
   ScrollUtil.InitScrollBoxListWithScrollBar(box, scroll, view)
   UI.AutoHideScroll(box, scroll)
 
+  -- The card: what is only for the picked character
+  local cardF = CreateFrame("Frame", nil, p)
+  cardF:SetPoint("TOPLEFT", box, "BOTTOMLEFT", 0, -10)
+  cardF:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", -12, 10)
+  cardF:SetFrameLevel(p:GetFrameLevel())
+  UI.RoundBox(cardF, { radius = 10, bottom = { 0, 0, 0, 0.45 }, top = { 0.2, 0.15, 0.09, 0.4 },
+    border = { 1, 0.82, 0, 0.22 } })
+  local cTitle = UI.Label(p, "", "GameFontNormalLarge")
+  cTitle:SetPoint("TOPLEFT", cardF, "TOPLEFT", 16, -14)
+  local removeX = UI.ClearX(p, 22, nil, L["BTN_REMOVE"], L["CH_NOTE"])
+  removeX:SetPoint("TOPRIGHT", cardF, "TOPRIGHT", -10, -10)
+  local none = UI.Label(p, "", "GameFontHighlight")
+  none:SetPoint("TOPLEFT", cardF, "TOPLEFT", 16, -44)
+  none:SetPoint("RIGHT", cardF, "RIGHT", -16, 0)
+  none:SetTextColor(0.68, 0.68, 0.68)
+
+  local items, ticked = {}, {}
+  local ibox = CreateFrame("Frame", nil, p, "WowScrollBoxList")
+  ibox:SetPoint("TOPLEFT", cardF, "TOPLEFT", 12, -40)
+  ibox:SetPoint("BOTTOMRIGHT", cardF, "BOTTOMRIGHT", -26, 44)
+  local iscroll = CreateFrame("EventFrame", nil, p, "MinimalScrollBar")
+  iscroll:SetPoint("TOPLEFT", ibox, "TOPRIGHT", 6, 0)
+  iscroll:SetPoint("BOTTOMLEFT", ibox, "BOTTOMRIGHT", 6, 0)
+  local iview = CreateScrollBoxListLinearView()
+  iview:SetElementExtent(26)
+  local moveB, copyB
+  local function buttons()
+    local on = false
+    for _, it in ipairs(items) do if ticked[it] then on = true end end
+    moveB:SetEnabled(on)
+    copyB:SetEnabled(on)
+  end
+  iview:SetElementInitializer("Frame", function(row, it)
+    if not row.sw then
+      -- The switch reads and writes row.item, so a reused row always ticks its current item
+      row.sw = UI.Switch(row, { label = "",
+        get = function() return row.item and ticked[row.item] or false end,
+        set = function(v) if row.item then ticked[row.item] = v end buttons() end })
+      row.sw:SetPoint("LEFT", row, "LEFT", 0, 0)
+      row.where = UI.Label(row, "", "GameFontHighlightSmall")
+      row.where:SetPoint("RIGHT", row, "RIGHT", -6, 0)
+      row.where:SetJustifyH("RIGHT")
+      row.where:SetTextColor(0.6, 0.6, 0.6)
+    end
+    row.item = it
+    local label
+    if it.look then
+      local SP = ns.SimplePlaces
+      label = (SP and SP.LookLabel and SP.LookLabel(it.look)) or it.look.name or "?"
+      local sn = it.style.name or "?"
+      row.where:SetText(it.used and L["CH_IN_STYLE"]:format(sn) or L["CH_NOT_USED"]:format(sn, ns.CharName(sel)))
+    else
+      label = L["CH_ITEM_STYLE"]:format(it.style.name or "?")
+      row.where:SetText("")
+    end
+    if not it.used then label = GREY_C .. label .. "|r" end
+    row.sw:SetLabel(label)
+    row.sw:SetChecked(ticked[it] and true or false, true)
+  end)
+  ScrollUtil.InitScrollBoxListWithScrollBar(ibox, iscroll, iview)
+  UI.AutoHideScroll(ibox, iscroll)
+
+  local function apply(to, copy)
+    local list = {}
+    for _, it in ipairs(items) do if ticked[it] then list[#list + 1] = it end end
+    if #list == 0 then return end
+    local function go()
+      for _, n in ipairs(ns.MoveOwn(list, sel, to, copy)) do ns.Print(n) end
+      D.ClearHolds()
+      D.state.target = nil
+      D.Evaluate("chars")
+      refresh()
+    end
+    -- Ask first when a Style made Global takes the place of the Global Style now, or when a Look goes
+    -- to a character whose Style does not hold it (it would never apply to them)
+    local ask = {}
+    if to == "global" then
+      local cur
+      for _, st in ipairs(ns.db.styles) do
+        if ns.IsGlobalStyle(st) then cur = st break end
+      end
+      for _, it in ipairs(list) do
+        if not it.look and cur and cur ~= it.style then
+          ask[#ask + 1] = L["CH_GLOBAL_Q"]:format(it.style.name or "?", cur.name or "?")
+          break
+        end
+      end
+    else
+      -- A Style in this same move counts: it becomes the target's Style first
+      local theirs = ns.StyleOf(to)
+      for _, it in ipairs(list) do
+        if not it.look then theirs = it.style end
+      end
+      for _, it in ipairs(list) do
+        if it.look and it.style ~= theirs then
+          ask[#ask + 1] = L["CH_UNUSED_Q"]:format(ns.CharName(to))
+          break
+        end
+      end
+    end
+    if #ask > 0 then UI.Confirm(table.concat(ask, "\n\n"), go) else go() end
+  end
+  local function targetMenu(owner, copy)
+    if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
+    MenuUtil.CreateContextMenu(owner, function(_, root)
+      if not copy then root:CreateButton(L["SCOPE_GLOBAL"], function() apply("global") end) end
+      local list = {}
+      for guid, c in pairs(ns.db.chars) do
+        if guid ~= sel then list[#list + 1] = { guid = guid, name = c.name or "" } end
+      end
+      table.sort(list, function(a, b) return a.name < b.name end)
+      for _, e in ipairs(list) do
+        root:CreateButton(UI.CharColored(e.guid), function() apply(e.guid, copy) end)
+      end
+    end)
+  end
+  moveB = UI.Button(p, L["CH_MOVE"], 120, function(self) targetMenu(self, false) end, 24)
+  copyB = UI.Button(p, L["CH_COPY"], 120, function(self) targetMenu(self, true) end, 24)
+  copyB:SetPoint("BOTTOMRIGHT", cardF, "BOTTOMRIGHT", -14, 12)
+  moveB:SetPoint("RIGHT", copyB, "LEFT", -8, 0)
+  UI.Tooltip(moveB, L["CH_MOVE"], L["CH_MOVE_TIP"])
+  UI.Tooltip(copyB, L["CH_COPY"], L["CH_COPY_TIP"])
+
+  removeX:SetScript("OnClick", function()
+    local c = ns.db.chars[sel]
+    if not c or sel == ns.charKey then return end
+    UI.Confirm(L["CH_REMOVE_Q"]:format(c.name or "?"), function()
+      local emptied = ns.RemoveCharacter(sel)
+      if emptied and emptied > 0 then
+        ns.Print("|cffff9f40" .. L["SL_SCOPES_EMPTIED"] .. "|r", emptied)
+      end
+      sel = ns.charKey
+      D.state.target = nil
+      D.Evaluate("chars")
+      refresh()
+    end)
+  end)
+
+  refreshCard = function()
+    if not (sel and ns.db.chars[sel]) then sel = ns.charKey end
+    cTitle:SetText(L["CH_OWN_TITLE"]:format(sel and UI.CharColored(sel) or "?"))
+    removeX:SetShown(sel ~= nil and sel ~= ns.charKey and ns.db.chars[sel] ~= nil)
+    items = sel and ns.CharOwn(sel) or {}
+    ticked = {}
+    for _, it in ipairs(items) do ticked[it] = true end
+    none:SetText(#items == 0 and L["CH_OWN_NONE"]:format(sel and ns.CharName(sel) or "?") or "")
+    ibox:SetDataProvider(CreateDataProvider(items))
+    buttons()
+  end
+
   refresh = function()
+    local g
+    for _, st in ipairs(ns.db.styles) do
+      if ns.IsGlobalStyle(st) then g = st break end
+    end
+    g = g or ns.db.styles[1]
+    glStyle:SetText(g and g.name or "?")
+    local n = 0
+    for _, look in ipairs(g and g.looks or {}) do
+      if ns.ScopeOf(look.scope) == "global" then n = n + 1 end
+    end
+    glOwn:SetText(looksText(n))
     local list = {}
     for guid, c in pairs(ns.db.chars) do list[#list + 1] = { guid = guid, c = c } end
     table.sort(list, function(a, b) return (a.c.name or "") < (b.c.name or "") end)
     for i, e in ipairs(list) do e.index = i end
-    box:SetDataProvider(CreateDataProvider(list))
+    box:SetDataProvider(CreateDataProvider(list), ScrollBoxConstants and ScrollBoxConstants.RetainScrollPosition)
+    refreshCard()
   end
   return refresh
 end

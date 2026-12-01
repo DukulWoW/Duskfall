@@ -46,7 +46,8 @@ For WoW Forever, in English, Simplified and Traditional Chinese, German, French,
 - **Compare and brighten.** Hold Compare (or its key) to see your own settings for a moment, or
   hold the Hold to brighten key to peer into a dark corner.
 - **Calibrate and HDR.** Grey squares to set your own look by, and an HDR tab for HDR screens:
-  peak brightness, paper white and strength, which the game's own options do not have.
+  peak brightness, paper white and strength, which the game's own options do not have, and the
+  render format.
 - **Time of day.** Dawn, day, dusk and night follow the server clock, the one the sky uses. Drag
   the edges of the day bar to change when each part starts, or use your computer's clock. A new
   part of the day fades in slowly, so you hardly notice it. Where a place has Day and Night settings
@@ -55,6 +56,8 @@ For WoW Forever, in English, Simplified and Traditional Chinese, German, French,
   like. Sounds from other addons can be picked too.
 - **Share.** Export a setting or a whole Style as one line of text and give it to a friend;
   Import takes it back in.
+- **All your characters.** Settings > Characters lists them with race, class and faction icons,
+  shows what is only for each one, and moves or copies it to everyone or to another character.
 - **Your settings stay yours.** Your own values are the baseline every setting changes from.
   Logging out or switching Duskfall off puts them back. Moved one of the game's own sliders
   yourself? Duskfall asks whether to keep it for this place, make it your default, or keep it

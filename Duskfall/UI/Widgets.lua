@@ -10,7 +10,7 @@
 --         UI.IconButton(parent, size, symbol, o), UI.Copy(title, text, anchor),
 --         UI.ScopeDropdown(parent, width, o), UI.ScopeText(scope, style), UI.ScopeIsGlobal(scope, style),
 --         UI.DeepCopy(t), UI.CharColored(guid), UI.scopeClip, UI.Gradient(tex, orient, a, b),
---         UI.Border(f, r, g, b, a), UI.RoundBox(f, o), UI.AutoHideScroll(box, bar), UI.ClearX(parent, size, onClick, tip),
+--         UI.Border(f, r, g, b, a), UI.RoundBox(f, o), UI.AutoHideScroll(box, bar), UI.ClearX(parent, size, onClick, tip, tipSub),
 --         UI.SearchBox(parent, width, o), UI.HelpIcon(parent, topic, title, text), UI.Segmented(parent, width, o), UI.LightSlider(parent, width, o)
 local ADDON, ns = ...
 local L = ns.L
@@ -1450,6 +1450,7 @@ function UI.LightSlider(parent, width, o)
   end
   val:SetJustifyH("LEFT")   -- right next to the track, so the track can be long (Dukul)
   if VALUE_W == 0 then val:Hide() end
+  if LABEL_W == 0 then lbl:Hide() end   -- no label column: the name would sit under the track
   if o.tip then
     local hot = CreateFrame("Frame", nil, h)
     hot:SetPoint("LEFT", h, "LEFT", 0, 0)
@@ -1670,8 +1671,8 @@ end
 -- colours back while the mouse is on it. Search boxes, the Look editor's Where rows, simple Styles.
 -- Callers may still SetScript("OnClick") on it.
 local CLEAR_REST = 0.55
-function UI.ClearX(parent, size, onClick, tip)
-  local btn = UI.TitleButton(parent, size, "x", { tip = tip, onClick = onClick })
+function UI.ClearX(parent, size, onClick, tip, tipSub)
+  local btn = UI.TitleButton(parent, size, "x", { tip = tip, tipSub = tipSub, onClick = onClick })
   local function grey(on)
     for _, r in ipairs({ btn:GetRegions() }) do
       if r.SetDesaturated then r:SetDesaturated(on) end
@@ -1778,44 +1779,76 @@ function UI.SkinScroll(bar)
   if not bar or bar.duskSkinned then return end
   bar.duskSkinned = true
   local G, B = UI.RING_GOLD, UI.RING_BLUE
-  local function solid(t, c, a)
-    t:SetDesaturated(true)
-    t:SetVertexColor(c[1], c[2], c[3], a or 1)
-  end
+  -- 10 px wide (1.3.4, Dukul; the template's is narrower): room for the outline and gloss
+  bar:SetWidth(10)
   local track = bar.Track
   local thumb = track and track.Thumb
-  scrollTextures(track, function(t) solid(t, { 0.32, 0.28, 0.24 }, 0.9) end)
+  -- The track (1.3.4, Dukul: "flat and boring"): the game's grey line hidden, the sliders' dark
+  -- rounded well in its place, with a faint gold edge, so the thumb runs in a groove
+  if track then
+    scrollTextures(track, function(t) t:SetAlpha(0) end)
+    local well = CreateFrame("Frame", nil, track)
+    well:SetPoint("TOPLEFT", track, "TOPLEFT", -1, 1)
+    well:SetPoint("BOTTOMRIGHT", track, "BOTTOMRIGHT", 1, -1)
+    well:SetFrameLevel(math.max(0, track:GetFrameLevel() - 1))
+    -- radius 6: a full half circle on the 12 px well (and RoundBox has ring art for 6, not 5)
+    UI.RoundBox(well, { radius = 6, bottom = { 0, 0, 0, 0.7 }, top = { 0, 0, 0, 0.5 },
+      border = { 1, 0.82, 0, 0.18 }, unlit = true })
+  end
   if thumb then
-    -- Our own thumb (Dukul: tinting the game's dark art only gave brown): its art hidden, a bright bar
-    -- gold at the top to blue at the bottom, with round ends (Shapes/dot halves), as the slider
-    -- tracks; a soft light while the mouse is on it
+    -- Our own thumb (Dukul: tinting the game's dark art only gave brown): its art hidden, a bright pill
+    -- gold at the top to blue at the bottom with round ends (Shapes/dot halves), as the slider tracks;
+    -- since 1.3.4 a dark 1 px outline and a gloss down its left half (a diamond grip was tried and
+    -- dropped, Dukul); a soft light while the mouse is on it
     scrollTextures(thumb, function(t) t:SetAlpha(0) end)
-    local DOT, INSET = UI.ART .. "Shapes\\dot", 1
-    local top = thumb:CreateTexture(nil, "ARTWORK", nil, 1)
-    top:SetTexture(DOT)
-    top:SetTexCoord(0, 1, 0, 0.5)
-    top:SetVertexColor(G[1], G[2], G[3])
-    local bottom = thumb:CreateTexture(nil, "ARTWORK", nil, 1)
-    bottom:SetTexture(DOT)
-    bottom:SetTexCoord(0, 1, 0.5, 1)
-    bottom:SetVertexColor(B[1], B[2], B[3])
-    local body = thumb:CreateTexture(nil, "ARTWORK", nil, 1)
-    UI.Gradient(body, "VERTICAL", B, G)
-    local lit = thumb:CreateTexture(nil, "ARTWORK", nil, 2)
+    local DOT = UI.ART .. "Shapes\\dot"
+    local function pill(inset, sub, cTop, cBottom)
+      local p = { inset = inset }
+      p.top = thumb:CreateTexture(nil, "ARTWORK", nil, sub)
+      p.top:SetTexture(DOT)
+      p.top:SetTexCoord(0, 1, 0, 0.5)
+      p.top:SetVertexColor(cTop[1], cTop[2], cTop[3], cTop[4] or 1)
+      p.bottom = thumb:CreateTexture(nil, "ARTWORK", nil, sub)
+      p.bottom:SetTexture(DOT)
+      p.bottom:SetTexCoord(0, 1, 0.5, 1)
+      p.bottom:SetVertexColor(cBottom[1], cBottom[2], cBottom[3], cBottom[4] or 1)
+      p.body = thumb:CreateTexture(nil, "ARTWORK", nil, sub)
+      UI.Gradient(p.body, "VERTICAL", cBottom, cTop)
+      return p
+    end
+    local function place(p, w0)
+      local w = w0 - 2 * p.inset
+      if w <= 0 then return nil end
+      local r = w / 2
+      p.top:SetSize(w, r)
+      p.top:SetPoint("TOP", thumb, "TOP", 0, -p.inset)
+      p.bottom:SetSize(w, r)
+      p.bottom:SetPoint("BOTTOM", thumb, "BOTTOM", 0, p.inset)
+      p.body:ClearAllPoints()
+      p.body:SetPoint("TOPLEFT", thumb, "TOPLEFT", p.inset, -p.inset - r)
+      p.body:SetPoint("BOTTOMRIGHT", thumb, "BOTTOMRIGHT", -p.inset, p.inset + r)
+      return r
+    end
+    local DARK = { 0.04, 0.03, 0.02, 0.95 }
+    local edge = pill(0, 1, DARK, DARK)
+    local fill = pill(1, 2, G, B)
+    -- Gloss: white fading out from the left edge over the left half of the body
+    local gloss = thumb:CreateTexture(nil, "ARTWORK", nil, 3)
+    UI.Gradient(gloss, "HORIZONTAL", { 1, 1, 1, 0.38 }, { 1, 1, 1, 0 })
+    local lit = thumb:CreateTexture(nil, "ARTWORK", nil, 4)
     lit:SetColorTexture(1, 1, 1, 1)
     lit:SetBlendMode("ADD")
     lit:SetAlpha(0)
     local function layout()
-      local w = (thumb:GetWidth() or 0) - 2 * INSET
-      if w <= 0 then return end
-      local r = w / 2
-      top:SetSize(w, r)
-      top:SetPoint("TOP", thumb, "TOP", 0, -INSET)
-      bottom:SetSize(w, r)
-      bottom:SetPoint("BOTTOM", thumb, "BOTTOM", 0, INSET)
-      body:SetPoint("TOPLEFT", thumb, "TOPLEFT", INSET, -INSET - r)
-      body:SetPoint("BOTTOMRIGHT", thumb, "BOTTOMRIGHT", -INSET, INSET + r)
-      lit:SetAllPoints(body)
+      local w0 = thumb:GetWidth() or 0
+      place(edge, w0)
+      local r = place(fill, w0)
+      if not r then return end
+      gloss:ClearAllPoints()
+      gloss:SetPoint("TOPLEFT", fill.body, "TOPLEFT", 0, 0)
+      gloss:SetPoint("BOTTOMLEFT", fill.body, "BOTTOMLEFT", 0, 0)
+      gloss:SetWidth(math.max(1, (w0 - 2) / 2))
+      lit:SetAllPoints(fill.body)
     end
     thumb:HookScript("OnSizeChanged", layout)
     thumb:HookScript("OnEnter", function() lit:SetAlpha(0.18) end)
@@ -1854,10 +1887,78 @@ function UI.SkinScroll(bar)
   arrow(bar.Forward, -math.pi / 2, B, { 0.62, 0.72, 1 })
 end
 
+-- Smooth scrolling (1.3.4, Dukul: "a nice smooth scroll" as in BigNoteBox; BNB's glide, ALL-593,
+-- ported from its scroll frames to the client's scroll lists):
+--   * A wheel notch adds 1.5 rows (1.5 x the list's pan extent, Dukul) to a target; the next notch counts from the
+--     target, so a fast spin adds up.
+--   * Each frame the view covers a share of what is left (elapsed x 14: BNB's glide at 100%; its 0.7
+--     default felt slow here, Dukul),
+--     the last half pixel snaps. One driver frame, shown only while something glides.
+--   * Anything else that moves the view (the thumb dragged, a refresh) stops the glide: the view is
+--     then no longer where the glide put it.
+local GLIDE = 14
+local ROWS_PER_NOTCH = 1.5
+local glideTo, glideSet, glideDriver = {}, {}, nil
+
+local function stopGlide(box) glideTo[box], glideSet[box] = nil, nil end
+
+local function glideFrame(_, elapsed)
+  local k = math.min(1, elapsed * GLIDE)
+  for box, target in pairs(glideTo) do
+    local cur = box:GetDerivedScrollOffset() or 0
+    local set = glideSet[box]
+    if not box:IsVisible() or (set and math.abs(cur - set) > 0.5) then
+      stopGlide(box)
+    else
+      local range = box:GetDerivedScrollRange() or 0
+      if target > range then target = range glideTo[box] = range end
+      local left = target - cur
+      if math.abs(left) < 0.5 then
+        box:ScrollToOffset(target)
+        stopGlide(box)
+      else
+        box:ScrollToOffset(cur + left * k)
+        glideSet[box] = box:GetDerivedScrollOffset()
+      end
+    end
+  end
+  if not next(glideTo) then glideDriver:Hide() end
+end
+
+function UI.SmoothScroll(box)
+  if not box or box.duskGlide or not (box.GetDerivedScrollOffset and box.ScrollToOffset
+    and box.GetDerivedScrollRange) then return end
+  box.duskGlide = true
+  local native = box:GetScript("OnMouseWheel")
+  box:SetScript("OnMouseWheel", function(self, delta)
+    local range = self:GetDerivedScrollRange() or 0
+    if range <= 0 or (self.IsScrollAllowed and not self:IsScrollAllowed()) then
+      if native then native(self, delta) end
+      return
+    end
+    local cur = self:GetDerivedScrollOffset() or 0
+    local set = glideSet[self]
+    if set and math.abs(cur - set) > 0.5 then stopGlide(self) end
+    local step = (self.GetPanExtent and self:GetPanExtent()) or 30
+    if not step or step <= 0 then step = 30 end
+    step = step * ROWS_PER_NOTCH
+    local target = math.max(0, math.min(range, (glideTo[self] or cur) + (delta > 0 and -1 or 1) * step))
+    if math.abs(target - cur) < 0.5 then stopGlide(self) return end
+    glideTo[self], glideSet[self] = target, cur
+    if not glideDriver then
+      glideDriver = CreateFrame("Frame")
+      glideDriver:Hide()
+      glideDriver:SetScript("OnUpdate", glideFrame)
+    end
+    glideDriver:Show()
+  end)
+end
+
 function UI.AutoHideScroll(box, bar)
   if ScrollUtil and ScrollUtil.AddManagedScrollBarVisibilityBehavior then
     pcall(ScrollUtil.AddManagedScrollBarVisibilityBehavior, box, bar)
   end
+  ns.Safe(UI.SmoothScroll, "smooth scroll", box)
   ns.Safe(UI.SkinScroll, "scroll skin", bar)
 end
 

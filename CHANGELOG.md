@@ -1,19 +1,19 @@
-# Duskfall v1.3.3
+# Duskfall v1.3.4
 
 ## WoW Forever
 
-Softer evenings, and an easier move from other lighting addons.
+All your characters on one page, more control over HDR, and smoother lists.
 
 ### New
-- Day and night settings blend into each other at dusk and dawn, where a place has no Dusk or Dawn setting of its own (before, those times went back to your own settings). Advanced mode: Hold or your own settings instead, per Style.
-- More lighting addons can bring their settings along as a new Style: from the warning that two addons fight, or on the Styles tab while the other addon is still on. If Duskfall took your baseline while that addon was brightening the screen, it offers your own settings back.
-- Switching from a lighting addon that also changed graphics settings (shadows, ambient occlusion and the like)? Duskfall tells you, and puts your own back once that addon is off.
-- Places (simple): a blue dot shows which choices already have a setting here, so you no longer have to click through them. Gold with a blue ring: set, and true right now. The dot for what is true here is gold now.
-- Broker text: tick several parts at once: the Style in use, the setting in effect, the values, the change from your own settings, Light here, the time of day and weather, the blend at dusk and dawn, and a countdown to the next part of the day. None ticked shows only the icon.
+- Settings > Characters, new look: race, class and faction icons, columns, a Global line on top, and what is only for each character, ready to move or copy to Global or another character.
+- HDR: Render format (10-bit, 16-bit float, 32-bit float) on the HDR tab; Reset puts it back to 16-bit.
 
 ### Changes
-- Broker bars that sort their list by addon show Duskfall under its own name instead of "Other".
+- HDR: the Peak brightness tooltip and Help explain that the brightest the game draws is Paper white x Strength, which Peak only caps.
+- Places: a slider that goes past what the game can do shows its value in orange with max or min under it, and the tooltips give the game's range.
+- Scroll bars: a rounded groove and a glossy thumb, a little wider.
+- Smooth scrolling: lists glide with the mouse wheel.
+- Advanced Places: the open / close all button works in two steps: first the zones, then the groups (Here, Instances, Zones), and back the same way.
 
 ### Fixes
-- Settings > Baseline shows the new values as soon as you save them in Calibrate, or change your baseline any other way.
-- Help: a picture at the start of a topic is no longer cut off at the top.
+- Settings > Baseline: no more cut-off letters at the left end of the sliders.
