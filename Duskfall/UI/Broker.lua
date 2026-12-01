@@ -65,12 +65,14 @@ function ns.HereText()
 end
 
 -- "G 1.40  B 48  C 65  Bl 1.00" from the values on screen.
-function ns.ValuesText()
+-- dim = true (the broker, 1.3.3): the letters a little grey, so the numbers stand out
+function ns.ValuesText(dim)
   local cur = C.ReadAll() or {}
   local out = {}
   for _, ch in ipairs(C.list) do
     local v = cur[ch.key]
-    out[#out + 1] = ch.short .. " " .. (v and C.Format(ch.key, v) or "-")
+    local name = dim and ("|cffa0a0a0" .. ch.short .. "|r") or ch.short
+    out[#out + 1] = name .. " " .. (v and C.Format(ch.key, v) or "-")
   end
   return table.concat(out, "  ")
 end
@@ -178,18 +180,24 @@ end
 function ns.UpdateBroker()
   if not obj or not ns.cfg then return end
   -- The parts ticked in Settings > Display, in this order (1.3.3); none = the icon only
+  -- Several parts: a middle dot between them (BR_SEP, per language), Light named, the values' letters
+  -- grey (Dukul, 1.3.3: "more legible"); one part alone reads as before
+  local n = 0
+  for _, k in ipairs({ "look", "values", "light", "time" }) do if part(k) then n = n + 1 end end
+  local many = n > 1
   local out = {}
   if part("look") then out[#out + 1] = ns.StateText() end
-  if part("values") then out[#out + 1] = ns.ValuesText() end
+  if part("values") then out[#out + 1] = ns.ValuesText(many) end
   if part("light") then
     if not ns.cfg.enabled then
       if not part("look") then out[#out + 1] = L["WIN_OFF"] end
     elseif ns.StatusDisplay and ns.StatusDisplay.LightGet then
-      out[#out + 1] = ns.StatusDisplay.LightText(ns.StatusDisplay.LightGet())
+      local t = ns.StatusDisplay.LightText(ns.StatusDisplay.LightGet())
+      out[#out + 1] = many and (L["DS_BR_S_LIGHT"] .. " " .. t) or t
     end
   end
   if part("time") then out[#out + 1] = ns.TimeText() end
-  obj.text = table.concat(out, "  ")
+  obj.text = table.concat(out, L["BR_SEP"])
 end
 
 -- settings.minimapButton: "auto" (only when the minimap moon can't be used, see UI/Moon.lua),

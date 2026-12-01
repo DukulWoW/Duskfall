@@ -726,6 +726,7 @@ L["DS_BR_S_LOOK"] = "Réglage"
 L["DS_BR_S_VALUES"] = "Valeurs"
 L["DS_BR_S_LIGHT"] = "Lumière"
 L["DS_BR_S_TIME"] = "Moment"
+L["BR_SEP"] = "  ·  "   -- between the broker text's parts (1.3.3); " - " if this font has no middle dot
 L["DS_CB"] = "Filtre daltonien et lumière"
 L["DS_CB_DESC"] = "Le filtre du jeu (Options > Accessibilité). Duskfall ne le modifie que lorsque vous le faites."
 L["DS_FILTER"] = "Filtre"

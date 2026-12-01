@@ -726,6 +726,7 @@ L["DS_BR_S_LOOK"] = "設定"
 L["DS_BR_S_VALUES"] = "數值"
 L["DS_BR_S_LIGHT"] = "明暗"
 L["DS_BR_S_TIME"] = "時段"
+L["BR_SEP"] = "  ·  "   -- between the broker text's parts (1.3.3); " - " if this font has no middle dot
 L["DS_CB"] = "色盲濾鏡與照明"
 L["DS_CB_DESC"] = "使用遊戲內建的濾鏡（選項 > 協助工具）。Duskfall 僅在你主動調整時才會修改它。"
 L["DS_FILTER"] = "濾鏡"
