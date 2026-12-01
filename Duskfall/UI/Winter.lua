@@ -90,7 +90,11 @@ local LAYERS = {   -- far to near
     flip = true, f1 = 0.8, f2 = 1.2 },
 }
 local EDGE, REF_H, FADE = 6, 360, 0.12
-local FPS_MIN, FPS_BACK = 60, 70
+-- 1.3.3 fix (Dukul: "some times the snow doesn't fall on the About tab"): 60 / 70 stopped it under 60 fps
+-- and a 60 fps cap (59.9) never let it back; one sample right after the tab switch (a dip) stopped
+-- it too. Now the average of the last few seconds, after a short grace, against 30 / 40 (it is only
+-- AnimationGroups, so cheap).
+local FPS_MIN, FPS_BACK, FPS_SAMPLES, FPS_GRACE = 30, 40, 3, 2
 
 local function rand(r)   -- Park-Miller, 0..1, exact in doubles
   r.v = (r.v * 16807) % 2147483647
@@ -228,7 +232,17 @@ end
 
 -- The frame rate guard: stops the snow when slow, starts it again when fast enough
 local function checkFps(sn)
-  local fps = GetFramerate and GetFramerate() or 999
+  local now = GetFramerate and GetFramerate() or 999
+  sn.grace = (sn.grace or 0) - 1
+  if sn.grace >= 0 then return end   -- the tab switch's own dip does not count
+  local list = sn.fps or {}
+  sn.fps = list
+  list[#list + 1] = now
+  if #list > FPS_SAMPLES then table.remove(list, 1) end
+  if #list < FPS_SAMPLES then return end
+  local fps = 0
+  for _, v in ipairs(list) do fps = fps + v end
+  fps = fps / #list
   if not sn.slow and fps < FPS_MIN then
     sn.slow = true
     stopSnow(sn)
@@ -250,12 +264,16 @@ function WI.AddFalling(host)
   snows[#snows + 1] = sn
   local function start()
     sn.slow = false
-    checkFps(sn)
+    sn.grace, sn.fps = FPS_GRACE, {}
     runSnow(sn)
     if sn.ticker then sn.ticker:Cancel() end
     sn.ticker = WI.On() and C_Timer.NewTicker(1, function() checkFps(sn) end) or nil
   end
   host:HookScript("OnShow", start)
+  -- Shown before its size was known (0 x 0 on a first open): start once it has one
+  host:HookScript("OnSizeChanged", function()
+    if host:IsVisible() and not sn.running and not sn.slow then runSnow(sn) end
+  end)
   host:HookScript("OnHide", function()
     if sn.ticker then sn.ticker:Cancel() sn.ticker = nil end
     stopSnow(sn)
