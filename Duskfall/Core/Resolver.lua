@@ -8,6 +8,8 @@
 --   4. list order (higher in the list first)
 -- Unset channels fall through to the next Look, then to the baseline. Values are offsets from
 -- the baseline unless the Look is absolute. Results are clamped.
+-- At dusk and dawn a Day + Night pair with no Dusk / Dawn setting of its own adds a candidate (see
+-- "Between day and night" below), ranked as those settings are.
 --
 -- Public: R.ActiveStyle(), R.Resolve(env) -> target, source, style, candidates,
 --         R.WithClarity(target, source, style) -> target with the Style's Clarity added
@@ -34,6 +36,93 @@ local function byRank(a, b)
   return a.index < b.index
 end
 
+-- Between day and night (1.3.3, Dukul): a place with a Day and a Night setting but no Dusk (or Dawn)
+-- one, for the same places and the same other conditions, would drop to the next setting (often the
+-- baseline) at dusk and dawn. style.between fills that gap: "blend" (nil, the default) slides from Day
+-- to Night across dusk and from Night to Day across dawn, done when night or day starts; "hold" keeps
+-- Day through dusk and Night through dawn; "own" leaves the gap as it was before 1.3.3.
+-- A blend moves with the clock: Detect looks again every game minute while a Look uses time, and that
+-- change fades over settings.timeFade like any other one the clock causes.
+local GAP = { dusk = { "day", "night" }, dawn = { "night", "day" } }   -- the period before, after
+
+-- Active When entries without the time of day, sorted: the "same other conditions" key. nil when a
+-- Look has a time of day other than one plain period, or several.
+local function timeAndRest(look)
+  local period, rest = nil, {}
+  for _, s in ipairs(look.when or {}) do
+    if s:sub(1, 1) ~= "~" then
+      local p = s:match("^time:(%a+)$")
+      if p then
+        if period then return nil end
+        period = p
+      elseif s:find("time:", 1, true) then
+        return nil
+      else
+        rest[#rest + 1] = s
+      end
+    end
+  end
+  if not period then return nil end
+  table.sort(rest)
+  local where = {}
+  for _, w in ipairs(look.where or {}) do
+    if w:sub(1, 1) ~= "~" then where[#where + 1] = w end
+  end
+  table.sort(where)
+  return period, table.concat(where, ",") .. "|" .. table.concat(rest, ",")
+end
+
+-- How far through the period the clock is, 0 - 1
+local function gapShare(env, period)
+  local b = (ns.cfg and ns.cfg.buckets) or ns.DEFAULTS.buckets
+  local from, to = b.dusk, b.night
+  if period == "dawn" then from, to = b.dawn, b.day end
+  local len = (to - from) % 24
+  if len <= 0 then return 1 end
+  local now = (env.hour or 12) + (env.min or 0) / 60
+  return math.max(0, math.min(1, ((now - from) % 24) / len))
+end
+
+-- Extra candidates for dusk / dawn: { look = the setting before, blendTo = the one after, share }
+local function gapCands(style, env, guid)
+  local mode = style.between or "blend"
+  local gap = GAP[env.period]
+  if mode == "own" or not gap then return nil end
+  local groups = {}
+  for i, look in ipairs(style.looks) do
+    if look.on ~= false and ns.ScopeOf(look.scope, guid) then
+      local period, key = timeAndRest(look)
+      if period then
+        local g = groups[key] or {}
+        groups[key] = g
+        if not g[period] then g[period] = { look = look, index = i, char = ns.ScopeOf(look.scope, guid) == "char" } end
+      end
+    end
+  end
+  local out
+  for _, g in pairs(groups) do
+    local before, after = g[gap[1]], g[gap[2]]
+    if before and after and not g[env.period] then
+      local w = S.LookWhere(before.look, env)
+      -- the other conditions, as the Look before has them (its own time is not true now)
+      local n = 1
+      for _, s in ipairs(before.look.when or {}) do
+        if s:sub(1, 1) ~= "~" and not s:find("time:", 1, true) then
+          n = n + 1
+          if not S.WhenMatch(s, env) then n = nil break end
+        end
+      end
+      if w and n then
+        out = out or {}
+        out[#out + 1] = { look = before.look, where = w, when = n, char = before.char and 1 or 0,
+          index = before.index, blendTo = mode == "blend" and after.look or nil,
+          share = mode == "blend" and gapShare(env, env.period) or nil }
+      end
+    end
+  end
+  return out
+end
+
 function R.Resolve(env)
   local style = R.ActiveStyle()
   local guid = ns.charKey
@@ -52,21 +141,35 @@ function R.Resolve(env)
       end
     end
   end
+  for _, c in ipairs(gapCands(style, env, guid) or {}) do cands[#cands + 1] = c end
   table.sort(cands, byRank)
 
   local base = ns.db.baseline or {}
+  -- The value of channel k from the candidates at i and below, else the baseline
+  local function from(i, k)
+    for j = i, #cands do
+      local c = cands[j]
+      local x = c.look.values and tonumber(c.look.values[k])
+      local y = c.blendTo and c.blendTo.values and tonumber(c.blendTo.values[k])
+      if x ~= nil or y ~= nil then
+        local a = x ~= nil and (c.look.absolute and x or (base[k] or 0) + x) or nil
+        local b = y ~= nil and (c.blendTo.absolute and y or (base[k] or 0) + y) or nil
+        if c.blendTo then
+          -- a value only one side sets blends with what the other side falls through to
+          local rest = (a == nil or b == nil) and from(j + 1, k) or nil
+          a, b = a or rest, b or rest
+          return a + (b - a) * (c.share or 0), c.look
+        end
+        return a, c.look
+      end
+    end
+    return base[k], nil
+  end
   local target, source = {}, {}
   for _, ch in ipairs(C.list) do
     local k = ch.key
-    local v = base[k]
-    for _, c in ipairs(cands) do
-      local x = c.look.values and tonumber(c.look.values[k])
-      if x ~= nil then
-        if c.look.absolute then v = x else v = (base[k] or 0) + x end
-        source[k] = c.look
-        break
-      end
-    end
+    local v, src = from(1, k)
+    source[k] = src
     target[k] = C.Clamp(k, v)
   end
   return target, source, style, cands
