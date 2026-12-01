@@ -1149,12 +1149,15 @@ end
 -- Now dot -------------------------------------------------------------------------------------
 -- A small round light for what is true where you stand right now (1.3.2, Dukul): above the time /
 -- weather / inside choice in simple Places, after a When label and on a Where row in the Look editor.
--- It never means "picked" (that is the gold). Orange, darker at the bottom (Dukul, 1.3.2: green = in
--- effect, red = off, orange = true here; gradient, green, white and blue were tried and dropped).
+-- Not the "picked" fill: a dot with a dark edge above the choice. Darker at the bottom (Dukul, 1.3.2:
+-- green = in effect, red = off, orange = true here; gradient, green, white and blue were tried then).
 -- Hover: "In effect where you are right now". (A slow pulse in the middle was tried and dropped,
 -- Dukul: not visible, not needed.)
+-- 1.3.3 trial (Dukul: "two states, let's use our colors"): Duskfall gold for true here, blue for
+-- has a setting. Orange (NOW_LO_ORANGE / NOW_HI_ORANGE) comes back if gold does not mesh.
 -- UI.NowDot(parent, size) -> frame (hidden; :SetShown)
-local NOW_LO, NOW_HI = { 0.95, 0.42, 0.05 }, { 1, 0.68, 0.22 }
+local NOW_LO_ORANGE, NOW_HI_ORANGE = { 0.95, 0.42, 0.05 }, { 1, 0.68, 0.22 }   -- luacheck: ignore
+local NOW_LO, NOW_HI = { 0.85, 0.58, 0.05 }, { 1, 0.86, 0.3 }
 UI.NOW_TIP_COLOR = "|cff40ff40"
 UI.SET_BLUE, UI.SET_TIP_COLOR = { 0.3, 0.42, 0.95 }, "|cff7f9cff"   -- "has a setting here" (1.3.3)
 local function paintNow(d)
@@ -1182,9 +1185,9 @@ function UI.NowDot(parent, size)
   d.core:SetPoint("CENTER")
   paintNow(d)
   d.now, d.set = true, false
-  -- What the dot says (1.3.3, Dukul's sketch): now = true where you stand (orange, dark edge);
-  -- set = that choice already has a setting here (a smaller blue dot alone, or a blue ring round the
-  -- orange when both). One dot in one spot, so the rows' gaps never hold two.
+  -- What the dot says (1.3.3, Dukul's sketch): now = true where you stand (gold, dark edge);
+  -- set = that choice already has a setting here (a blue dot alone, or a blue ring round the gold
+  -- when both). One dot in one spot, so the rows' gaps never hold two.
   function d:SetState(now, set)
     self.now, self.set = now and true or false, set and true or false
     if self.now then
@@ -1199,12 +1202,15 @@ function UI.NowDot(parent, size)
         self.rim:SetSize(size + 1, size + 1)
       end
     else
-      self.core:SetTexture(UI.ART .. "Shapes\\dot")
-      self.core:SetVertexColor(UI.SET_BLUE[1], UI.SET_BLUE[2], UI.SET_BLUE[3], 1)
-      self.core:SetSize(size - 1, size - 1)
-      self.halo:Hide()
-      self.rim:SetVertexColor(0, 0, 0, 0.45)
-      self.rim:SetSize(size, size)
+      -- Set only: the gold dot's size and glow, in blue with a lighter blue edge (Dukul, 1.3.3 trial)
+      local b = UI.SET_BLUE
+      local file = UI.ART .. "Shapes\\dot"
+      UI.Gradient(self.core, "VERTICAL", { b[1] * 0.7, b[2] * 0.7, b[3] * 0.8 }, { b[1] * 1.2, b[2] * 1.2, 1 }, file)
+      UI.Gradient(self.halo, "VERTICAL", { b[1], b[2], b[3], 0.25 }, { b[1], b[2], b[3], 0.25 }, file)
+      self.core:SetSize(size, size)
+      self.halo:Show()
+      self.rim:SetVertexColor(UI.RING_BLUE[1], UI.RING_BLUE[2], UI.RING_BLUE[3], 1)
+      self.rim:SetSize(size + 1, size + 1)
     end
     self:SetShown(self.now or self.set)
   end
