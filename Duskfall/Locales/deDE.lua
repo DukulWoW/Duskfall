@@ -74,7 +74,7 @@ L["AI_STARTER_USED"] = "Stil „%s“ wird verwendet: Dunkle Orte und Nächte si
 L["AI_DUNGEONS"] = "Dungeons und Schlachtzüge"
 L["AI_ZONES"] = "Dunkle Zonen (Gamma %s)"
 L["AI_BASE_ASK"] = "%s hat das Bild schon aufgehellt, als Duskfall deine Ausgangswerte übernommen hat (Gamma %s, Helligkeit %d, Kontrast %d). Stattdessen deine eigenen Einstellungen von vorher verwenden (Gamma %s, Helligkeit %d, Kontrast %d)?"
-L["AI_BASE_DONE"] = "deine Ausgangswerte sind jetzt deine eigenen Einstellungen von vor dem anderen Addon. Du kannst sie unter Einstellungen > Ausgangswerte ändern."
+L["AI_BASE_DONE"] = "Deine Ausgangswerte sind jetzt deine eigenen Einstellungen von vor dem anderen Addon. Du kannst sie unter Einstellungen > Ausgangswerte ändern."
 
 -- Chat: slash commands (the commands and their words stay English) -----------------------------
 L["SL_NOT_READY"] = "Noch nicht bereit."

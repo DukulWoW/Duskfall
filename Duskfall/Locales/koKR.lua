@@ -73,7 +73,7 @@ L["AI_STARTER_NONE"] = "시작 스타일에 해당하는 장소를 찾지 못했
 L["AI_STARTER_USED"] = "\"%s\" 스타일 사용 중: 어두운 장소와 밤이 조금 더 밝아집니다. 스타일 탭에서 변경할 수 있습니다."
 L["AI_DUNGEONS"] = "던전과 공격대"
 L["AI_ZONES"] = "어두운 지역 (감마 %s)"
-L["AI_BASE_ASK"] = "Duskfall이 기본 설정을 가져올 때 %s이(가) 이미 화면을 밝게 하고 있었습니다 (감마 %s, 밝기 %d, 대비 %d). 대신 그 전의 내 설정(감마 %s, 밝기 %d, 대비 %d)을 사용할까요?"
+L["AI_BASE_ASK"] = "Duskfall이 기본 설정을 가져올 때 %s이(가) 이미 화면을 밝게 하고 있었습니다 (감마 %s, 밝기 %d, 대비 %d). 대신 그전의 내 설정(감마 %s, 밝기 %d, 대비 %d)을 사용할까요?"
 L["AI_BASE_DONE"] = "기본 설정이 이제 다른 애드온을 쓰기 전의 내 설정입니다. 설정 > 기본 설정에서 바꿀 수 있습니다."
 
 -- Chat: slash commands (the commands and their words stay English) -----------------------------
