@@ -80,7 +80,7 @@ local function statusText()
     local v = cur[ch.key]
     local s = ch.short .. " " .. (v and C.Format(ch.key, v) or "-")
     if st.held[ch.key] ~= nil then s = "|cffd09060" .. s .. "|r"
-    elseif st.source and st.source[ch.key] then s = "|cffc8b070" .. s .. "|r" end
+    elseif ns.ChannelSet and ns.ChannelSet(ch.key) then s = "|cffc8b070" .. s .. "|r" end
     vals[#vals + 1] = s
   end
   local onoff = ""

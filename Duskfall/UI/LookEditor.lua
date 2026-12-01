@@ -174,12 +174,18 @@ function E.Create(parent, hooks)
   local refreshNow, refreshPreviewButton
 
   local function previewTarget()
-    local target = R.Resolve(D.state.env or S.Snapshot())
+    local target, _, _, cands = R.Resolve(D.state.env or S.Snapshot())
+    -- Adds on top (1.4.0): what wins here plus this Look's change at full strength
+    local mine
+    if look.stack then
+      for _, c in ipairs(cands or {}) do if c.look == look then mine = c end end
+    end
     for _, ch in ipairs(C.list) do
       local k = ch.key
       local v = look.values and tonumber(look.values[k])
       if v ~= nil then
-        if look.absolute then target[k] = C.Clamp(k, v) else target[k] = C.Clamp(k, baseOf(k) + v) end
+        if look.stack then target[k] = C.Clamp(k, target[k] - (mine and v * (mine.share or 1) or 0) + v)
+        elseif look.absolute then target[k] = C.Clamp(k, v) else target[k] = C.Clamp(k, baseOf(k) + v) end
       end
     end
     return target
@@ -327,6 +333,8 @@ function E.Create(parent, hooks)
       apply()
     end }))
   absCheck:SetPoint("LEFT", valHead, "RIGHT", 16, 0)
+  -- Adds on top always uses offsets (1.4.0)
+  add({ Refresh = function() absCheck:SetEnabled(not look.stack) end })
 
   local paste
   local copy = UI.Button(col1, L["BTN_COPY"], 56, function()
@@ -695,6 +703,26 @@ function E.Create(parent, hooks)
   local whenTip = UI.Label(col2, L["LE_ALL_OF"])
   whenTip:SetPoint("LEFT", whenHead, "RIGHT", 8, 0)
   whenTip:SetTextColor(0.65, 0.65, 0.65)
+
+  -- Adds on top (1.4.0, Dukul): the change goes on top of whatever wins, instead of competing. Here
+  -- for room (the Values line is full). Switching on turns fixed values into offsets, screen unchanged.
+  local stackCheck = add(UI.Check(col2, { label = L["LE_STACK"], tip = L["LE_STACK_TIP"],
+    get = function() return look.stack end,
+    set = function(v)
+      if v and look.absolute then
+        look.values = look.values or {}
+        for _, ch in ipairs(C.list) do
+          local x = tonumber(look.values[ch.key])
+          if x ~= nil then look.values[ch.key] = round(ch.key, x - baseOf(ch.key)) end
+        end
+        look.absolute = false
+      end
+      look.stack = v and true or nil
+      refreshAll()
+      apply()
+    end }))
+  -- level with the header's middle, as the Absolute switch is with Values
+  stackCheck:SetPoint("RIGHT", col2, "TOPRIGHT", 0, -4 - math.floor((whenHead:GetStringHeight() or 14) / 2 + 0.5))
 
   -- Rows (1.3.2: Torch and Weather added, rows 2 px tighter so "Here now" still fits the card):
   -- 0-3 the yes / no switches (Torch beside Ghost), 4 Weather | Time, 5 custom time, 6 Here now

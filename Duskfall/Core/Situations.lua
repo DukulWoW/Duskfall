@@ -84,10 +84,12 @@ end
 -- The game reports no fog: mist and shade are not weather.
 S.WEATHER = { "rain", "snow", "sand", "other" }
 local WEATHER_OF = { [1] = "rain", [2] = "snow", [3] = "sand", [4] = "other" }
+-- Returns the kind and the intensity (a float, 0.85 seen in Stormwind rain; 1.4.0 scales "Adds on top").
 local function weatherNow()
   local w = C_Weather and C_Weather.GetCurrentWeather and C_Weather.GetCurrentWeather()
-  if type(w) ~= "table" or not w.type or (tonumber(w.intensity) or 0) <= 0 then return nil end
-  return WEATHER_OF[w.type] or (w.type ~= 0 and "other" or nil)
+  local i = type(w) == "table" and tonumber(w.intensity) or 0
+  if type(w) ~= "table" or not w.type or i <= 0 then return nil, 0 end
+  return WEATHER_OF[w.type] or (w.type ~= 0 and "other" or nil), i
 end
 
 -- A subzone named like its zone is no part of it: the game gives unnamed spots the city's own name
@@ -119,7 +121,7 @@ function S.Snapshot()
   env.underwater = (IsSubmerged and IsSubmerged()) and true or false
   env.ghost = UnitIsGhost("player") and true or false
   env.torch = hasTorch()
-  env.weather = weatherNow()   -- "rain" / "snow" / "sand" / "other", or nil (clear)
+  env.weather, env.wxIntensity = weatherNow()   -- "rain" / "snow" / "sand" / "other", or nil (clear); 0 - 1
   env.hour, env.min = clock()
   env.period = S.Period(env.hour)
   return env
@@ -221,6 +223,22 @@ function S.LookWhen(look, env)
     end
   end
   return n
+end
+
+-- Adds on top (1.4.0, Dukul): a Look with an active weather condition (any bad weather or one kind)
+-- follows how heavy the weather is: full from intensity WX_FULL up, less below, nothing when clear.
+-- 1 for every other Look. "Clear" (!weather) is no weather to follow.
+local WX_FULL = 0.8
+function S.HasWeather(look)
+  for _, s in ipairs(look.when or {}) do
+    if s == "weather" or s:match("^weather:") then return true end
+  end
+  return false
+end
+
+function S.WeatherShare(look, env)
+  if not S.HasWeather(look) then return 1 end
+  return math.max(0, math.min(1, (tonumber(env.wxIntensity) or 0) / WX_FULL))
 end
 
 function S.UsesTime(look)

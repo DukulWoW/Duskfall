@@ -182,6 +182,8 @@ local function newLook(sh)
   if sh.weather then when[#when + 1] = WEATHER_WHEN[sh.weather] end
   local look = { id = ns.NewID("l"), name = describe(sh), on = true, scope = { global = true }, absolute = false,
                  where = sh.key and { sh.key } or {}, when = when, values = {} }
+  -- Everywhere with a weather or time of day adds on top (1.4.0), as the Everywhere buttons make it
+  if not sh.key and (sh.weather or sh.time) then look.stack = true end
   table.insert(R.ActiveStyle().looks, look)
   return look
 end
@@ -204,6 +206,7 @@ end
 -- Does the Look set every one of its values where the player is now?
 local function wins(look, env)
   if S.LookWhere(look, env) == nil or S.LookWhen(look, env) == nil then return false, false end
+  if look.stack then return true, true end   -- adds on top (1.4.0): never outranked
   local _, source = R.Resolve(env)
   for k in pairs(look.values or {}) do
     if source[k] ~= look then return false, true end
@@ -993,7 +996,7 @@ function SP.Create(parent, hooks)
 
   local function refreshList()
     local live = {}
-    for _, look in pairs(D.state.source or {}) do live[look] = true end
+    for _, look in ipairs(ns.ActiveLooks()) do live[look] = true end
     local rows = {}
     local function hit(label) return query == "" or label:find(query, 1, true) ~= nil end
     for _, look in ipairs(R.ActiveStyle().looks) do
@@ -1056,14 +1059,8 @@ function SP.Create(parent, hooks)
       nowText:SetText("|cffff4040" .. L["SP_OFF"] .. "|r")
       return
     end
-    local names, seen = {}, {}
-    for _, ch in ipairs(C.list) do
-      local look = D.state.source and D.state.source[ch.key]
-      if look and not seen[look] then
-        seen[look] = true
-        names[#names + 1] = lookLabel(look)
-      end
-    end
+    local names = {}
+    for _, look in ipairs(ns.ActiveLooks()) do names[#names + 1] = lookLabel(look) end
     if #names == 0 then nowText:SetText(L["SP_IN_EFFECT"]:format(GREY .. L["SP_NORMAL"] .. "|r"))
     else nowText:SetText(L["SP_IN_EFFECT"]:format(GREEN .. table.concat(names, ", ") .. "|r")) end
   end

@@ -146,6 +146,7 @@ local function liveSets()
   local st = D.state
   local active, matching = {}, {}
   for _, look in pairs(st.source or {}) do active[look] = true end
+  for _, c in ipairs(R.LiveAdds(st.cands)) do active[c.look] = true end   -- adds on top (1.4.0)
   for _, c in ipairs(st.cands or {}) do matching[c.look] = true end
   return active, matching
 end
@@ -793,7 +794,8 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
   UI.AutoHideScroll(lookBox, lookScroll)
 
   -- Quick-add: values = what is on screen where it differs from what Duskfall shows (as /dusk save).
-  local function quickAdd(when, nameKey)
+  -- stack: the new Look adds on top (1.4.0: the Everywhere buttons)
+  local function quickAdd(when, nameKey, stack)
     if not selKey then return end
     local style = R.ActiveStyle()
     local every = selKey == EVERY
@@ -817,7 +819,7 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
     end
     local name = nameKey and L[nameKey]:format(placeName(selKey)) or placeName(selKey)
     local look = { id = ns.NewID("l"), name = name, on = true, scope = { global = true }, absolute = false,
-                   where = every and {} or { selKey }, when = when, values = values }
+                   where = every and {} or { selKey }, when = when, values = values, stack = stack or nil }
     table.insert(style.looks, look)
     if n > 0 then ns.Print(L["PL_ADDED"], name) end
     changed("places")
@@ -843,7 +845,7 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
     { { "weather:snow" }, "PL_EVERY_SNOW", "PL_EVERY_SNOW_TIP", "SP_WX_SNOW" },
     { { "time:night" }, "PL_EVERY_NIGHT", "PL_EVERY_NIGHT_TIP", "SP_AT_NIGHT" },
   }) do
-    local b = UI.Button(detail, L[a[2]], 90, function() quickAdd(a[1], a[4]) end)
+    local b = UI.Button(detail, L[a[2]], 90, function() quickAdd(a[1], a[4], true) end)
     if i == 1 then b:SetPoint("BOTTOMLEFT", detail, "BOTTOMLEFT", 0, 10)
     else b:SetPoint("LEFT", everyAdd[i - 1], "RIGHT", 8, 0) end
     UI.Tooltip(b, L[a[2]], L[a[3]])

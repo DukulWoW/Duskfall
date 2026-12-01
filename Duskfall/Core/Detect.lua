@@ -39,10 +39,20 @@ local function signature(env)
     b(env.torch), tostring(env.weather),   -- 1.3.2: picked up by the 0.5 s tick like the rest
   }
   local base = table.concat(parts, "|")
-  if usesTime(R.ActiveStyle()) then return base .. "|" .. env.hour .. ":" .. env.min, base end
+  local style = R.ActiveStyle()
+  -- Adds on top with weather (1.4.0): how heavy the weather is, in 5 % steps. Outside base, so a
+  -- change of strength fades slowly, as the clock's changes do.
+  local wx = ""
+  for _, look in ipairs(style.looks) do
+    if look.stack and look.on ~= false and S.HasWeather(look) then
+      wx = "|wx" .. math.floor(S.WeatherShare(look, env) * 20 + 0.5)
+      break
+    end
+  end
+  if usesTime(style) then return base .. "|" .. env.hour .. ":" .. env.min .. wx, base end
   -- The time of day always (1.3.2): the window's now dots follow it even with no Look using time.
   -- Outside base, so it counts as a time-only change (the target stays the same, nothing moves).
-  return base .. "|" .. tostring(env.period), base
+  return base .. "|" .. tostring(env.period) .. wx, base
 end
 
 function D.ClearHolds()

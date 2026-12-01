@@ -8,7 +8,7 @@
 -- day and weather; none ticked = the icon only.
 -- Bars that pass the wheel on call dataobj.OnMouseWheel (XIV_Databar_Continued); for the others the
 -- bar's button gets a wheel script while our tooltip shows on it, only when it has none of its own.
--- Public: ns.ActiveLooks(), ns.StateText(), ns.HereText(), ns.TimeText(), ns.ValuesText(), ns.LauncherClick(button),
+-- Public: ns.ActiveLooks(), ns.ChannelSet(k), ns.StateText(), ns.HereText(), ns.TimeText(), ns.ValuesText(), ns.LauncherClick(button),
 --         ns.FillTooltip(tooltip), ns.UpdateMinimapButton(), ns.UpdateBroker()
 -- Globals for the TOC: Duskfall_OnAddonCompartmentClick / Enter / Leave
 local ADDON, ns = ...
@@ -20,7 +20,8 @@ local DBIcon = LibStub and LibStub("LibDBIcon-1.0", true)
 local NAME = "Duskfall"   --noloc
 local TITLE = "|cff9fb4ffDuskfall|r"
 
--- The Looks that set a channel right now, in channel order, each once.
+-- The Looks that set a channel right now, in channel order, each once, then those that add on top
+-- (1.4.0).
 function ns.ActiveLooks()
   local out, seen = {}, {}
   local src = D.state.source or {}
@@ -31,7 +32,22 @@ function ns.ActiveLooks()
       out[#out + 1] = look
     end
   end
+  for _, c in ipairs(ns.Resolver.LiveAdds(D.state.cands)) do
+    if not seen[c.look] then
+      seen[c.look] = true
+      out[#out + 1] = c.look
+    end
+  end
   return out
+end
+
+-- Does anything set or change channel k right now (a winner, or a Look adding on top)?
+function ns.ChannelSet(k)
+  if D.state.source and D.state.source[k] then return true end
+  for _, c in ipairs(ns.Resolver.LiveAdds(D.state.cands)) do
+    if c.look.values[k] ~= nil then return true end
+  end
+  return false
 end
 
 -- "Off", "Previewing", the names of the Looks in effect, or "Baseline".

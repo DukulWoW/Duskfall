@@ -144,8 +144,7 @@ end
 local rings = {}
 
 local function ringWanted()
-  return ns.cfg and ns.cfg.enabled and ns.cfg.ringGlow ~= false and ns.Detect.state.source
-    and next(ns.Detect.state.source) ~= nil
+  return ns.cfg and ns.cfg.enabled and ns.cfg.ringGlow ~= false and ns.ActiveLooks and #ns.ActiveLooks() > 0
 end
 
 -- host: the frame it lives on; anchor: the region it centres on; size: its width and height.

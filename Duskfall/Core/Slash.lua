@@ -122,6 +122,11 @@ local function status()
     local src = st.source and st.source[k]
     local from = L["SL_FROM_BASELINE"]
     if src then from = L["SL_FROM_LOOK"]:format(src.name or "?") end
+    for _, c in ipairs(ns.Resolver.LiveAdds(st.cands)) do   -- adds on top (1.4.0)
+      if c.look.values[k] ~= nil then
+        from = from .. " + " .. (c.look.name or "?") .. ((c.share or 1) < 1 and string.format(" %d%%", c.share * 100 + 0.5) or "")   --noloc
+      end
+    end
     local held = ""
     if st.held[k] ~= nil then held = "  |cffff9f40" .. L["SL_HELD"]:format(fmtValue(k, st.held[k])) .. "|r" end
     print(string.format("  %s: %s  %s%s|r%s", ch.label, fmtValue(k, cur[k]), G,

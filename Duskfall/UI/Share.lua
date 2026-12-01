@@ -1,6 +1,7 @@
 -- Duskfall UI/Share.lua: Export and Import of one setting (a Look) or a whole Style as a line of
 -- text, to keep or to give to a friend (Dukul, 2026-11-26).
---   Look:  Duskfall:1:look:<name>^<where,...>^<when,...>^<absolute 0/1>^g=0.05,b=6,c=8,bl=-0.8
+--   Look:  Duskfall:1:look:<name>^<where,...>^<when,...>^<absolute 0/1, 2 = adds on top>^g=0.05,b=6,c=8,bl=-0.8
+--          (2 since 1.4.0: older versions read it as offsets, the nearest they have)
 --   Style: Duskfall:1:style:<name>^<mode>^<fade s>^<to dark s>^<dark dip>^<to light s>^<light glare>;<look>;<look>...
 --          (each <look> as above, without the "Duskfall:1:look:" in front)
 -- Fields are %-escaped for ^ , ; | and %. No "|" anywhere: edit boxes read it as a colour code. Place keys are map / instance IDs (the same for every
@@ -53,7 +54,7 @@ local function lookBody(look)
     if v ~= nil then vals[#vals + 1] = SHORT[ch.key] .. "=" .. num(v) end
   end
   return table.concat({ esc(look.name or ""), table.concat(where, ","), table.concat(when, ","),
-    look.absolute and "1" or "0", table.concat(vals, ",") }, "^")
+    look.stack and "2" or (look.absolute and "1" or "0"), table.concat(vals, ",") }, "^")
 end
 
 function Share.ExportLook(look)
@@ -96,7 +97,7 @@ local function parseLook(body)
   local f = split(body, "^")
   if #f < 5 then return nil end
   local look = { id = ns.NewID("l"), name = unesc(f[1]), on = true, scope = { global = true },
-                 absolute = f[4] == "1", where = {}, when = {}, values = {} }
+                 absolute = f[4] == "1", stack = f[4] == "2" or nil, where = {}, when = {}, values = {} }
   for _, s in ipairs(split(f[2], ",")) do
     s = unesc(s)
     if validWhere(s) then look.where[#look.where + 1] = s end
@@ -150,6 +151,7 @@ function Share.Import(text)
     local style = R.ActiveStyle()
     for _, l in ipairs(style.looks) do
       if UI.ScopeIsGlobal(l.scope) and (l.absolute and true or false) == look.absolute
+        and (l.stack and true or false) == (look.stack and true or false)
         and sameList(l.where or {}, look.where) and sameList(l.when or {}, look.when) then
         l.values = look.values
         changed()

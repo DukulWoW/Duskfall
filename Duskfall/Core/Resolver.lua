@@ -8,11 +8,15 @@
 --   4. list order (higher in the list first)
 -- Unset channels fall through to the next Look, then to the baseline. Values are offsets from
 -- the baseline unless the Look is absolute. Results are clamped.
+-- Adds on top (1.4.0, Dukul): a Look with look.stack does not compete. Its values are offsets added
+-- to whatever the ranking gives (a winner or the baseline), scaled by S.WeatherShare when it has a
+-- weather condition; several add up, then the result is clamped. It is never absolute.
 -- At dusk and dawn a Day + Night pair with no Dusk / Dawn setting of its own adds a candidate (see
 -- "Between day and night" below), ranked as those settings are.
 --
 -- Public: R.ActiveStyle(), R.Resolve(env) -> target, source, style, candidates,
 --         R.WithClarity(target, source, style) -> target with the Style's Clarity added
+--         cands holds the Looks that add on top too (c.stack, c.share); R.Adds(cands, k) -> their sum for k
 local ADDON, ns = ...
 local R = {}
 ns.Resolver = R
@@ -90,7 +94,7 @@ local function gapCands(style, env, guid)
   if mode == "own" or not gap then return nil end
   local groups = {}
   for i, look in ipairs(style.looks) do
-    if look.on ~= false and ns.ScopeOf(look.scope, guid) then
+    if look.on ~= false and not look.stack and ns.ScopeOf(look.scope, guid) then
       local period, key = timeAndRest(look)
       if period then
         local g = groups[key] or {}
@@ -123,6 +127,25 @@ local function gapCands(style, env, guid)
   return out
 end
 
+function R.Adds(cands, k)
+  local sum = 0
+  for _, c in ipairs(cands or {}) do
+    local x = c.stack and c.look.values and tonumber(c.look.values[k])
+    if x then sum = sum + x * (c.share or 1) end
+  end
+  return sum
+end
+
+-- The Looks that add on top and change something right now (share above 0), in list order.
+function R.LiveAdds(cands)
+  local out = {}
+  for _, c in ipairs(cands or {}) do
+    if c.stack and (c.share or 1) > 0 and c.look.values and next(c.look.values) then out[#out + 1] = c end
+  end
+  table.sort(out, function(a, b) return a.index < b.index end)
+  return out
+end
+
 function R.Resolve(env)
   local style = R.ActiveStyle()
   local guid = ns.charKey
@@ -136,7 +159,9 @@ function R.Resolve(env)
         if w and n then
           local isChar = 0
           if sc == "char" then isChar = 1 end
-          cands[#cands + 1] = { look = look, where = w, when = n, char = isChar, index = i }
+          local c = { look = look, where = w, when = n, char = isChar, index = i }
+          if look.stack then c.stack, c.share = true, S.WeatherShare(look, env) end
+          cands[#cands + 1] = c
         end
       end
     end
@@ -151,6 +176,7 @@ function R.Resolve(env)
       local c = cands[j]
       local x = c.look.values and tonumber(c.look.values[k])
       local y = c.blendTo and c.blendTo.values and tonumber(c.blendTo.values[k])
+      if c.stack then x, y = nil, nil end   -- adds on top: R.Adds, not the ranking
       if x ~= nil or y ~= nil then
         local a = x ~= nil and (c.look.absolute and x or (base[k] or 0) + x) or nil
         local b = y ~= nil and (c.blendTo.absolute and y or (base[k] or 0) + y) or nil
@@ -170,6 +196,8 @@ function R.Resolve(env)
     local k = ch.key
     local v, src = from(1, k)
     source[k] = src
+    local add = R.Adds(cands, k)
+    if add ~= 0 then v = (v or 0) + add end
     target[k] = C.Clamp(k, v)
   end
   return target, source, style, cands
