@@ -148,6 +148,7 @@ local obj
 if LDB then
   obj = LDB:NewDataObject(NAME, {
     type = "data source",   --noloc
+    tocname = ADDON,   -- 1.3.3: bars that group by addon (XIV Databar) put it under Duskfall, not "Other"
     icon = UI.ART .. "icon",
     label = NAME,
     text = "",

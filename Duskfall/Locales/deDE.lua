@@ -865,6 +865,7 @@ L["PN_133_01"] = "Weitere Licht-Addons können ihre Einstellungen als neuen Stil
 L["PN_133_02"] = "Einstellungen für Tag und Nacht gehen in der Abenddämmerung und im Morgengrauen ineinander über, wenn ein Ort keine eigene Einstellung dafür hat (vorher galten dann deine eigenen Einstellungen). Erweiterter Modus: stattdessen Halten oder deine eigenen Einstellungen, je Stil."
 L["PN_133_04"] = "Du wechselst von einem Licht-Addon, das auch Grafikeinstellungen geändert hat (Schatten, Umgebungsverdeckung und Ähnliches)? Duskfall sagt es dir und holt deine eigenen zurück, sobald das Addon aus ist."
 L["PN_133_05"] = "Orte (einfach): Ein blauer Punkt zeigt, welche Wahlen hier schon eine Einstellung haben, du musst dich also nicht mehr durchklicken. Gold mit blauem Ring: eingestellt und trifft gerade zu. Der Punkt für das, was hier zutrifft, ist jetzt golden."
+L["PN_133_06"] = "Broker-Leisten, die ihre Liste nach Addons sortieren, zeigen Duskfall unter seinem eigenen Namen statt unter „Andere“."
 L["PN_133_03"] = "Einstellungen > Ausgangswerte zeigt die neuen Werte, sobald du sie in der Kalibrierung speicherst oder deine Ausgangswerte auf andere Weise änderst."
 L["PN_130_04"] = "Duskfall spricht jetzt auch Spanisch, Koreanisch, Japanisch und Ukrainisch. Japanisch und Ukrainisch (dafür gibt es keinen Spielclient) wählst du in den Einstellungen."
 L["PN_130_06"] = "Klarheit: Der Kontrast steigt mit dem Licht, damit ein helleres Bild klar bleibt statt grau. Ein Regler pro Stil (Reiter Stile); neue Stile beginnen bei der Hälfte."

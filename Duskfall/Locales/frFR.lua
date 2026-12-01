@@ -865,6 +865,7 @@ L["PN_133_01"] = "D’autres addons d’éclairage peuvent apporter leurs régla
 L["PN_133_02"] = "Les réglages Jour et Nuit se fondent l’un dans l’autre au crépuscule et à l’aube, quand un lieu n’a pas son propre réglage Crépuscule ou Aube (avant, ces moments revenaient à vos propres réglages). Mode avancé : Maintenir ou vos propres réglages à la place, par style."
 L["PN_133_04"] = "Vous quittez un addon d’éclairage qui modifiait aussi des réglages graphiques (ombres, occlusion ambiante, etc.) ? Duskfall vous le signale et remet les vôtres une fois cet addon désactivé."
 L["PN_133_05"] = "Lieux (simple) : un point bleu montre les choix qui ont déjà un réglage ici, plus besoin de cliquer sur chacun. Doré avec un anneau bleu : réglé, et vrai en ce moment. Le point de ce qui est vrai ici est maintenant doré."
+L["PN_133_06"] = "Les barres de broker qui trient leur liste par addon affichent Duskfall sous son propre nom au lieu de « Autre »."
 L["PN_133_03"] = "Paramètres > Référence affiche les nouvelles valeurs dès que vous les enregistrez dans l’étalonnage, ou que vous changez votre référence d’une autre façon."
 L["PN_130_04"] = "Duskfall parle aussi espagnol, coréen, japonais et ukrainien. Le japonais et l’ukrainien (le jeu n’a pas de client dans ces langues) se choisissent dans les Paramètres."
 L["PN_130_06"] = "Clarté : le contraste monte avec la lumière, pour qu’une image plus claire reste nette au lieu de grise. Un curseur par style (onglet Styles) ; les nouveaux styles commencent à la moitié."

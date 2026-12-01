@@ -950,6 +950,7 @@ L["PN_133_01"] = "More lighting addons can bring their settings along as a new S
 L["PN_133_02"] = "Day and night settings blend into each other at dusk and dawn, where a place has no Dusk or Dawn setting of its own (before, those times went back to your own settings). Advanced mode: Hold or your own settings instead, per Style."
 L["PN_133_04"] = "Switching from a lighting addon that also changed graphics settings (shadows, ambient occlusion and the like)? Duskfall tells you, and puts your own back once that addon is off."
 L["PN_133_05"] = "Places (simple): a blue dot shows which choices already have a setting here, so you no longer have to click through them. Gold with a blue ring: set, and true right now. The dot for what is true here is gold now."
+L["PN_133_06"] = "Broker bars that sort their list by addon show Duskfall under its own name instead of \"Other\"."
 L["PN_133_03"] = "Settings > Baseline shows the new values as soon as you save them in Calibrate, or change your baseline any other way."
 L["PN_130_04"] = "Duskfall speaks Spanish, Korean, Japanese and Ukrainian too. Japanese and Ukrainian (the game has no client for them) are picked in Settings."
 L["PN_130_06"] = "Clarity: Contrast rises with the light, so a brighter screen stays crisp instead of grey. One slider per Style (Styles tab); new Styles start at half."

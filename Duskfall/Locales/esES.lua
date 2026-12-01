@@ -865,6 +865,7 @@ L["PN_133_01"] = "Más complementos de iluminación pueden traer sus ajustes com
 L["PN_133_02"] = "Los ajustes de Día y Noche se funden entre sí al atardecer y al amanecer cuando un lugar no tiene un ajuste propio para esas horas (antes, esas horas volvían a tus propios ajustes). Modo avanzado: Mantener o tus propios ajustes en su lugar, por estilo."
 L["PN_133_04"] = "¿Vienes de un complemento de iluminación que también cambiaba ajustes gráficos (sombras, oclusión ambiental y similares)? Duskfall te avisa y recupera los tuyos cuando ese complemento está desactivado."
 L["PN_133_05"] = "Lugares (simple): un punto azul muestra qué opciones ya tienen un ajuste aquí, así que ya no hace falta pulsarlas una a una. Dorado con un anillo azul: ajustado y se cumple ahora mismo. El punto de lo que se cumple aquí ahora es dorado."
+L["PN_133_06"] = "Las barras de broker que ordenan su lista por complemento muestran Duskfall con su propio nombre en lugar de «Otros»."
 L["PN_133_03"] = "Ajustes > Valores de referencia muestra los nuevos valores en cuanto los guardas en la calibración o cambias tus valores de referencia de otra forma."
 L["PN_130_04"] = "Duskfall también está disponible en español, coreano, japonés y ucraniano. El japonés y el ucraniano (el juego no tiene cliente en esos idiomas) se eligen en los Ajustes."
 L["PN_130_06"] = "Claridad: el contraste sube con la luz, para que una pantalla más clara siga nítida en lugar de gris. Un control por estilo (pestaña Estilos); los estilos nuevos empiezan en la mitad."

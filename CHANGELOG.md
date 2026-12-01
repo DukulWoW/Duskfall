@@ -10,5 +10,8 @@ Softer evenings, and an easier move from other lighting addons.
 - Switching from a lighting addon that also changed graphics settings (shadows, ambient occlusion and the like)? Duskfall tells you, and puts your own back once that addon is off.
 - Places (simple): a blue dot shows which choices already have a setting here, so you no longer have to click through them. Gold with a blue ring: set, and true right now. The dot for what is true here is gold now.
 
+### Changes
+- Broker bars that sort their list by addon show Duskfall under its own name instead of "Other".
+
 ### Fixes
 - Settings > Baseline shows the new values as soon as you save them in Calibrate, or change your baseline any other way.
