@@ -5,13 +5,15 @@
 --   HDRPeakBrightness    nits       the screen's peak (default 400), used when useHDRPeakBrightness = 1
 --   HDRBrightness        nits       paper white, normal white (default 203), used when useHDRBrightness = 1
 --   HDRFactor            0.5 - 3    HDR strength (default 2)
--- RenderFormat is left alone (what its numbers mean is unknown). These are game-wide, not per place.
+--   RenderFormat         1 / 2 / 3  10-bit, 16-bit float (default), 32-bit float (1.3.4; 0 = 8-bit is not
+--                                  accepted, 4 and up fall back to 2: Dukul's probe, 2026-12-01)
+-- These are game-wide, not per place.
 local ADDON, ns = ...
 local L = ns.L
 local UI, W = ns.UI, ns.Window
 
 local DEFAULTS = { HDROutput = 0, HDRPeakBrightness = 400, useHDRPeakBrightness = 0, HDRBrightness = 203,
-                   useHDRBrightness = 0, HDRFactor = 2 }
+                   useHDRBrightness = 0, HDRFactor = 2, RenderFormat = 2 }
 local RANGE = { HDRPeakBrightness = { 200, 4000, 50 }, HDRBrightness = { 80, 500, 5 }, HDRFactor = { 0.5, 3, 0.1 } }
 
 local function has(cvar) return C_CVar and C_CVar.GetCVar and C_CVar.GetCVar(cvar) ~= nil end
@@ -102,7 +104,8 @@ W.AddTab("hdr", "HDR", function(page)
     return sl, useCvar and controls[#controls] or nil
   end
   local nits = function(v) return L["HDR_NITS"]:format(v) end
-  local s1, u1 = row("HDRPeakBrightness", "useHDRPeakBrightness", L["HDR_PEAK"], L["HDR_PEAK_TIP"], nits)
+  local s1, u1 = row("HDRPeakBrightness", "useHDRPeakBrightness", L["HDR_PEAK"],
+    L["HDR_PEAK_TIP"] .. "\n" .. L["HDR_PEAK_CAP"], nits)
   local s2, u2 = row("HDRBrightness", "useHDRBrightness", L["HDR_PAPER"], L["HDR_PAPER_TIP"], nits)
   local s3 = row("HDRFactor", nil, L["DS_STRENGTH"], L["HDR_FACTOR_TIP"],
     function(v) return string.format("%.1f", v) end)
@@ -111,6 +114,14 @@ W.AddTab("hdr", "HDR", function(page)
   local w = FULL_W - 16 - 24 - useW - 24
   -- (each "Use it" hangs off its own slider's right edge, so it moves with the width)
   for _, sl in ipairs({ s1, s2, s3 }) do sl:SetWidth(w) end
+
+  -- Render format (1.3.4, Dukul), left under the box; Reset stays right
+  local rf = UI.Dropdown(page, 220, { label = L["HDR_RF"], tip = L["HDR_RF_TIP"],
+    items = { { 1, L["HDR_RF_10"] }, { 2, L["HDR_RF_16"] }, { 3, L["HDR_RF_32"] } },
+    get = function() return get("RenderFormat") end,
+    set = function(v) set("RenderFormat", v) refresh() end })
+  rf:SetPoint("TOPLEFT", box, "BOTTOMLEFT", 4, -4)
+  controls[#controls + 1] = rf
 
   local reset = UI.Button(page, L["HDR_RESET"], 160, function()
     for k, v in pairs(DEFAULTS) do if k ~= "HDROutput" then set(k, v) end end

@@ -25,6 +25,7 @@ local VALUE_COL = 54     -- the sliders' value column, measured when the page is
 local PREVIEW_SECONDS = 10
 local EVERYWHERE = "*"
 local GREY = "|cff9d9d9d"
+local ORANGE = "|cffff9f40"
 local GREEN = "|cff40ff40"
 
 local SLIDERS = {
@@ -149,6 +150,8 @@ local function lookLabel(look)
   if sh then return describe(sh, true) end
   return look.name or "?"
 end
+
+SP.LookLabel = lookLabel   -- the Characters page names a Look as the places list does
 
 local function valuesLine(look)
   local out = {}
@@ -519,7 +522,7 @@ function SP.Create(parent, hooks)
   do
     local m = left:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     local w = 0
-    for _, t in ipairs({ "(+0.00)", "(-0.00)" }) do m:SetText(t) w = math.max(w, m:GetUnboundedStringWidth()) end   --noloc
+    for _, t in ipairs({ "(+0.00)", "(-0.00)", L["SP_CAP_MAX"], L["SP_CAP_MIN"] }) do m:SetText(t) w = math.max(w, m:GetUnboundedStringWidth()) end   --noloc
     m:SetFontObject("GameFontHighlight")
     for _, t in ipairs({ "2.80", "100" }) do m:SetText(t) w = math.max(w, m:GetUnboundedStringWidth()) end   --noloc
     m:Hide()
@@ -527,18 +530,35 @@ function SP.Create(parent, hooks)
   end
   y = y - 18
   local sliders = {}
+  -- "max" / "min" when baseline + v runs past the channel's range (what the game can do), else nil
+  local function capped(key, v)
+    if math.abs(v) < 1e-6 then return nil end
+    local ch = C.byKey[key]
+    local base = ns.db.baseline and ns.db.baseline[key] or 0
+    local eps = ch.eps or 0.001
+    if v > 0 and base + v > ch.max + eps then return "max" end
+    if v < 0 and base + v < ch.min - eps then return "min" end
+    return nil
+  end
   local function sliderOpts(def, lineH)
     local ch = C.byKey[def.key]
     return { label = ch.label, min = def.min, max = def.max, step = def.step,
-      from = UI.CHANNEL_GRADIENT[def.key].from, to = UI.CHANNEL_GRADIENT[def.key].to, tip = def.tip,
+      from = UI.CHANNEL_GRADIENT[def.key].from, to = UI.CHANNEL_GRADIENT[def.key].to,
+      tip = def.tip .. "\n\n" .. L["SP_TIP_CAP"]:format(C.Format(def.key, ch.min), C.Format(def.key, ch.max)),
       -- What you get, as the game's own slider shows it, and under it the change from your baseline
       -- (Dukul; 1.3.2: the change on its own line, so the value column is narrow and the track longer)
       valueW = VALUE_COL,
+      -- At the game's limit (1.3.4, Dukul: Bloom +1.00 on a 1.00 baseline still gives 1.00) the value
+      -- turns orange and the line under it says max / min instead of the change
       fmt = function(v)
         local base = ns.db.baseline and ns.db.baseline[def.key] or 0
-        return C.Format(def.key, C.Clamp(def.key, base + v))
+        local t = C.Format(def.key, C.Clamp(def.key, base + v))
+        if capped(def.key, v) then t = ORANGE .. t .. "|r" end
+        return t
       end,
       sub = function(v)
+        local cap = capped(def.key, v)
+        if cap then return ORANGE .. L[cap == "max" and "SP_CAP_MAX" or "SP_CAP_MIN"] .. "|r" end
         local t = C.Format(def.key, v)
         if v > 0 then t = "+" .. t end
         return "(" .. t .. ")"

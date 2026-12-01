@@ -180,6 +180,62 @@ function ns.RemoveCharacter(guid)
   return emptied
 end
 
+-- The Style a character uses: the one naming it, else the first Global one, else the first Style
+-- (R.ActiveStyle for any character).
+function ns.StyleOf(guid)
+  local global
+  for _, st in ipairs(ns.db.styles) do
+    local sc = ns.ScopeOf(st.scope, guid, true)
+    if sc == "char" then return st end
+    if sc == "global" and not global then global = st end
+  end
+  return global or ns.db.styles[1]
+end
+
+-- What is only for this character (1.3.4, Characters page): its Style when that Style names it, then
+-- every Look naming it, in Style order. Each item = { style = st, look = look or nil, used = bool }:
+-- used false = a Look in a Style the character does not use (it never applies).
+function ns.CharOwn(guid)
+  local out, mine = {}, ns.StyleOf(guid)
+  for _, st in ipairs(ns.db.styles) do
+    if ns.ScopeOf(st.scope, guid, true) == "char" then out[#out + 1] = { style = st, used = true } end
+  end
+  for _, st in ipairs(ns.db.styles) do
+    for _, look in ipairs(st.looks) do
+      if type(look.scope) == "table" and not look.scope.global and type(look.scope.chars) == "table"
+        and look.scope.chars[guid] then
+        out[#out + 1] = { style = st, look = look, used = st == mine }
+      end
+    end
+  end
+  return out
+end
+
+-- Moves or copies items (from ns.CharOwn(from)) to "global" or another character's guid. A Look copy
+-- shares the Look (the target joins its scope); a Style copy moves the target onto that Style. Styles
+-- go through ns.StyleClaim (UI/Styles.lua), so scopes never overlap. Returns notes on what else moved.
+function ns.MoveOwn(items, from, to, copy)
+  local notes = {}
+  for _, it in ipairs(items) do
+    local obj = it.look or it.style
+    local sc = obj.scope
+    if to == "global" then
+      obj.scope = { global = true }
+    else
+      if type(sc) ~= "table" or sc.global or type(sc.chars) ~= "table" then
+        sc = { chars = {} }
+        obj.scope = sc
+      end
+      if not copy then sc.chars[from] = nil end
+      sc.chars[to] = true
+    end
+    if not it.look and ns.StyleClaim then
+      for _, n in ipairs(ns.StyleClaim(obj)) do notes[#notes + 1] = n end
+    end
+  end
+  return notes
+end
+
 function ns.IsGlobalStyle(st)
   return ns.ScopeOf(st.scope, nil, true) == "global"
 end
@@ -312,9 +368,13 @@ ns.On("PLAYER_LOGIN", function()
   local display = first or "?"
   if second and second ~= "" then display = display .. " " .. second end
   local _, class = UnitClass("player")
+  -- Race file, sex (2 male, 3 female) and faction for the Characters page's icons (1.3.4, Dukul)
+  local _, race = UnitRace("player")
+  local faction = UnitFactionGroup("player")
   if guid then
     local c = ns.db.chars[guid] or {}
     c.name, c.class, c.last = display, class, time()
+    c.race, c.sex, c.faction = race, UnitSex("player"), faction
     ns.db.chars[guid] = c
   end
   ns.Fire("ENABLE")

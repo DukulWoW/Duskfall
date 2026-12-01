@@ -262,10 +262,28 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
     set = function(v) activeOnly = v refreshAll() end })
   active:SetPoint("LEFT", search, "RIGHT", 10, 0)
 
-  -- Open / close every zone (1.3.0, Dukul): a double chevron at the end of the Here line. Down = it
-  -- opens all (and the groups), up = it closes every zone.
-  local canOpen = true       -- set by buildRows: something in the list is closed
+  -- Open / close every zone (1.3.0, Dukul): a double chevron at the end of the Here line. Since 1.3.4
+  -- in two steps (Dukul): all open -> the zones close -> the groups (Here, Instances, Zones) close,
+  -- and back the same way: the groups open -> the zones open. In between it keeps the way it was
+  -- going. Down = the next click opens, up = it closes.
+  local canOpen = true       -- set by buildRows / nextStep: the next click opens
   local zonesWithSubs = {}   -- set by buildRows
+  local GROUPS = { "g:here", "g:inst", "g:zones" }
+  local listState = { groupClosed = false, allGroupsClosed = false, zoneOpen = false, zoneClosed = false }
+  local allDir = "close"
+  -- What the next click does: "zones" (close the zones), "groups" (close the groups), "openGroups",
+  -- "openZones"
+  local function nextStep()
+    local st = listState
+    if not st.groupClosed and not st.zoneClosed then allDir = "close"
+    elseif st.allGroupsClosed then allDir = "open" end
+    if allDir == "close" then
+      return st.zoneOpen and "zones" or "groups"
+    end
+    return st.groupClosed and "openGroups" or "openZones"
+  end
+  local STEP_TIP = { zones = "PL_CLOSE_ALL", groups = "PL_CLOSE_GROUPS", openGroups = "PL_OPEN_GROUPS",
+                     openZones = "PL_OPEN_ALL" }
   local allBtn = CreateFrame("Button", nil, left)
   allBtn:SetSize(20, ROW_H)
   allBtn:SetPoint("TOPRIGHT", left, "TOPRIGHT", -16, -36)
@@ -288,7 +306,7 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
   allBtn:SetScript("OnEnter", function(self)
     allLook(true)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:AddLine(canOpen and L["PL_OPEN_ALL"] or L["PL_CLOSE_ALL"], 1, 1, 1)
+    GameTooltip:AddLine(L[STEP_TIP[nextStep()]], 1, 1, 1)
     GameTooltip:Show()
   end)
   allBtn:SetScript("OnLeave", function()
@@ -296,11 +314,15 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
     GameTooltip:Hide()
   end)
   allBtn:SetScript("OnClick", function(self)
-    if canOpen then
+    local step = nextStep()
+    if step == "zones" then expanded = {}
+    elseif step == "groups" then
+      collapsed = {}
+      for _, g in ipairs(GROUPS) do collapsed[g] = true end
+    elseif step == "openGroups" then collapsed = {}
+    else
       collapsed = {}
       for _, z in ipairs(zonesWithSubs) do expanded[z] = true end
-    else
-      expanded = {}
     end
     refreshAll()
     if self:IsMouseOver() then self:GetScript("OnEnter")(self) end
@@ -543,7 +565,10 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
     end
     if #pinned > 0 then
       rows[#rows + 1] = { row = "group", key = "g:here", name = L["PL_HERE"], depth = 0, open = not collapsed["g:here"] }
-      if not collapsed["g:here"] then for _, e in ipairs(pinned) do rows[#rows + 1] = e end end
+      -- Closed, Here still shows the place in effect (the green dot; Dukul, 1.3.4): never hidden
+      for _, e in ipairs(pinned) do
+        if not collapsed["g:here"] or e.live then rows[#rows + 1] = e end
+      end
     end
     -- Everywhere: always shown (search and Active leave it alone, as Here); green dot and count
     -- when one of its Looks is in effect
@@ -592,7 +617,7 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
     table.sort(zlist, function(a, b) return a.name < b.name end)
     local zrows = {}
     zonesWithSubs = {}
-    local anyClosed = collapsed["g:inst"] or collapsed["g:zones"] or collapsed["g:here"] or false
+    local zoneOpen, zoneClosed = false, false
     for _, z in ipairs(zlist) do
       if #z.subs > 0 then zonesWithSubs[#zonesWithSubs + 1] = z.key end
       local zoneHit = passes(z.key, z.name)
@@ -607,7 +632,7 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
         if #subs > 0 then
           local open = expanded[z.key] or (q ~= "" and not zoneHit)
           e.open = open and true or false
-          if not open then anyClosed = true end
+          if open then zoneOpen = true else zoneClosed = true end
           zrows[#zrows + 1] = e
           if open then
             for _, s in ipairs(subs) do zrows[#zrows + 1] = entry(s.key, s.name, 2) end
@@ -627,7 +652,19 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
       rows[#rows + 1] = { row = "group", key = "g:zones", name = L["PL_ZONES"], depth = 0, open = not collapsed["g:zones"] }
       if not collapsed["g:zones"] then for _, e in ipairs(zrows) do rows[#rows + 1] = e end end
     end
-    canOpen = anyClosed and true or false
+    -- Only the groups that are in the list count (Here is there while you stand somewhere known)
+    local shown, shut = 0, 0
+    for _, r in ipairs(rows) do
+      if r.row == "group" then
+        shown = shown + 1
+        if not r.open then shut = shut + 1 end
+      end
+    end
+    listState.groupClosed = shut > 0
+    listState.allGroupsClosed = shown > 0 and shut == shown
+    listState.zoneOpen, listState.zoneClosed = zoneOpen, zoneClosed
+    local step = nextStep()
+    canOpen = step == "openGroups" or step == "openZones"
     allLook(allBtn:IsMouseOver())
     return rows
   end
