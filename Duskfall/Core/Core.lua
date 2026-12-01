@@ -11,7 +11,7 @@ ns.name = ADDON
 local getMeta = C_AddOns and C_AddOns.GetAddOnMetadata
 ns.VERSION = (getMeta and getMeta(ADDON, "Version")) or "?"
 
-local DB_VERSION = 4
+local DB_VERSION = 5
 
 ns.DEFAULTS = {
   enabled = true,     -- automatic adjusting on
@@ -25,7 +25,9 @@ ns.DEFAULTS = {
   minimap = { hide = true },    -- LibDBIcon's table (position, hide); hide follows minimapButton
   minimapButton = "auto",       -- "auto" (only when the minimap moon can't be used), "always", "never"
   moon = true,                  -- the minimap's day / night moon opens Duskfall (C-06)
-  brokerText = "look",          -- broker bars: "look", "values", "both", "light" (1.3.0), "none"
+  -- broker bars (1.3.3, was brokerText): any of the setting in effect, the values, the Light
+  -- slider's value (1.3.0; the wheel works with it), the time of day and weather; none = icon only
+  brokerParts = { look = true, values = false, light = false, time = false },
   statusDisplay = "change",     -- floating display: "off", "change", "always"
   statusSeconds = 4,            -- "change": seconds it stays after the change is done
   statusStay = "seconds",       -- "seconds" (statusSeconds after the change) or "change" (as long as it runs)
@@ -216,6 +218,16 @@ end
 -- v4 (1.3.0, 2026-11-28): a subzone named like its zone ("Ironforge" in Ironforge) is no longer a
 -- place of its own (Core/Situations.lua). Its place goes, and every Look naming it names the zone
 -- instead (a "~" turned-off mark is kept; the zone is not added twice).
+-- 5 (1.3.3): the broker text is a set of parts (several at once), not one choice
+MIGRATIONS[5] = function(db)
+  local s = db.settings
+  if type(s) ~= "table" then return end
+  local t = s.brokerText or "look"
+  s.brokerParts = { look = t == "look" or t == "both", values = t == "values" or t == "both", light = t == "light",
+                    time = false }
+  s.brokerText = nil
+end
+
 MIGRATIONS[4] = function(db)
   local function zoneName(id)
     local p = db.places and db.places["zone:" .. id]

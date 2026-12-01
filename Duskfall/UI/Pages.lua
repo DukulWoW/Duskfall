@@ -527,11 +527,22 @@ local function buildDisplay(p)
     items = { { "auto", L["DS_AUTO"] }, { "always", L["DS_ALWAYS"] }, { "never", L["DS_NEVER"] } },
     get = function() return ns.cfg.minimapButton or "auto" end,
     set = function(v) ns.cfg.minimapButton = v ns.UpdateMinimapButton() end }), UI.DROPDOWN_H, 10)
+  -- Several parts at once (1.3.3, Dukul): ticks, shown in this order
+  local BR_PARTS = { { "look", L["DS_BR_LOOK"], L["DS_BR_S_LOOK"] }, { "values", L["DS_BR_VALUES"], L["DS_BR_S_VALUES"] },
+                     { "light", L["DS_BR_LIGHT"], L["DS_BR_S_LIGHT"] }, { "time", L["DS_BR_TIME"], L["DS_BR_S_TIME"] } }
   mm(UI.Dropdown(p, DD_W, { label = L["DS_BROKER"],
-    tip = L["DS_BROKER_TIP"],
-    items = { { "look", L["DS_BR_LOOK"] }, { "values", L["DS_BR_VALUES"] }, { "both", L["DS_BR_BOTH"] }, { "light", L["DS_BR_LIGHT"] }, { "none", L["DS_BR_NONE"] } },
-    get = function() return ns.cfg.brokerText end,
-    set = function(v) ns.cfg.brokerText = v ns.UpdateBroker() end }), UI.DROPDOWN_H, 8)
+    tip = L["DS_BROKER_TIP"], multi = true, items = BR_PARTS,
+    isOn = function(v) return ns.cfg.brokerParts[v] == true end,
+    toggle = function(v)
+      ns.cfg.brokerParts[v] = not ns.cfg.brokerParts[v]
+      ns.UpdateBroker()
+    end,
+    summary = function()
+      local on = {}
+      for _, it in ipairs(BR_PARTS) do if ns.cfg.brokerParts[it[1]] then on[#on + 1] = it[3] end end   -- short names
+      if #on == 0 then return L["DS_BR_NONE"] end
+      return table.concat(on, L["KH_SEP"])
+    end }), UI.DROPDOWN_H, 8)
 
   -- The game's own colorblind filter (Options > Accessibility), here for quick switching (Dukul).
   -- colorblindSimulator 0-3 and colorblindWeaknessFactor 0-1 exist on Forever (Dukul, 2026-11-26:

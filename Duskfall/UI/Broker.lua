@@ -3,11 +3,12 @@
 -- Clicks, the same everywhere (as planned for the moon icon, C-06):
 --   left: the window on Places   shift-left: the mini panel for where you stand (1.3.0)
 --   right: Duskfall on / off     shift-right: Settings
--- Broker text (Settings > Display): the Look in effect, the values, both, nothing, or the Light
--- slider's value for here (1.3.0, Dukul): then the mouse wheel over it moves that slider, 5% a notch.
+-- Broker text (Settings > Display, 1.3.3: tick any): the Look in effect, the values, the Light slider's
+-- value for here (1.3.0, Dukul: then the mouse wheel over it moves that slider, 5% a notch), the time of
+-- day and weather; none ticked = the icon only.
 -- Bars that pass the wheel on call dataobj.OnMouseWheel (XIV_Databar_Continued); for the others the
 -- bar's button gets a wheel script while our tooltip shows on it, only when it has none of its own.
--- Public: ns.ActiveLooks(), ns.StateText(), ns.HereText(), ns.ValuesText(), ns.LauncherClick(button),
+-- Public: ns.ActiveLooks(), ns.StateText(), ns.HereText(), ns.TimeText(), ns.ValuesText(), ns.LauncherClick(button),
 --         ns.FillTooltip(tooltip), ns.UpdateMinimapButton(), ns.UpdateBroker()
 -- Globals for the TOC: Duskfall_OnAddonCompartmentClick / Enter / Leave
 local ADDON, ns = ...
@@ -43,6 +44,16 @@ function ns.StateText()
   for _, look in ipairs(ns.ActiveLooks()) do names[#names + 1] = look.name or "?" end
   if #names == 0 then return L["BR_BASELINE"] end
   return table.concat(names, " + ")
+end
+
+-- "Day" or "Day, Rain": the time of day and any weather where you stand (1.3.3)
+local WX = { rain = "WX_RAIN", snow = "WX_SNOW", sand = "WX_SAND", other = "WX_OTHER" }
+function ns.TimeText()
+  local env = D.state.env
+  if not env or not env.period then return "?" end
+  local t = L["PERIOD_" .. env.period:upper()]
+  if env.weather and WX[env.weather] then t = t .. ", " .. L[WX[env.weather]] end
+  return t
 end
 
 function ns.HereText()
@@ -104,7 +115,8 @@ end
 
 -- Light from the broker ------------------------------------------------------------------------
 local WHEEL_STEP = 0.05
-local function lightMode() return ns.cfg and ns.cfg.brokerText == "light" end
+local function part(k) return ns.cfg and type(ns.cfg.brokerParts) == "table" and ns.cfg.brokerParts[k] == true end
+local function lightMode() return part("light") end
 local function lightReady()
   return lightMode() and ns.cfg.enabled and D.state.started and D.state.comparing ~= "before"
     and ns.StatusDisplay and ns.StatusDisplay.LightSet ~= nil
@@ -165,18 +177,19 @@ end
 
 function ns.UpdateBroker()
   if not obj or not ns.cfg then return end
-  local mode = ns.cfg.brokerText or "look"
-  local text = ""
-  if mode == "look" then text = ns.StateText()
-  elseif mode == "values" then text = ns.ValuesText()
-  elseif mode == "both" then text = ns.StateText() .. "  " .. ns.ValuesText()
-  elseif mode == "light" then
-    if not ns.cfg.enabled then text = L["WIN_OFF"]
+  -- The parts ticked in Settings > Display, in this order (1.3.3); none = the icon only
+  local out = {}
+  if part("look") then out[#out + 1] = ns.StateText() end
+  if part("values") then out[#out + 1] = ns.ValuesText() end
+  if part("light") then
+    if not ns.cfg.enabled then
+      if not part("look") then out[#out + 1] = L["WIN_OFF"] end
     elseif ns.StatusDisplay and ns.StatusDisplay.LightGet then
-      text = ns.StatusDisplay.LightText(ns.StatusDisplay.LightGet())
+      out[#out + 1] = ns.StatusDisplay.LightText(ns.StatusDisplay.LightGet())
     end
   end
-  obj.text = text
+  if part("time") then out[#out + 1] = ns.TimeText() end
+  obj.text = table.concat(out, "  ")
 end
 
 -- settings.minimapButton: "auto" (only when the minimap moon can't be used, see UI/Moon.lua),
@@ -210,7 +223,7 @@ ns.Listen("ONOFF", function() ns.UpdateBroker() end)
 
 -- Values move during a transition: keep "values" broker text current (only in that mode).
 C_Timer.NewTicker(0.5, function()
-  if ns.cfg and (ns.cfg.brokerText == "values" or ns.cfg.brokerText == "both") and ns.Transition.IsRunning() then
+  if part("values") and ns.Transition.IsRunning() then
     ns.UpdateBroker()
   end
 end)

@@ -644,19 +644,33 @@ function UI.Dropdown(parent, width, o)
     if type(o.items) == "function" then return o.items() end
     return o.items
   end
+  -- o.multi (1.3.3): ticks instead of one pick; o.isOn(value), o.toggle(value), and o.summary() for
+  -- the closed box's text (the menu stays open while ticking, as the scope dropdown)
+  local function multiText()
+    if o.multi and o.summary then pcall(dd.OverrideText, dd, o.summary()) end
+  end
   local function build()
     dd:SetupMenu(function(_, root)
       local list = items()
       -- Long lists (other addons' sounds) scroll inside the menu instead of running off the screen
       if #list > 20 and root.SetScrollMode then pcall(root.SetScrollMode, root, 20 * 20) end
       for _, it in ipairs(list) do
+        if o.multi then
+          root:CreateCheckbox(it[2], function() return o.isOn(it[1]) and true or false end, function()
+            ns.Safe(o.toggle, "dropdown", it[1])
+            multiText()
+            return MenuResponse and MenuResponse.Refresh
+          end)
+        else
         local r = root:CreateRadio(it[2],
           function(v) return o.get() == v end,
           function(v) ns.Safe(o.set, "dropdown", v) end,
           it[1])
         if it[3] and r and r.SetEnabled then r:SetEnabled(false) end   -- it[3]: shown, not pickable
+        end
       end
     end)
+    multiText()
   end
   h._dd = dd
 
@@ -702,6 +716,7 @@ function UI.Dropdown(parent, width, o)
   function h:Refresh()
     build()
     if dd.GenerateMenu then pcall(dd.GenerateMenu, dd) end
+    multiText()
   end
   build()
   return h

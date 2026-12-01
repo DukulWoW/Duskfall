@@ -9,6 +9,7 @@ Softer evenings, and an easier move from other lighting addons.
 - More lighting addons can bring their settings along as a new Style: from the warning that two addons fight, or on the Styles tab while the other addon is still on. If Duskfall took your baseline while that addon was brightening the screen, it offers your own settings back.
 - Switching from a lighting addon that also changed graphics settings (shadows, ambient occlusion and the like)? Duskfall tells you, and puts your own back once that addon is off.
 - Places (simple): a blue dot shows which choices already have a setting here, so you no longer have to click through them. Gold with a blue ring: set, and true right now. The dot for what is true here is gold now.
+- Broker text: tick several parts at once (the setting in effect, the values, Light here, and new: the time of day and weather). None ticked shows only the icon.
 
 ### Changes
 - Broker bars that sort their list by addon show Duskfall under its own name instead of "Other".
