@@ -425,6 +425,9 @@ local function buildBaseline(p)
   local row = save:GetWidth() + 8 + reset:GetWidth() + 8 + calib:GetWidth() + 10 + help:GetWidth()
   save:ClearAllPoints()
   save:SetPoint("LEFT", actions, "LEFT", math.max(10, math.floor((FULL_W - row) / 2 + 0.5)), 0)
+  -- Whatever changed the baseline elsewhere (calibration, Keep this for here, an import, the game's
+  -- sliders while Duskfall is off): show it here too (1.3.3 fix; Dukul, a player's report)
+  ns.Listen("BASELINE", refreshCards)
   return refreshCards
 end
 

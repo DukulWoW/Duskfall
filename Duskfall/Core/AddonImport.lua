@@ -7,8 +7,8 @@
 --   { zone = name, sub = name or "", place = "outdoor" / "indoor" / "instance",
 --     time = "dawn" / "day" / "dusk" / "night" or nil, g = gamma, b = brightness, c = contrast }
 -- (fixed values; nil = not set). Also: mapID (tried before the name), everywhere = true (no place),
--- relative = true (g / b / c are already changes, as the starter Style's), zones = { names } (one Look
--- for several zones; names not found are skipped), keys = { "itype:party", ... } (places as they are),
+-- relative = true (g / b / c are already changes, as the starter Style's), zones = { { id, name } }
+-- (one Look for several zones; the id first, then the name; those not found are skipped), keys = { "itype:party", ... } (places as they are),
 -- label = the Look's name. A source's clarity (optional) is the new Style's. The shared part does the rest:
 --   place     Subzone -> part of a zone, empty -> the zone (by name: Duskfall's places first, then
 --             the game's map list); instance -> a dungeon Duskfall has been in (by name)
@@ -45,14 +45,16 @@ end
 -- the Gamma. Each case is worked out here to the values it shows on screen, then saved as changes from
 -- the player's own values (db.originals), so the Style looks as Forever Bright did.
 local FB_PRESET = { soft = 1.15, classic = 1.25, sunlit = 1.40 }   -- Gamma; Brightness and Contrast 50
--- The zones Forever Bright brightens on its own until the player changes them (English names, as it
--- keeps them)
+-- The zones Forever Bright brightens on its own until the player changes them: its English names
+-- (the keys it saves the player's changes under) with the Classic map ids, which work in every
+-- language (Dukul: always ids)
 local FB_ZONES = {
-  ["Duskwood"] = 0.25, ["Deadwind Pass"] = 0.25, ["Swamp of Sorrows"] = 0.15, ["Felwood"] = 0.20,   --noloc
-  ["Ashenvale"] = 0.10, ["Darkshore"] = 0.10, ["Teldrassil"] = 0.10, ["Wetlands"] = 0.10,   --noloc
-  ["Silverpine Forest"] = 0.10, ["Tirisfal Glades"] = 0.10, ["Burning Steppes"] = 0.10,   --noloc
-  ["Blasted Lands"] = 0.10, ["Moonglade"] = 0.10, ["Western Plaguelands"] = 0.10,   --noloc
-  ["Eastern Plaguelands"] = 0.10,   --noloc
+  ["Duskwood"] = { 1431, 0.25 }, ["Deadwind Pass"] = { 1430, 0.25 }, ["Swamp of Sorrows"] = { 1435, 0.15 },   --noloc
+  ["Felwood"] = { 1448, 0.20 }, ["Ashenvale"] = { 1440, 0.10 }, ["Darkshore"] = { 1439, 0.10 },   --noloc
+  ["Teldrassil"] = { 1438, 0.10 }, ["Wetlands"] = { 1437, 0.10 }, ["Silverpine Forest"] = { 1421, 0.10 },   --noloc
+  ["Tirisfal Glades"] = { 1420, 0.10 }, ["Burning Steppes"] = { 1428, 0.10 }, ["Blasted Lands"] = { 1419, 0.10 },   --noloc
+  ["Moonglade"] = { 1450, 0.10 }, ["Western Plaguelands"] = { 1422, 0.10 },   --noloc
+  ["Eastern Plaguelands"] = { 1423, 0.10 },   --noloc
 }
 local FB_KNEE, FB_CLAR_C, FB_CLAR_B = 1.6, 66, 27   -- Gamma above the knee counts half; clarity per 1.0 lift
 local FB_CAP_C, FB_CAP_B, FB_INDOOR = 75, 70, 0.6  -- clarity caps; indoors it is gentler
@@ -103,20 +105,20 @@ local function fbEntries()
   end
   -- Zones, grouped by boost: its own list first, then the player's changes (0 = none)
   if db.zonesOn ~= false then
-    local boosts = {}
-    for name, v in pairs(FB_ZONES) do boosts[name] = v end
+    local boosts, ids = {}, {}
+    for name, z in pairs(FB_ZONES) do boosts[name], ids[name] = z[2], z[1] end
     for name, v in pairs(type(db.zones) == "table" and db.zones or {}) do boosts[name] = tonumber(v) end
     local groups, order = {}, {}
     for name, v in pairs(boosts) do
       v = v and round(v, 2) or 0
       if v ~= 0 then
         if not groups[v] then groups[v] = {} order[#order + 1] = v end
-        table.insert(groups[v], name)
+        table.insert(groups[v], { name = name, id = ids[name] })
       end
     end
     table.sort(order, function(a, b) return a > b end)
     for _, v in ipairs(order) do
-      table.sort(groups[v])
+      table.sort(groups[v], function(a, b) return a.name < b.name end)
       local label = ns.L["AI_ZONES"]:format((v > 0 and "+" or "") .. string.format("%.2f", v))
       add({ zones = groups[v], label = label }, v)
       if night ~= 0 then add({ zones = groups[v], label = label, place = "outdoor", time = "night" }, v + night) end
@@ -266,11 +268,11 @@ function AI.Run(src)
       -- one Look for several zones: the ones found; the others are named once
       key = {}
       for _, z in ipairs(e.zones) do
-        local id = zoneMap(z)
+        local id = zoneById(z.id) or zoneMap(z.name)
         if id then key[#key + 1] = "zone:" .. id
-        elseif not seen["?" .. z] then
-          seen["?" .. z] = true
-          skipped[#skipped + 1] = z
+        elseif not seen["?" .. z.name] then
+          seen["?" .. z.name] = true
+          skipped[#skipped + 1] = z.name
         end
       end
       if #key == 0 then key = nil end
@@ -348,6 +350,7 @@ local function useOwn(own)
   ns.Detect.ClearHolds()
   ns.Detect.state.target = nil
   ns.Detect.Evaluate("baseline")
+  ns.Fire("BASELINE")
   ns.Print(ns.L["AI_BASE_DONE"])
 end
 

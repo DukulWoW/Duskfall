@@ -939,6 +939,7 @@ L["PN_132_10"] = "Graphics addons that only change the picture when you move the
 L["PN_132_11"] = "The warning that something else keeps changing your screen now names the loaded graphics addons that can do it. For one that puts its own picture back at every login, it shows how to keep both."
 L["PN_133_01"] = "More lighting addons can bring their settings along as a new Style: from the warning that two addons fight, or on the Styles tab while the other addon is still on. If Duskfall took your baseline while that addon was brightening the screen, it offers your own settings back."
 L["PN_133_02"] = "Day and night settings blend into each other at dusk and dawn, where a place has no Dusk or Dawn setting of its own (before, those times went back to your own settings). Advanced mode: Hold or your own settings instead, per Style."
+L["PN_133_03"] = "Settings > Baseline shows the new values as soon as you save them in Calibrate, or change your baseline any other way."
 L["PN_130_04"] = "Duskfall speaks Spanish, Korean, Japanese and Ukrainian too. Japanese and Ukrainian (the game has no client for them) are picked in Settings."
 L["PN_130_06"] = "Clarity: Contrast rises with the light, so a brighter screen stays crisp instead of grey. One slider per Style (Styles tab); new Styles start at half."
 L["PN_130_07"] = "Light slider: under the status display, one slider makes where you are lighter or darker at once and saves it for this place (Settings > Display)."

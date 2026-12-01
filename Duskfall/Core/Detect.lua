@@ -222,6 +222,7 @@ function D.SaveBaseline()
   D.ClearHolds()
   state.target = nil
   D.Evaluate("baseline")
+  ns.Fire("BASELINE")
   return cur
 end
 
@@ -237,6 +238,7 @@ ns.On("CVAR_UPDATE", function(name, value)
     -- Off: the values on screen are the player's own, so they are the baseline.
     if ns.db.baseline then ns.db.baseline[ch.key] = v end
     ns.db.lastApplied[ch.key] = v
+    ns.Fire("BASELINE")
     return
   end
   state.held[ch.key] = v

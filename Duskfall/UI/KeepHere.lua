@@ -117,6 +117,7 @@ local function makeDefault()
     base[k] = C.Clamp(k, base[k] + (D.state.held[k] - was))
   end
   evaluate("baseline")
+  ns.Fire("BASELINE")   -- the Baseline page shows the new values
   done(L["KH_DEFAULTED"])
 end
 
