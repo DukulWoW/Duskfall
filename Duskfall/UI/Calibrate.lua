@@ -112,6 +112,7 @@ local function build()
     D.state.target = nil
     D.Evaluate("edit")
     W.UpdateStatus()
+    ns.Fire("BASELINE")   -- the Baseline page under this one shows the saved values (1.3.3 fix)
   end)
   frame = f
 end

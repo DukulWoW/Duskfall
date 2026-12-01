@@ -14,6 +14,7 @@ local LEFT_W = 270
 local ROW_H = 36
 local GREY = "|cff9d9d9d"
 local MODES = { { "instant", L["SS_INSTANT"] }, { "fade", L["ST_FADE"] }, { "adapt", L["ST_ADAPT"] } }
+local BETWEEN = { { "blend", L["ST_BETWEEN_BLEND"] }, { "hold", L["ST_BETWEEN_HOLD"] }, { "own", L["ST_BETWEEN_OWN"] } }
 
 local function changed(why)
   D.ClearHolds()
@@ -343,8 +344,22 @@ W.AddTab("styles", L["TAB_STYLES"], function(tab)
   clHead:SetPoint("TOPLEFT", right, "TOPLEFT", 4, -396)
   local clSub = UI.Label(right, L["CLARITY_SUB"])
   clSub:SetPoint("LEFT", clHead, "RIGHT", 8, 0)
+  clSub:SetPoint("RIGHT", right, "LEFT", COL - 8, 0)
+  clSub:SetJustifyH("LEFT")
+  clSub:SetWordWrap(false)
   clSub:SetTextColor(0.65, 0.65, 0.65)
-  local clarity = add(UI.Slider(right, COL + SW, { label = L["CLARITY"], min = 0, max = 1, step = 0.05, default = 0.5,
+  -- Between day and night (1.3.3): how dusk and dawn fill in where only Day and Night are set.
+  -- Shares the Clarity card; simple mode has no chooser (it follows the Style, Blend by default).
+  local between = add(UI.Dropdown(right, SW, { label = L["ST_BETWEEN"], items = BETWEEN,
+    tip = L["ST_BETWEEN_TIP"],
+    get = function() return sel and (sel.between or "blend") end,
+    set = function(v)
+      if not sel then return end
+      sel.between = v ~= "blend" and v or nil
+      if sel == R.ActiveStyle() then changed("edit") end
+    end }))
+  between:SetPoint("TOPLEFT", right, "TOPLEFT", 4 + COL, -396)
+  local clarity = add(UI.Slider(right, SW, { label = L["CLARITY"], min = 0, max = 1, step = 0.05, default = 0.5,
     fmt = pct, tip = L["CLARITY_TIP"],
     get = function() return sel and tonumber(sel.clarity) or 0 end,
     onChange = function(v)

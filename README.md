@@ -39,15 +39,17 @@ For WoW Forever, in English, Simplified and Traditional Chinese, German, French,
   so a brighter screen stays crisp instead of grey. A Style is a named set of Looks with its own
   feel; every character uses one, and all of them can share one.
 - **A head start.** The Dark Places Style adds a little more light in the darkest zones and at
-  night. Coming from another lighting addon? Duskfall can bring its settings along as a Style, and
-  tells you when two addons would fight over the same settings.
+  night. Coming from another lighting addon? Duskfall can bring its settings along as a Style, puts
+  back graphics settings it changed (shadows, ambient occlusion), and tells you when two addons would
+  fight over the same settings.
 - **Compare and brighten.** Hold Compare (or its key) to see your own settings for a moment, or
   hold the Hold to brighten key to peer into a dark corner.
 - **Calibrate and HDR.** Grey squares to set your own look by, and an HDR tab for HDR screens:
   peak brightness, paper white and strength, which the game's own options do not have.
 - **Time of day.** Dawn, day, dusk and night follow the server clock, the one the sky uses. Drag
   the edges of the day bar to change when each part starts, or use your computer's clock. A new
-  part of the day fades in slowly, so you hardly notice it.
+  part of the day fades in slowly, so you hardly notice it. Where a place has Day and Night settings
+  but none for dusk or dawn, they blend into each other as the sky changes.
 - **Sounds.** A short sound when you walk into a new place, and one when a setting starts, if you
   like. Sounds from other addons can be picked too.
 - **Share.** Export a setting or a whole Style as one line of text and give it to a friend;

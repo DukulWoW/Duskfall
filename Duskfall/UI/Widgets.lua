@@ -1966,7 +1966,14 @@ StaticPopupDialogs["DUSKFALL_CONFIRM"] = {
   text = "%s",
   button1 = YES,
   button2 = NO,
-  OnAccept = function(_, data) if data then ns.Safe(data, "confirm") end end,
+  OnAccept = function(_, data)
+    if type(data) == "table" then data = data.yes end
+    if data then ns.Safe(data, "confirm") end
+  end,
+  -- Only the No button runs onNo (1.3.3), never Esc or another popup pushing this one away
+  OnCancel = function(_, data, reason)
+    if type(data) == "table" and data.no and reason == "clicked" then ns.Safe(data.no, "confirm no") end
+  end,
   timeout = 0,
   whileDead = true,
   hideOnEscape = true,
@@ -1974,8 +1981,9 @@ StaticPopupDialogs["DUSKFALL_CONFIRM"] = {
   preferredIndex = 3,
 }
 
-function UI.Confirm(text, onAccept)
-  StaticPopup_Show("DUSKFALL_CONFIRM", text, nil, onAccept)
+-- onNo (optional): runs when No is pressed
+function UI.Confirm(text, onAccept, onNo)
+  StaticPopup_Show("DUSKFALL_CONFIRM", text, nil, onNo and { yes = onAccept, no = onNo } or onAccept)
 end
 
 -- Gentle fade in / out for our windows (Dukul, 2026-11-27: "all windows fade gently, but not too long").

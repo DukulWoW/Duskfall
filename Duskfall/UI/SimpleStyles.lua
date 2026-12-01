@@ -361,8 +361,8 @@ function SS.Create(parent)
     local AI = ns.AddonImport
     local src = AI and AI.FirstAvailable()
     if not src then return end
-    local st, matched, skipped = AI.Run(src)
-    AI.Report(st, matched, skipped, src.name)
+    local st, matched, skipped, own = AI.Run(src)
+    AI.Report(st, matched, skipped, src.name, own)
     refresh()
   end)
   -- The starter Style (Core/AddonImport.lua): our own values for dark places, as a new Style
