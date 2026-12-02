@@ -398,7 +398,7 @@ function SP.Create(parent, hooks)
     border = { 1, 0.82, 0, 0.12 } })   -- soft: strong gold is for controls (Dukul)
   local placeText = UI.Label(card, "", "GameFontNormalHuge")
   placeText:SetPoint("TOPLEFT", card, "TOPLEFT", 14, -12)
-  placeText:SetPoint("RIGHT", card, "RIGHT", -14, 0)
+  placeText:SetPoint("RIGHT", card, "RIGHT", -46, 0)   -- room for the Advanced badge
   placeText:SetWordWrap(false)
   local subText = UI.Label(card, "", "GameFontHighlight")
   subText:SetPoint("TOPLEFT", placeText, "BOTTOMLEFT", 0, -7)
@@ -408,6 +408,48 @@ function SP.Create(parent, hooks)
   nowText:SetPoint("TOPLEFT", subText, "BOTTOMLEFT", 0, -7)
   nowText:SetPoint("RIGHT", card, "RIGHT", -14, 0)
   nowText:SetWordWrap(false)
+
+  -- The Advanced badge (Dukul, 1.4.0): shown while a setting in effect here can only be changed in
+  -- Advanced mode. Hover lists them and why; a click opens the first in Advanced mode. Art:
+  -- Assets/Buttons/badge-advanced (a placeholder, _work/tools/advanced_badge.py; Dukul may replace it).
+  local badge = CreateFrame("Button", nil, card)
+  badge:SetSize(26, 26)
+  badge:SetPoint("TOPRIGHT", card, "TOPRIGHT", -12, -12)
+  local bTex = badge:CreateTexture(nil, "ARTWORK")
+  bTex:SetAllPoints()
+  bTex:SetTexture(UI.ART .. "Buttons\\badge-advanced")
+  local bHot = badge:CreateTexture(nil, "HIGHLIGHT")
+  bHot:SetAllPoints()
+  bHot:SetTexture(UI.ART .. "Buttons\\badge-advanced")
+  bHot:SetBlendMode("ADD")
+  bHot:SetAlpha(0.5)
+  local advLive = {}
+  local function advancedLive()
+    local out = {}
+    for _, look in ipairs(ns.ActiveLooks()) do
+      if not look.preset and not shapeOf(look) then out[#out + 1] = look end
+    end
+    return out
+  end
+  badge:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(L["SP_ADV_BADGE"], 1, 1, 1)
+    for _, look in ipairs(advLive) do
+      GameTooltip:AddLine(lookLabel(look), 0.25, 1, 0.25)
+      GameTooltip:AddLine("   " .. whyAdvanced(look), 0.62, 0.71, 1, true)
+    end
+    GameTooltip:AddLine(L["SP_ADV_BADGE_CLICK"], 0.6, 0.6, 0.6)
+    GameTooltip:Show()
+  end)
+  badge:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  badge:SetScript("OnClick", function()
+    if advLive[1] and hooks.openAdvanced then ns.Safe(hooks.openAdvanced, "open advanced", advLive[1]) end
+  end)
+  badge.Refresh = function()
+    advLive = (ns.cfg.enabled and advancedLive()) or {}
+    badge:SetShown(#advLive > 0)
+  end
+  badge:Hide()
 
   -- Left: which setting ------------------------------------------------------------------------
   local y = -112
@@ -1148,6 +1190,7 @@ function SP.Create(parent, hooks)
     if not f:IsVisible() then return end
     local env = D.state.env or S.Snapshot()
     refreshCard(env)
+    badge.Refresh()
     if full then
       placeSeg:Refresh()
       timeSeg:Refresh()
