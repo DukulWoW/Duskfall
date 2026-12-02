@@ -72,7 +72,7 @@ end
 
 local function label(look)
   local zone = look.where and look.where[1] and look.where[1]:match("^zone:(%d+)$")
-  local itype = look.where and look.where[1] and look.where[1]:match("^itype:")
+  local itype = look.where and look.where[1] and look.where[1]:match("^itype:(%a+)$")
   local time, indoors
   for _, s in ipairs(look.when or {}) do
     time = time or s:match("^time:(%a+)$")
@@ -83,7 +83,7 @@ local function label(look)
     if time then return L["SP_AT_" .. time:upper()]:format(n) end
     return n
   end
-  if itype then return L["AI_DUNGEONS"] end
+  if itype then return L["ITYPE_" .. itype:upper()] end   -- "All dungeons" / "All raids", as in Places
   if indoors then return L["INDOORS"] end
   if time then return L["PERIOD_" .. time:upper()] end
   return L["EVERYWHERE"]

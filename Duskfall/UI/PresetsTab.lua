@@ -235,7 +235,8 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
     local box = CreateFrame("Frame", nil, page, "WowScrollBoxList")
     box:SetPoint("TOPLEFT", holds, "BOTTOMLEFT", -4, -8)
     box:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -30, 34)
-    local bar = CreateFrame("EventFrame", nil, box, "MinimalScrollBar")   -- hides with the list
+    -- On the card, not the list: the list clips its children, which cut the bar off (Dukul's screenshot)
+    local bar = CreateFrame("EventFrame", nil, card, "MinimalScrollBar")
     bar:SetPoint("TOPLEFT", box, "TOPRIGHT", 8, 0)
     bar:SetPoint("BOTTOMLEFT", box, "BOTTOMRIGHT", 8, 0)
     local view = CreateScrollBoxListLinearView()
@@ -275,6 +276,7 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
     card.Layout = function(adv)
       card:SetHeight(adv and ADV_H or SIMPLE_H)
       box:SetShown(adv)
+      if not adv then bar:Hide() end
     end
     card.Refresh = function()
       sw:SetEnabled(P.AllOn())
