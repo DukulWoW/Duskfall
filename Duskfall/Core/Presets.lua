@@ -14,7 +14,8 @@
 --         P.Adjust(k, x) -> a preset change after headroom and strength, P.Lift(k) -> that share (0 - 1),
 --         P.LooksOf(id) -> one preset's settings (named), P.IsOn(id), P.Set(id, on), P.Changed(),
 --         P.AllOn(), P.SetAll(on) (the main switch), P.RowOn(id, key), P.SetRow(id, key, on) (one setting),
---         P.KeyOf(look) (shape string), P.MakeOwn(look) -> the player's copy, P.OwnedBy(look); internal message PRESETS after a switch
+--         P.KeyOf(look) (shape string), P.MakeOwn(look) -> the player's copy, P.OwnedBy(look),
+--         P.HereKey(env), P.SetHere(env), P.Here(), P.Scale([key]), P.SetScale(key, s) (strength here); internal message PRESETS after a switch
 local ADDON, ns = ...
 local L = ns.L
 local P = {}
@@ -210,6 +211,33 @@ function P.SetAll(on)
   ns.Fire("PRESETS")
 end
 
+-- Strength here (D2; Siveon's idea, Dukul 2026-12-02): one number per zone or instance, -1 .. 1
+-- (shown -100 % .. +100 %), that scales everything the presets add while you are there. 0 = as the
+-- preset is; -1 = presets off here; +1 = twice. db.presetScale[key]; nothing stored at 0.
+local hereKey
+function P.HereKey(env)
+  if not env then return nil end
+  if env.instance then return "instance:" .. env.instance end
+  return env.zone and ("zone:" .. env.zone) or nil
+end
+function P.SetHere(env) hereKey = P.HereKey(env) end   -- the resolver, every time it works out a place
+function P.Here() return hereKey end
+function P.Scale(key)
+  key = key or hereKey
+  local t = key and ns.db and ns.db.presetScale
+  return t and tonumber(t[key]) or 0
+end
+function P.SetScale(key, s)
+  key = key or hereKey
+  if not key then return end
+  s = math.max(-1, math.min(1, tonumber(s) or 0))
+  if math.abs(s) < 0.001 then s = nil end
+  ns.db.presetScale = ns.db.presetScale or {}
+  ns.db.presetScale[key] = s
+  if ns.Detect and ns.Detect.Evaluate then ns.Detect.Evaluate("edit") end
+  ns.Fire("PRESETS")
+end
+
 -- Headroom -------------------------------------------------------------------------------------
 -- share = 1 - (baseline - default) / span, 0 - 1. Gamma 1.0 / 0.4: 1.1 -> 75 %; Brightness 50 / 20: 55 -> 75 %.
 local HEAD = { gamma = { def = 1.0, span = 0.4 }, brightness = { def = 50, span = 20 } }
@@ -226,6 +254,8 @@ function P.Lift(k)
 end
 
 function P.Adjust(k, x)
-  if not x or x <= 0 or not HEAD[k] then return x end
+  if not x then return x end
+  x = x * (1 + P.Scale())   -- strength here (D2): every value, lifts and lowering alike
+  if x <= 0 or not HEAD[k] then return x end
   return x * P.Lift(k)
 end

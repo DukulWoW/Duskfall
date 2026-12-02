@@ -185,7 +185,7 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
 
   -- One card per preset. Advanced mode (C2, Dukul): the card grows and lists every setting of the
   -- preset with its own switch; the list scrolls inside the card, the page does not.
-  local SIMPLE_H, ADV_H = 128, 256
+  local SIMPLE_H, ADV_H = 144, 280   -- 1.4.0 D2: room for the Strength here slider at the bottom
   local cards, lastCard = {}, nil
   local y = -124
   for _, id in ipairs(ns.PRESET_ORDER) do
@@ -223,9 +223,17 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
       GameTooltip:Show()
     end)
     holds:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    -- Strength here (D2; Siveon's idea): how much of the presets you get in this zone or instance
+    local pct = function(v) local n = math.floor(v * 100 + (v >= 0 and 0.5 or -0.5)) return (n > 0 and "+" or "") .. n .. "%" end
+    local scale = UI.Slider(page, 300, { label = L["PRE_SCALE"], min = -1, max = 1, step = 0.05, default = 0,
+      fmt = pct, tip = L["PRE_SCALE_TIP"],
+      get = function() return P.Scale() end,
+      onChange = function(v) P.SetScale(nil, v) end })
+    scale:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -16, 6)
+    controls[#controls + 1] = scale
     local here = UI.Label(card, "", "GameFontHighlightSmall")
     here:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 16, 14)
-    here:SetPoint("RIGHT", card, "RIGHT", -16, 0)
+    here:SetPoint("RIGHT", scale, "LEFT", -16, 0)
     here:SetWordWrap(false)
     -- "Use it", not the name again (Dukul: the name showed twice); greyed while the main switch is off
     local sw = UI.Switch(page, { label = L["HDR_USE"], big = true, labelLeft = true, tip = L["PRE_SWITCH_TIP"],
@@ -238,7 +246,7 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
     -- green while it changes something here)
     local box = CreateFrame("Frame", nil, page, "WowScrollBoxList")
     box:SetPoint("TOPLEFT", holds, "BOTTOMLEFT", -4, -8)
-    box:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -30, 34)
+    box:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -30, 52)
     -- On the card, not the list: the list clips its children, which cut the bar off (Dukul's screenshot)
     local bar = CreateFrame("EventFrame", nil, card, "MinimalScrollBar")
     bar:SetPoint("TOPLEFT", box, "TOPRIGHT", 8, 0)
@@ -316,6 +324,7 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
       if not adv then bar:Hide() end
     end
     card.Refresh = function()
+      scale:SetEnabled(P.AllOn() and P.IsOn(id) and P.Here() ~= nil)
       sw:SetEnabled(P.AllOn())
       hText:SetText((contents(id)))
       here:SetText((P.AllOn() and P.IsOn(id)) and hereText(id) or "")

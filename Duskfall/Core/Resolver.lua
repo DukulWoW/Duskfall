@@ -163,6 +163,7 @@ function R.LiveAdds(cands)
 end
 
 function R.Resolve(env)
+  if ns.Presets then ns.Presets.SetHere(env) end   -- strength here (D2) follows the place worked out
   local style = R.ActiveStyle()
   local guid = ns.charKey
   local cands = {}
