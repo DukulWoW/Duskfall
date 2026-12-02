@@ -297,6 +297,7 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
           get = function() return row.group and P.GroupOn(row.group.id) or false end,
           set = function(v) if row.group then P.SetGroup(row.group.id, v) refresh() end end })
         row.head.sw:SetPoint("LEFT", row.head, "LEFT", 24, 0)
+        UI.HoverBox(row.head)   -- a click on the row opens / closes it, so it lights up (Dukul, 1.4.0)
         -- the name is the row's text, not the switch's label (a label click would switch it)
         row.head.name = row.head:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
         row.head.name:SetPoint("LEFT", row.head.sw, "RIGHT", 8, 0)

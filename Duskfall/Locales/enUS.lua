@@ -1156,6 +1156,7 @@ L["PN_140_20"] = "Make it my default (after moving the game's own sliders) saves
 L["PN_140_21"] = "Try a report (Settings > Advanced): paste a Share my values report and see its settings where you stand, on your own baseline, with your presets or theirs. The card shows what a report holds and its day hours at a glance; Show in Places lists every setting. Nothing of yours changes; Stop or /dusk stop goes back."
 L["PN_140_22"] = "The welcome shows the screen values Duskfall starts from (hover for what the icons mean), and its Recommended switch works at once, so you see the difference. The bug report button is only on About now."
 L["PN_140_23"] = "On a Mac, the HDR tab and Help name the Mac's display settings for HDR."
+L["PN_140_24"] = "Everything you can click shows it under the mouse: switches glow, sliders light up, the search box gets a gold edge, and list rows light up with rounded corners like the rest of the window."
 L["PN_133_03"] = "Settings > Baseline shows the new values as soon as you save them in Calibrate, or change your baseline any other way."
 L["PN_130_04"] = "Duskfall speaks Spanish, Korean, Japanese and Ukrainian too. Japanese and Ukrainian (the game has no client for them) are picked in Settings."
 L["PN_130_06"] = "Clarity: Contrast rises with the light, so a brighter screen stays crisp instead of grey. One slider per Style (Styles tab); new Styles start at half."

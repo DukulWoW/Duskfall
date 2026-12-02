@@ -455,6 +455,16 @@ function UI.Switch(parent, o)
     text:SetPoint("LEFT", track, "RIGHT", 8, 0)
   end
   local glow = big and UI.GlowRing(b, track, W * 2.2, { breath = 1.2, pill = { W + 60, H + 60 } }) or nil
+  -- Hover (1.4.0, Dukul / Siveon: no switch showed the mouse): a soft gold glow round the track, the
+  -- big switch's pill shape (Assets/Shapes/glow-pill: the switch plus 30 px of glow at 54 x 28) scaled
+  local hoverGlow = b:CreateTexture(nil, "BACKGROUND")
+  local pad = math.floor(30 * W / 54 + 0.5) * 2
+  hoverGlow:SetSize(W + pad, H + pad)
+  hoverGlow:SetPoint("CENTER", track, "CENTER")
+  hoverGlow:SetTexture(UI.ART .. "Shapes\\glow-pill")
+  hoverGlow:SetBlendMode("ADD")
+  hoverGlow:SetVertexColor(1, 0.78, 0.36, 0.55)
+  hoverGlow:Hide()
 
   local checked, pos, enabled = false, 0, true
   local function place()
@@ -526,8 +536,8 @@ function UI.Switch(parent, o)
     if o.onClick then ns.Safe(o.onClick, "switch", self, checked) end
     if self.onToggle then ns.Safe(self.onToggle, "switch", self, checked) end
   end)
-  b:SetScript("OnEnter", function() if enabled then hover:Show() end end)
-  b:SetScript("OnLeave", function() hover:Hide() end)
+  b:SetScript("OnEnter", function() if enabled then hover:Show() hoverGlow:Show() end end)
+  b:SetScript("OnLeave", function() hover:Hide() hoverGlow:Hide() end)
   b:HookScript("OnShow", function()
     levels()
     pos = checked and 1 or 0
@@ -1031,10 +1041,12 @@ function UI.RoundBox(f, o)
     if w then w[method](w, ...) end
   end
   local c = {}
+  local I = o.inset or 0   -- the fill inset from the frame's edges (hover boxes; not with a border)
+  local INSET_XY = { TOPLEFT = { I, -I }, TOPRIGHT = { -I, -I }, BOTTOMLEFT = { I, I }, BOTTOMRIGHT = { -I, I } }
   for k, point in pairs(CORNER_POINT) do
     c[k] = tex(sub)
     c[k]:SetSize(R, R)
-    c[k]:SetPoint(point, f, point, 0, 0)
+    c[k]:SetPoint(point, f, point, INSET_XY[point][1], INSET_XY[point][2])
   end
   local top, mid, bot = tex(sub), tex(sub), tex(sub)
   top:SetPoint("TOPLEFT", c.tl, "TOPRIGHT")
@@ -1099,7 +1111,7 @@ function UI.RoundBox(f, o)
 
   -- The fill is shaded per piece, each with its own slice of the bottom-to-top gradient
   function box:Layout()
-    local H = f:GetHeight()
+    local H = (f:GetHeight() or 0) - 2 * I
     if not H or H < 2 * R then H = 2 * R end
     local a, b = R / H, (H - R) / H
     local lo, hi = o.bottom, o.top or o.bottom
@@ -1130,6 +1142,16 @@ function UI.RoundBox(f, o)
   f:HookScript("OnSizeChanged", function() box:Layout() end)
   box:Layout()
   return box
+end
+
+-- A row's or card's hover (1.4.0, Dukul: rounded like everything else, one strength for every row):
+-- a rounded box in the button's HIGHLIGHT layer. f must be the Button itself (the layer shows on its
+-- own hover only). o = { radius (6), inset (0), color ({ 1, 1, 1, 0.07 }) }
+UI.ROW_HOVER = { 1, 1, 1, 0.07 }
+function UI.HoverBox(f, o)
+  o = o or {}
+  return UI.RoundBox(f, { radius = o.radius or 6, inset = o.inset, layer = "HIGHLIGHT", unlit = true,
+    bottom = o.color or UI.ROW_HOVER })
 end
 
 -- Back button: round, in the buttons' normal look (dark, gold edge) with our gold chevron
@@ -1286,9 +1308,7 @@ function UI.Segmented(parent, width, o)
     inner:SetPoint("TOPLEFT", b, "TOPLEFT", 1, -1)
     inner:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -1, 1)
     b.pick = UI.RoundBox(inner, { radius = 6, sub = 4, bottom = { 0.5, 0.33, 0.05, 0.95 }, top = { 0.93, 0.72, 0.24, 0.95 } })
-    local hl = b:CreateTexture(nil, "HIGHLIGHT")
-    hl:SetAllPoints()
-    hl:SetColorTexture(1, 1, 1, 0.08)
+    b.hover = UI.HoverBox(b, { inset = 1 })   -- rounded at the row's outer ends only, as the pick
     b.sep = b:CreateTexture(nil, "BORDER")
     b.sep:SetColorTexture(1, 0.82, 0, 0.3)
     b.sep:SetPoint("TOPLEFT", b, "TOPLEFT", 0, -3)
@@ -1392,6 +1412,7 @@ function UI.Segmented(parent, width, o)
       local on = it[1] == cur
       local first, last = i == 1, i == #items
       b.pick:SetCorners(first, last, first, last)
+      b.hover:SetCorners(first, last, first, last)
       b.pick:SetShown(on)
       -- Dark on the gold, without the drop shadow (it smeared the letters, Dukul)
       if on then
@@ -1648,7 +1669,33 @@ function UI.LightSlider(parent, width, o)
     show()
     if not muted then ns.Safe(o.set, "slider", v) end
   end)
+  -- Hover (1.4.0, Siveon: the arrows lit up, the middle did not): the diamond brightens and the
+  -- track glows faintly while the mouse is on the slider or drags it
+  local thumbHot = sl:CreateTexture(nil, "OVERLAY", nil, 7)
+  thumbHot:SetAllPoints(thumb)
+  thumbHot:SetTexture(UI.ART .. "Shapes\\diamond")
+  thumbHot:SetBlendMode("ADD")
+  thumbHot:SetAlpha(0.45)
+  local trackHot = sl:CreateTexture(nil, "ARTWORK", nil, 4)
+  trackHot:SetAllPoints(track)
+  trackHot:SetColorTexture(1, 0.9, 0.6, 0.14)
+  trackHot:SetBlendMode("ADD")
+  local dragging = false
+  local function hot()
+    local on = sl:IsEnabled() and (dragging or sl:IsMouseOver())
+    thumbHot:SetShown(on)
+    trackHot:SetShown(on)
+  end
+  hot()
+  sl:SetScript("OnEnter", hot)
+  sl:SetScript("OnLeave", hot)
+  sl:SetScript("OnMouseDown", function(_, button)
+    if button == "LeftButton" then dragging = true end
+    hot()
+  end)
   sl:SetScript("OnMouseUp", function(self, button)
+    dragging = false
+    hot()
     if button == "RightButton" and self:IsEnabled() then self:SetValue(MID) end
   end)
   sl:SetScript("OnSizeChanged", show)
@@ -1736,6 +1783,12 @@ function UI.SearchBox(parent, width, o)
     end
     UI.RoundBox(eb, { radius = 6, bottom = { 0, 0, 0, 0.7 }, top = { 0.04, 0.03, 0.02, 0.7 },
       border = { 0.8, 0.72, 0.55, 0.6 } })
+    -- Hover (1.4.0, Siveon): a gold edge over the plain one while the mouse is on the box
+    local hot = UI.RoundBox(eb, { radius = 6, layer = "BORDER", unlit = true, bottom = { 1, 1, 1, 0.03 },
+      border = { 1, 0.82, 0, 0.75 } })
+    hot:SetShown(false)
+    eb:HookScript("OnEnter", function() hot:SetShown(true) end)
+    eb:HookScript("OnLeave", function() hot:SetShown(false) end)
     inset = 9
   end
   eb:SetAutoFocus(false)

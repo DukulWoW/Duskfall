@@ -182,10 +182,7 @@ local function buildPointer()
   sub:SetJustifyH("LEFT")
   sub:SetSpacing(2)
   sub:SetTextColor(0.85, 0.83, 0.78)
-  local hl = box:CreateTexture(nil, "HIGHLIGHT")
-  hl:SetPoint("TOPLEFT", 3, -3)
-  hl:SetPoint("BOTTOMRIGHT", -3, 3)
-  hl:SetColorTexture(1, 1, 1, 0.05)
+  UI.HoverBox(box, { radius = 8, inset = 3, color = { 1, 1, 1, 0.05 } })
   p.arrow, p.box, p.head, p.sub = arrow, box, head, sub
 
   -- Lay it out on the side of the target that has room; the arrow points at the target.

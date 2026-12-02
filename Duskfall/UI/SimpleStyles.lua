@@ -241,10 +241,7 @@ function SS.Create(parent)
     on:SetAllPoints()
     c.picked = UI.RoundBox(on, { radius = 12, sub = 3, bottom = { 0.3, 0.2, 0.04, 0.55 }, top = { 0.62, 0.46, 0.12, 0.55 },
       border = { 1, 0.85, 0.3, 0.9 } })
-    local hl = c:CreateTexture(nil, "HIGHLIGHT")
-    hl:SetPoint("TOPLEFT", c, "TOPLEFT", 3, -3)
-    hl:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", -3, 3)
-    hl:SetColorTexture(1, 1, 1, 0.05)
+    UI.HoverBox(c, { radius = 10, inset = 3, color = { 1, 1, 1, 0.05 } })
 
     -- The drawing: light over time
     local graph = CreateFrame("Frame", nil, on)

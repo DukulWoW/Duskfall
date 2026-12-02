@@ -764,9 +764,7 @@ local function buildCharacters(p)
       row.hl = row:CreateTexture(nil, "BACKGROUND", nil, 1)
       row.hl:SetAllPoints()
       row.hl:SetColorTexture(1, 0.82, 0, 0.12)
-      row.hover = row:CreateTexture(nil, "HIGHLIGHT")
-      row.hover:SetAllPoints()
-      row.hover:SetColorTexture(1, 1, 1, 0.05)
+      row.hover = UI.HoverBox(row)
       local x = COL.icons
       for _, k in ipairs({ "race", "class", "faction" }) do
         local t = row:CreateTexture(nil, "ARTWORK")
@@ -1460,10 +1458,7 @@ W.AddTab("settings", L["TAB_SETTINGS"], function(page)
       end
       UI.RoundBox(tile, { radius = 12, bottom = { 0, 0, 0, 0.45 }, top = { 0.2, 0.15, 0.09, 0.42 },
         border = { 1, 0.82, 0, 0.22 } })
-      local hl = tile:CreateTexture(nil, "HIGHLIGHT")
-      hl:SetPoint("TOPLEFT", tile, "TOPLEFT", 3, -3)
-      hl:SetPoint("BOTTOMRIGHT", tile, "BOTTOMRIGHT", -3, 3)
-      hl:SetColorTexture(1, 0.85, 0.4, 0.07)
+      UI.HoverBox(tile, { radius = 10, inset = 3, color = { 1, 0.85, 0.4, 0.07 } })
       -- A round icon (cropped and masked)
       local icon = tile:CreateTexture(nil, "ARTWORK")
       icon:SetSize(46, 46)
