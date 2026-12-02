@@ -450,6 +450,94 @@ function SP.Create(parent, hooks)
   end
   badge:Hide()
 
+  -- Strength here (D2, Siveon's idea; Dukul: option A): "Recommended  < +10% >" at the bottom right of
+  -- the place box while a preset is on. < > step 5 %; a click on the number turns it into a small
+  -- input box (only while typing: Enter takes it, Esc or clicking away keeps the old value);
+  -- right-click on the number = 0 %.
+  local P = ns.Presets
+  local str = CreateFrame("Frame", nil, card)
+  str:SetSize(190, 20)
+  str:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -12, 9)
+  local strUp = UI.Button(str, ">", 20, nil, 18)   --noloc
+  strUp:SetPoint("RIGHT", str, "RIGHT", 0, 0)
+  local strNum = CreateFrame("Button", nil, str)
+  strNum:SetSize(48, 18)
+  strNum:SetPoint("RIGHT", strUp, "LEFT", -2, 0)
+  strNum:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  local strText = strNum:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  strText:SetAllPoints()
+  strText:SetJustifyH("CENTER")
+  local strHl = strNum:CreateTexture(nil, "HIGHLIGHT")
+  strHl:SetAllPoints()
+  strHl:SetColorTexture(1, 1, 1, 0.08)
+  local strDown = UI.Button(str, "<", 20, nil, 18)   --noloc
+  strDown:SetPoint("RIGHT", strNum, "LEFT", -2, 0)
+  local strLbl = UI.Label(str, "", "GameFontNormalSmall")
+  strLbl:SetPoint("RIGHT", strDown, "LEFT", -6, 0)
+  strLbl:SetJustifyH("RIGHT")
+  local strEdit = CreateFrame("EditBox", nil, str, "InputBoxTemplate")
+  strEdit:SetSize(42, 18)
+  strEdit:SetPoint("CENTER", strNum, "CENTER", 3, 0)
+  strEdit:SetAutoFocus(false)
+  strEdit:SetMaxLetters(5)
+  strEdit:SetJustifyH("CENTER")
+  strEdit:Hide()
+  local function pctText(s)
+    local n = math.floor(s * 100 + (s >= 0 and 0.5 or -0.5))
+    return (n > 0 and "+" or "") .. n .. "%"
+  end
+  local function setStrength(s) P.SetScale(nil, s) end
+  local function stepBy(d) setStrength(math.floor((P.Scale() + d) * 20 + 0.5) / 20) end
+  strUp:SetScript("OnClick", function() stepBy(0.05) end)
+  strDown:SetScript("OnClick", function() stepBy(-0.05) end)
+  local function closeEdit()
+    strEdit:ClearFocus()
+    strEdit:Hide()
+    strText:Show()
+  end
+  strNum:SetScript("OnClick", function(_, button)
+    if button == "RightButton" then setStrength(0) return end
+    strText:Hide()
+    strEdit:SetText(tostring(math.floor(P.Scale() * 100 + (P.Scale() >= 0 and 0.5 or -0.5))))
+    strEdit:Show()
+    strEdit:SetFocus()
+    strEdit:HighlightText()
+  end)
+  strEdit:SetScript("OnEnterPressed", function(self)
+    local n = tonumber(((self:GetText() or ""):gsub("[%%%s+]", "")))
+    if n then setStrength(n / 100) end
+    closeEdit()
+  end)
+  strEdit:SetScript("OnEscapePressed", closeEdit)
+  strEdit:SetScript("OnEditFocusLost", closeEdit)
+  local strTip = function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(L["PRE_SCALE"], 1, 1, 1)
+    GameTooltip:AddLine(L["PRE_SCALE_TIP"], 0.8, 0.8, 0.8, true)
+    GameTooltip:AddLine(L["SP_SCALE_CLICK"], 0.62, 0.71, 1, true)
+    GameTooltip:Show()
+  end
+  strNum:SetScript("OnEnter", strTip)
+  strNum:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  str.Refresh = function()
+    local on = {}
+    for _, id in ipairs(ns.PRESET_ORDER or {}) do
+      if P.AllOn() and P.IsOn(id) then on[#on + 1] = L[ns.PRESETS[id].nameKey] end
+    end
+    local show = #on > 0 and P.Here() ~= nil and ns.cfg.enabled
+    str:SetShown(show)
+    nowText:ClearAllPoints()
+    nowText:SetPoint("TOPLEFT", subText, "BOTTOMLEFT", 0, -7)
+    nowText:SetPoint("RIGHT", show and str or card, show and "LEFT" or "RIGHT", show and -8 or -14, 0)
+    if not show then return end
+    strLbl:SetText(#on == 1 and on[1] or L["TAB_PRESETS"])
+    if not strEdit:IsShown() then strText:SetText(pctText(P.Scale())) end
+    local s = P.Scale()
+    if s > 0 then strText:SetTextColor(1, 0.82, 0.3) elseif s < 0 then strText:SetTextColor(0.55, 0.65, 1)
+    else strText:SetTextColor(0.85, 0.85, 0.85) end
+  end
+  str:Hide()
+
   -- Left: which setting ------------------------------------------------------------------------
   local y = -112
   -- The rows' names are icons since 1.4.0 (Dukul's art): hover shows the name and what it does, a
@@ -1181,6 +1269,7 @@ function SP.Create(parent, hooks)
     local env = D.state.env or S.Snapshot()
     refreshCard(env)
     badge.Refresh()
+    str.Refresh()
     if full then
       placeSeg:Refresh()
       timeSeg:Refresh()
