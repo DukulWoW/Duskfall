@@ -452,6 +452,8 @@ local function handler(msg)
   elseif cmd == "chars" or cmd == "characters" then charsCmd(args)
   elseif cmd == "mode" or cmd == "fade" or cmd == "adapt" or cmd == "timefade" then transitionCmd(args)
   elseif cmd == "transition" then showTransition()
+  elseif cmd == "stop" then   -- ends Try a report (1.4.0)
+    if ns.TryReport and ns.TryReport.Active() then ns.TryReport.Stop() end
   elseif cmd == "share" then   -- Share my values (1.4.0)
     if ns.OpenSettingsPage then ns.OpenSettingsPage("report") end
   elseif cmd == "config" or cmd == "settings" or cmd == "options" then

@@ -960,6 +960,12 @@ L["WL_OPEN"] = "Duskfall 열기"
 L["WL_LATER"] = "나중에"
 L["WL_PRESET"] = "추천 프리셋 사용"
 L["WL_PRESET_TIP"] = "어두운 지역, 밤, 실내, 던전, 눈부심을 위한 미리 만든 설정입니다. 내 설정이 항상 우선합니다. 프리셋 탭에서 언제든 끌 수 있습니다."
+L["TRY_TITLE"] = "보고서 시험"
+L["TRY_BTN"] = "시험"
+L["TRY_STOP"] = "중지"
+L["TRY_THEIRS"] = "상대의 프리셋"
+L["WL_TRY"] = "시험"
+L["WL_BASE_CHANGE"] = "변경"
 
 -- Patch notes window and toast -----------------------------------------------------------------
 L["PN_NEW"] = "신규"

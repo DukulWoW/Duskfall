@@ -960,6 +960,12 @@ L["WL_OPEN"] = "打开 Duskfall"
 L["WL_LATER"] = "稍后"
 L["WL_PRESET"] = "使用推荐预设"
 L["WL_PRESET_TIP"] = "为昏暗区域、夜晚、室内、地下城和眩光准备的现成设置。你自己的设置始终优先。随时可在预设标签页中关闭。"
+L["TRY_TITLE"] = "试用报告"
+L["TRY_BTN"] = "试用"
+L["TRY_STOP"] = "停止"
+L["TRY_THEIRS"] = "对方的预设"
+L["WL_TRY"] = "试用"
+L["WL_BASE_CHANGE"] = "更改"
 
 -- Patch notes window and toast -----------------------------------------------------------------
 L["PN_NEW"] = "新增"

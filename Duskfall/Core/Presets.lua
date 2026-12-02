@@ -131,9 +131,13 @@ P.GROUPS = {
 local GROUP_OFF = {}
 for _, g in ipairs(P.GROUPS) do GROUP_OFF[g.id] = g.off and true or false end
 
+-- Try a report (1.4.0, Core/TryReport.lua): while P.override is set, the presets read the reported
+-- choices from it instead of the player's own ({ presets, groups, off, scale, all, headroom, strength })
+P.override = nil
+
 function P.GroupOn(gid)
   if not gid then return true end
-  local t = ns.db and ns.db.presetGroups
+  local t = P.override and P.override.groups or (ns.db and ns.db.presetGroups)
   local v = t and t[gid]
   if v == nil then return not GROUP_OFF[gid] end
   return v and true or false
@@ -194,7 +198,10 @@ end
 local cache          -- the settings of the presets that are on, in PRESET_ORDER
 local named = {}     -- id -> that preset's settings with names (built once; the tab lists them when off)
 
-function P.IsOn(id) return ns.db and ns.db.presets and ns.db.presets[id] and true or false end
+function P.IsOn(id)
+  if P.override then return P.override.presets[id] and true or false end
+  return ns.db and ns.db.presets and ns.db.presets[id] and true or false
+end
 
 -- One preset's settings, named ("Recommended: Duskwood"), look.label = the part after the colon
 function P.LooksOf(id)
@@ -212,7 +219,10 @@ function P.LooksOf(id)
   return list
 end
 
-function P.AllOn() return not (ns.cfg and ns.cfg.presetsOn == false) end
+function P.AllOn()
+  if P.override then return P.override.all ~= false end
+  return not (ns.cfg and ns.cfg.presetsOn == false)
+end
 
 function P.Looks()
   if cache then return cache end
@@ -243,7 +253,8 @@ end
 -- One setting of a preset switched off (C2, Dukul: the Presets tab in Advanced mode). Only the key is
 -- stored (db.presetOff[id][key]), so a newer version of the values still reaches the player.
 function P.RowOn(id, key)
-  local off = ns.db and ns.db.presetOff and ns.db.presetOff[id]
+  local all = P.override and P.override.off or (ns.db and ns.db.presetOff)
+  local off = all and all[id]
   return not (off and off[key])
 end
 
@@ -313,7 +324,7 @@ function P.SetHere(env) hereKey = P.HereKey(env) end   -- the resolver, every ti
 function P.Here() return hereKey end
 function P.Scale(key)
   key = key or hereKey
-  local t = key and ns.db and ns.db.presetScale
+  local t = key and (P.override and P.override.scale or (ns.db and ns.db.presetScale))
   return t and tonumber(t[key]) or 0
 end
 -- Whole percent, rounded by size then signed (-0.05 is -0.0500000001: rounding down gave -6 %)
@@ -341,8 +352,11 @@ local HEAD = { gamma = { def = 1.0, span = 0.4 }, brightness = { def = 50, span 
 function P.Lift(k)
   local h = HEAD[k]
   if not h then return 1 end
-  local s = tonumber(ns.cfg and ns.cfg.presetStrength) or 1
-  if ns.cfg and ns.cfg.presetHeadroom ~= false then
+  local o = P.override
+  local s = tonumber(o and o.strength or (ns.cfg and ns.cfg.presetStrength)) or 1
+  local head
+  if o and o.headroom ~= nil then head = o.headroom else head = ns.cfg and ns.cfg.presetHeadroom ~= false end
+  if head then   -- always against your own baseline, a report's values included
     local b = ns.db and ns.db.baseline and tonumber(ns.db.baseline[k]) or h.def
     s = s * math.max(0, math.min(1, 1 - (b - h.def) / h.span))
   end

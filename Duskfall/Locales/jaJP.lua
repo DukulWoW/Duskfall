@@ -960,6 +960,12 @@ L["WL_OPEN"] = "Duskfallを開く"
 L["WL_LATER"] = "後で"
 L["WL_PRESET"] = "おすすめプリセットを使う"
 L["WL_PRESET_TIP"] = "暗いゾーン、夜、屋内、ダンジョン、まぶしさのための既製の設定です。自分の設定が常に優先されます。プリセットタブでいつでもオフにできます。"
+L["TRY_TITLE"] = "レポートを試す"
+L["TRY_BTN"] = "試す"
+L["TRY_STOP"] = "停止"
+L["TRY_THEIRS"] = "相手のプリセット"
+L["WL_TRY"] = "試す"
+L["WL_BASE_CHANGE"] = "変更"
 
 -- Patch notes window and toast -----------------------------------------------------------------
 L["PN_NEW"] = "新機能"

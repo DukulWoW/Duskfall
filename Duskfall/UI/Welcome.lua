@@ -54,15 +54,87 @@ local function build()
 
   -- The Recommended preset (1.4.0, Dukul; was the starter Style): ticked, switched on when the welcome
   -- is closed either way (Open or Later); untick to start without it
-  local starter = UI.Check(f, { label = L["WL_PRESET"], tip = L["WL_PRESET_TIP"] })
+  -- (its own state: a switch without get read as off when refreshed, Dukul's screenshot)
+  local want = true
+  local starter = UI.Check(f, { label = L["WL_PRESET"], tip = L["WL_PRESET_TIP"],
+    get = function() return want end, set = function(v) want = v end })
   starter:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 18, 50)
   starter:SetChecked(true, true)
   local function takeStarter()
-    if starter:GetChecked() and ns.Presets then
+    if want and ns.Presets then
+      want = false
       starter:SetChecked(false, true)
       ns.Presets.Set("recommended", true)
     end
   end
+
+  -- Try (Dukul, 1.4.0): hold to see Recommended where you stand; only shown where it changes something
+  local R, C, D, P = ns.Resolver, ns.Channels, ns.Detect, ns.Presets
+  local withTarget
+  local function presetTarget()
+    if not (P and D.state.started) or P.IsOn("recommended") then return nil end
+    local env = D.state.env or ns.Situations.Snapshot()
+    local without = R.Resolve(env)
+    ns.db.presets = ns.db.presets or {}
+    local all = ns.cfg.presetsOn
+    ns.db.presets.recommended, ns.cfg.presetsOn = true, true
+    P.Changed()
+    local ok, with = pcall(R.Resolve, env)
+    ns.db.presets.recommended, ns.cfg.presetsOn = nil, all
+    P.Changed()
+    if not ok or C.SameAll(with, without) then return nil end
+    return with
+  end
+  local try = UI.Button(f, L["WL_TRY"], 70, nil, 22)
+  try:SetPoint("LEFT", starter.Text, "RIGHT", 12, 0)
+  UI.Tooltip(try, L["WL_TRY"], L["WL_TRY_TIP"])
+  local holding = false
+  try:SetScript("OnMouseDown", function()
+    if not withTarget then return end
+    holding = true
+    D.Preview(withTarget, 60, { why = "edit" })
+  end)
+  local function release()
+    if not holding then return end
+    holding = false
+    D.Preview(nil)
+  end
+  try:SetScript("OnMouseUp", release)
+  try:HookScript("OnHide", release)
+  local function checkTry()
+    if holding then return end
+    withTarget = presetTarget()
+    try:SetShown(withTarget ~= nil)
+  end
+  try:Hide()
+
+  -- Your baseline (Dukul, 1.4.0): what the game is set to now, which Duskfall's changes start from
+  local baseLine = UI.Label(f, "", "GameFontHighlightSmall")
+  baseLine:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 20, 88)
+  baseLine:SetTextColor(0.75, 0.73, 0.68)
+  local change = UI.Button(f, L["WL_BASE_CHANGE"], 70, function()
+    takeStarter()
+    f:FadeHide()
+    if ns.OpenSettingsPage then ns.OpenSettingsPage("baseline") end
+  end, 20)
+  change:SetPoint("LEFT", baseLine, "RIGHT", 10, 0)
+  local function showBase()
+    local b = ns.db and ns.db.baseline
+    if not b then baseLine:SetText("") return end
+    local parts = {}
+    for _, ch in ipairs(C.list) do
+      if b[ch.key] then parts[#parts + 1] = UI.ShortIcon(ch.key) .. " " .. C.Format(ch.key, b[ch.key]) end
+    end
+    local t = L["WL_BASE"]:format(table.concat(parts, "   "))
+    local g = tonumber(b.gamma)
+    if g and math.abs(tonumber(string.format("%.1f", g)) - g) > 0.004 then
+      t = t .. "  |cffff9f40" .. L["BL_GAME_SHOWS"]:format(string.format("%.1f", g)) .. "|r"
+    end
+    baseLine:SetText(t)
+  end
+  f:HookScript("OnShow", function() showBase() checkTry() end)
+  ns.Listen("EVALUATED", function() if f:IsShown() then checkTry() end end)
+  ns.Listen("BASELINE", function() if f:IsShown() then showBase() checkTry() end end)
   local open = UI.Button(f, L["WL_OPEN"], 140, function()
     takeStarter()
     f:FadeHide()
@@ -73,11 +145,12 @@ local function build()
   local later = UI.Button(f, L["WL_LATER"], 90, function() takeStarter() f:FadeHide() end, 26)
   later:SetPoint("RIGHT", open, "LEFT", -8, 0)
 
-  -- The About tab's link buttons (sites and bug reports), bottom left (Dukul)
+  -- The About tab's link buttons, bottom left (Dukul); not the bug report one (Dukul, 1.4.0: no
+  -- one who has just installed needs it, and it crowded Later; it stays on About)
   local SZ, GAP = 28, 8
   local n = 0
   for _, l in ipairs(ns.LINKS or {}) do
-    if l.url then
+    if l.url and l.key ~= "bugs" then
       local b = UI.IconButton(f, SZ, l.key, {
         tip = l.name, tipSub = l.sub or L["LINK_COPY"]:format(l.name),
         onClick = function(self) UI.Copy(l.name, l.url, self) end,

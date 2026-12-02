@@ -211,10 +211,71 @@ local function buildAdvanced(p)
     set = function(v) ns.cfg.debug = v end })
   tools(dbg, 26, 4)
 
+  -- Try a report (1.4.0, Siveon's idea; Core/TryReport.lua): paste a Share my values report and see
+  -- its settings where you stand. Only in memory: Stop or a reload ends it.
+  local TRY_H = 150
+  local tc = card(p, 12, -138, FULL_W, TRY_H, L["TRY_TITLE"], nil, controls)
+  local tDesc = UI.Label(tc, L["TRY_DESC"], "GameFontHighlightSmall")
+  tDesc:SetPoint("TOPLEFT", tc, "TOPLEFT", 16, -40)
+  tDesc:SetWidth(FULL_W - 32)
+  tDesc:SetTextColor(0.68, 0.68, 0.68)
+  -- The paste box: a dark field, the text clipped to it (only pasted into, never read here)
+  local BOX_W = FULL_W - 32 - 200
+  local field = CreateFrame("Frame", nil, p)
+  field:SetPoint("TOPLEFT", tc, "TOPLEFT", 16, -64)
+  field:SetSize(BOX_W, 70)
+  field:SetClipsChildren(true)
+  UI.RoundBox(field, { radius = 6, bottom = { 0, 0, 0, 0.6 }, top = { 0.05, 0.05, 0.05, 0.6 },
+    border = { 1, 0.82, 0, 0.25 } })
+  local edit = CreateFrame("EditBox", nil, field)
+  edit:SetPoint("TOPLEFT", field, "TOPLEFT", 8, -6)
+  edit:SetWidth(BOX_W - 16)
+  edit:SetMultiLine(true)
+  edit:SetAutoFocus(false)
+  edit:SetMaxLetters(0)
+  edit:SetFontObject(GameFontHighlightSmall)
+  edit:SetTextColor(0.8, 0.8, 0.8)
+  edit:SetScript("OnEscapePressed", edit.ClearFocus)
+  local hint = UI.Label(field, L["TRY_PASTE"], "GameFontHighlightSmall")
+  hint:SetPoint("TOPLEFT", field, "TOPLEFT", 8, -6)
+  hint:SetTextColor(0.45, 0.45, 0.45)
+  edit:SetScript("OnTextChanged", function(self) hint:SetShown(self:GetText() == "") end)
+  field:EnableMouse(true)
+  field:SetScript("OnMouseDown", function() edit:SetFocus() end)
+  local TR = ns.TryReport
+  local status = UI.Label(tc, "", "GameFontHighlightSmall")
+  status:SetPoint("TOPLEFT", field, "BOTTOMLEFT", 2, -6)
+  status:SetWidth(BOX_W)
+  status:SetWordWrap(false)
+  local tryBtn, stopBtn, theirs
+  tryBtn = UI.Button(p, L["TRY_BTN"], 84, function()
+    local r, err = TR.Parse(edit:GetText())
+    if not r then status:SetText("|cffff6060" .. err .. "|r") return end
+    edit:ClearFocus()
+    TR.Start(r)
+  end, 24)
+  tryBtn:SetKind("main")
+  tryBtn:SetPoint("TOPLEFT", field, "TOPRIGHT", 16, 0)
+  stopBtn = UI.Button(p, L["TRY_STOP"], 84, function() TR.Stop() end, 24)
+  stopBtn:SetPoint("LEFT", tryBtn, "RIGHT", 8, 0)
+  theirs = UI.Switch(p, { label = L["TRY_THEIRS"], tip = L["TRY_THEIRS_TIP"],
+    get = function() return TR.Theirs() end,
+    set = function(v) TR.UseTheirs(v) end })
+  theirs:SetPoint("TOPLEFT", tryBtn, "BOTTOMLEFT", 0, -12)
+  controls[#controls + 1] = theirs
+  local function showState()
+    local r = TR.Active()
+    stopBtn:SetEnabled(r ~= nil)
+    if r then status:SetText("|cffff6060" .. L["TRY_ON"]:format(#r.looks) .. "|r")
+    elseif not (status:GetText() or ""):find("|cffff6060", 1, true) or not edit:HasFocus() then status:SetText("") end
+  end
+  controls[#controls + 1] = { Refresh = showState }
+  ns.Listen("TRYREPORT", function() ns.Safe(showState, "try report") end)
+
   -- Factory reset (Dukul, 2026-11-26): a red box at the bottom, one button per kind of reset, each
   -- asks first. None of them can be undone.
   local danger = CreateFrame("Frame", nil, p)
-  danger:SetPoint("TOPLEFT", p, "TOPLEFT", 12, -138)
+  danger:SetPoint("TOPLEFT", p, "TOPLEFT", 12, -138 - TRY_H - 12)
   danger:SetSize(FULL_W, 136)
   danger:SetFrameLevel(p:GetFrameLevel())
   UI.RoundBox(danger, { radius = 10, bottom = { 0.12, 0.02, 0.01, 0.55 }, top = { 0.3, 0.06, 0.04, 0.45 },

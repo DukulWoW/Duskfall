@@ -960,6 +960,12 @@ L["WL_OPEN"] = "Ouvrir Duskfall"
 L["WL_LATER"] = "Plus tard"
 L["WL_PRESET"] = "Utiliser le préréglage recommandé"
 L["WL_PRESET_TIP"] = "Des réglages tout prêts pour les zones sombres, les nuits, l'intérieur, les donjons et l'éblouissement. Vos propres réglages l'emportent toujours. Désactivable à tout moment dans l'onglet Préréglages."
+L["TRY_TITLE"] = "Essayer un rapport"
+L["TRY_BTN"] = "Essayer"
+L["TRY_STOP"] = "Arrêter"
+L["TRY_THEIRS"] = "Leurs préréglages"
+L["WL_TRY"] = "Essayer"
+L["WL_BASE_CHANGE"] = "Changer"
 
 -- Patch notes window and toast -----------------------------------------------------------------
 L["PN_NEW"] = "NOUVEAUTÉ"

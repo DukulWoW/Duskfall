@@ -960,6 +960,12 @@ L["WL_OPEN"] = "Duskfall öffnen"
 L["WL_LATER"] = "Später"
 L["WL_PRESET"] = "Die empfohlene Voreinstellung verwenden"
 L["WL_PRESET_TIP"] = "Fertige Einstellungen für dunkle Zonen, Nächte, drinnen, Dungeons und Blendung. Deine eigenen Einstellungen gewinnen immer. Jederzeit im Tab Voreinstellungen ausschaltbar."
+L["TRY_TITLE"] = "Bericht ausprobieren"
+L["TRY_BTN"] = "Testen"
+L["TRY_STOP"] = "Stopp"
+L["TRY_THEIRS"] = "Ihre Voreinstellungen"
+L["WL_TRY"] = "Testen"
+L["WL_BASE_CHANGE"] = "Ändern"
 
 -- Patch notes window and toast -----------------------------------------------------------------
 L["PN_NEW"] = "NEU"

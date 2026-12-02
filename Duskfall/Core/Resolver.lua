@@ -28,7 +28,12 @@ ns.Resolver = R
 local C, S = ns.Channels, ns.Situations
 
 -- The Style naming this character, else the first Global one, else the first Style.
+-- Try a report (1.4.0, Core/TryReport.lua): a Style made from a pasted report, only in memory, used
+-- in place of the player's own until it is stopped (or the UI reloads)
+R.tryStyle = nil
+
 function R.ActiveStyle()
+  if R.tryStyle then return R.tryStyle end
   local guid, global = ns.charKey, nil
   for _, st in ipairs(ns.db.styles) do
     local sc = ns.ScopeOf(st.scope, guid, true)
