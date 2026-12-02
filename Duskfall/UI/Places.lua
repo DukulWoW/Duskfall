@@ -944,7 +944,7 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
     elseif e.active then tag = "|cff40ff40" .. L["PL_TAG_ACTIVE"] .. "|r"
     elseif e.matching then tag = GREY .. L["PL_TAG_MATCHES"] .. "|r" end
     row.tag:SetText(tag)
-    row.sel:SetShown(look == selLook)
+    row.sel:SetShown(false)   -- no selected look here (Dukul, 1.4.0: a click opens it; gold after Back looked odd)
     row.on:SetChecked(look.on ~= false, true)
     row.on.onToggle = function(self)
       look.on = self:GetChecked() and true or false

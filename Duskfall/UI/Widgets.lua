@@ -1144,14 +1144,43 @@ function UI.RoundBox(f, o)
   return box
 end
 
--- A row's or card's hover (1.4.0, Dukul: rounded like everything else, one strength for every row):
--- a rounded box in the button's HIGHLIGHT layer. f must be the Button itself (the layer shows on its
--- own hover only). o = { radius (6), inset (0), color ({ 1, 1, 1, 0.07 }) }
+-- A row's or card's hover (1.4.0, Dukul: rounded like everything else, one strength for every row).
+-- Not the HIGHLIGHT layer: that goes out when the mouse moves onto a button in the row (Dukul: Delete
+-- took the row's highlight away). Shown on the row's OnEnter and kept while the mouse is anywhere
+-- over the row, checked each frame only while it is shown. o = { radius (6), inset (0), color }
 UI.ROW_HOVER = { 1, 1, 1, 0.07 }
 function UI.HoverBox(f, o)
   o = o or {}
-  return UI.RoundBox(f, { radius = o.radius or 6, inset = o.inset, layer = "HIGHLIGHT", unlit = true,
-    bottom = o.color or UI.ROW_HOVER })
+  local box = UI.RoundBox(f, { radius = o.radius or 6, inset = o.inset, layer = "BACKGROUND", sub = 3,
+    unlit = true, bottom = o.color or UI.ROW_HOVER })
+  local shownNow = false
+  box:SetShown(false)
+  local watch = CreateFrame("Frame", nil, f)
+  local function check()
+    local on = f:IsVisible() and f:IsMouseOver() and true or false
+    if on ~= shownNow then
+      shownNow = on
+      box:SetShown(on)
+    end
+    if not on then watch:SetScript("OnUpdate", nil) end
+  end
+  local function enter()
+    check()
+    watch:SetScript("OnUpdate", check)
+  end
+  f:HookScript("OnEnter", enter)
+  -- The mouse may come in straight onto a button in the row: its children (made after this) too
+  C_Timer.After(0, function()
+    for _, c in ipairs({ f:GetChildren() }) do
+      if c ~= watch and c.HookScript and c.IsMouseEnabled and c:IsMouseEnabled() then c:HookScript("OnEnter", enter) end
+    end
+  end)
+  f:HookScript("OnHide", function()
+    shownNow = false
+    box:SetShown(false)
+    watch:SetScript("OnUpdate", nil)
+  end)
+  return box
 end
 
 -- Back button: round, in the buttons' normal look (dark, gold edge) with our gold chevron
