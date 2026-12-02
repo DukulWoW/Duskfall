@@ -21,6 +21,16 @@ local function valuesText(look)
   return table.concat(out, "  ")
 end
 
+-- One value of a preset setting after headroom, "+0.08", or "" when it does not set it (or rounds to 0)
+local function valueOne(look, k)
+  local x = look.values and tonumber(look.values[k])
+  if not x then return "" end
+  local d = tonumber(C.Format(k, P.Adjust(k, x))) or 0
+  if d == 0 then return "" end
+  return (d > 0 and "+" or "") .. C.Format(k, d)
+end
+local VAL_COL = 62   -- the Advanced list's value columns (Dukul: icons in line, air between values)
+
 -- A player setting's name as the places list gives it
 local function lookName(look)
   local SP = ns.SimplePlaces
@@ -273,6 +283,18 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
         row.own:SetPoint("RIGHT", row, "RIGHT", -4, 0)
         UI.Tooltip(row.own, L["PRE_OWN"], L["PRE_OWN_TIP"])
         row.own:SetAlpha(0)
+        -- One column per value, Gamma .. Bloom from left to right, each its icon and number
+        row.cols = {}
+        local nextRight = row.own
+        for i = #C.list, 1, -1 do
+          local col = UI.Label(row, "", "GameFontHighlightSmall")
+          col:SetWidth(VAL_COL)
+          col:SetJustifyH("LEFT")
+          col:SetPoint("RIGHT", nextRight, "LEFT", nextRight == row.own and -8 or 0, 0)
+          row.cols[i] = col
+          nextRight = col
+        end
+        -- "replaced by yours" across the columns
         row.vals = UI.Label(row, "", "GameFontHighlightSmall")
         row.vals:SetPoint("RIGHT", row.own, "LEFT", -8, 0)
         row.vals:SetJustifyH("RIGHT")
@@ -305,13 +327,19 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
       row.sw:SetChecked(on, true)
       row.sw:SetEnabled(not row.owned)
       row.own:SetAlpha(0)
+      local green = live[look] and on and not row.owned
+      for i, ch in ipairs(C.list) do
+        local v = (not row.owned) and valueOne(look, ch.key) or ""
+        local c = row.cols[i]
+        if v == "" then c:SetText("")
+        elseif green then c:SetText(UI.ShortIcon(ch.key, 0.25, 1, 0.25) .. " " .. v) c:SetTextColor(0.25, 1, 0.25)
+        else c:SetText(UI.ShortIcon(ch.key, 0.7, 0.7, 0.7) .. " " .. v) c:SetTextColor(0.6, 0.6, 0.6) end
+      end
       if row.owned then
         row.vals:SetText(L["PRE_ROW_YOURS"])
         row.vals:SetTextColor(0.5, 0.5, 0.5)
       else
-        row.vals:SetText(valuesText(look))
-        if live[look] and on then row.vals:SetTextColor(0.25, 1, 0.25)
-        else row.vals:SetTextColor(0.6, 0.6, 0.6) end
+        row.vals:SetText("")
       end
     end)
     ScrollUtil.InitScrollBoxListWithScrollBar(box, bar, view)
