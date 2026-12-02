@@ -910,11 +910,13 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
       row.info:SetTextColor(0.75, 0.75, 0.75)
     end
     local look = e.look
+    -- "+" before a setting that adds on top (1.4.0, Dukul): it never wins or loses, it adds
+    local plus = look.stack and "|cffffd100+|r " or ""
     row.on:SetShown(not e.preset)
     row.del:SetShown(not e.preset)
     if e.preset then
       -- A preset's setting: grey, no switch / Delete; a click copies it into your settings
-      row.name:SetText(GREY .. (look.name or "?") .. "|r")
+      row.name:SetText(plus .. GREY .. (look.name or "?") .. "|r")
       row.info:SetText(detailText(look, selKey))
       local ptag = GREY .. L["PL_TAG_PRESET"] .. "|r"
       if ns.Presets.OwnedBy(look) then ptag = GREY .. L["PRE_ROW_YOURS"] .. "|r"   -- your copy replaces it
@@ -932,7 +934,7 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
       end)
       return
     end
-    local name = look.name or "?"
+    local name = plus .. (look.name or "?")
     if e.placeOff then name = name .. GREY .. "  " .. L["PL_PLACE_OFF"] .. "|r" end
     row.name:SetText(name)
     if look.on == false then row.name:SetTextColor(0.6, 0.6, 0.6) else row.name:SetTextColor(1, 1, 1) end
