@@ -250,7 +250,8 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
         anyOn = true
         local parts, yours = hereInfo(id)
         if #parts > 0 then
-          lines[#lines + 1] = "|cffffd100" .. L[ns.PRESETS[id].nameKey] .. ":|r   " .. table.concat(parts, "     ")
+          lines[#lines + 1] = "|cffffd100" .. L[ns.PRESETS[id].nameKey] .. ":|r"
+          for _, part in ipairs(parts) do lines[#lines + 1] = part end
         end
         for look, chans in pairs(yours) do
           yoursAll[#yoursAll + 1] = L["PRE_YOURS_HERE"]:format(lookName(look), table.concat(chans, ", "))
@@ -259,7 +260,23 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
     end
     if not P.AllOn() or not anyOn then hGives:SetText("|cff9d9d9d" .. L["PRE_OFF_HERE"] .. "|r")
     elseif #lines == 0 then hGives:SetText("|cff9d9d9d" .. L["PRE_NOTHING_HERE"] .. "|r")
-    else hGives:SetText(table.concat(lines, "     ")) end
+    else
+      -- Whole settings only (Dukul's screenshot: a setting's values split over two lines looked odd):
+      -- a setting that does not fit goes to the next line with all its values
+      local W, out, cur = hGives:GetWidth(), {}, nil
+      for _, piece in ipairs(lines) do
+        local try = cur and (cur .. "     " .. piece) or piece
+        hGives:SetText(try)
+        if cur and W and W > 0 and hGives:GetUnboundedStringWidth() > W then
+          out[#out + 1] = cur
+          cur = piece
+        else
+          cur = try
+        end
+      end
+      out[#out + 1] = cur
+      hGives:SetText(table.concat(out, "\n"))
+    end
     hYours:SetText((P.AllOn() and anyOn) and table.concat(yoursAll, "   ") or "")
     local yh = (hYours:GetText() or "") ~= "" and (hYours:GetStringHeight() + 4) or 0
     hcard:SetHeight(math.max(HERE_H, math.ceil(14 + 22 + 8 + hGives:GetStringHeight() + yh + 14)))
