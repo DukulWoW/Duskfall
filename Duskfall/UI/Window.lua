@@ -457,7 +457,8 @@ end
 function W.SetAdvanced(on)
   ns.cfg.advanced = on and true or false
   if frame and frame.advCheck then frame.advCheck:Refresh() end
-  if frame and frame.selected ~= "places" and frame.selected ~= "styles" then W.Select("places") end
+  -- The open tab stays (Dukul, 1.4.0: it jumped to Places from Presets; Places, Styles and Presets
+  -- follow the mode, the other tabs have none)
   ns.Fire("MODE", ns.cfg.advanced)
 end
 

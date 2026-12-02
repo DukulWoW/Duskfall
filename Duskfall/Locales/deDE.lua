@@ -993,6 +993,7 @@ L["PN_140_07"] = "Orte (Erweitert) > Überall: + Immer erstellt eine Einstellung
 L["PN_140_08"] = "Einfacher Modus: ein Symbol im Ortsfeld zeigt, wenn eine im erweiterten Modus erstellte Einstellung wirkt; beim Darüberfahren siehst du welche, ein Klick öffnet sie."
 L["PN_140_09"] = "Die Begrüßung bietet die empfohlene Voreinstellung statt des Start-Stils an; die Schaltfläche Start-Stil ist weg (vorhandene Dark-Places-Stile bleiben)."
 L["PN_140_10"] = "Rechtsklick-Menüs: auf Orten in den erweiterten Orten (im einfachen Modus öffnen, neue Einstellungen, Werte einfügen, vergessen), auf ihren Einstellungen (ein / aus, öffnen, duplizieren, Werte kopieren und einfügen, löschen), auf Einstellungen von Voreinstellungen und auf Stilen (verwenden, duplizieren, umbenennen, exportieren, löschen)."
+L["PN_140_11"] = "Der Wechsel zwischen einfach und erweitert bleibt auf dem geöffneten Tab (er sprang zu Orte)."
 L["PN_133_03"] = "Einstellungen > Ausgangswerte zeigt die neuen Werte, sobald du sie in der Kalibrierung speicherst oder deine Ausgangswerte auf andere Weise änderst."
 L["PN_130_04"] = "Duskfall spricht jetzt auch Spanisch, Koreanisch, Japanisch und Ukrainisch. Japanisch und Ukrainisch (dafür gibt es keinen Spielclient) wählst du in den Einstellungen."
 L["PN_130_06"] = "Klarheit: Der Kontrast steigt mit dem Licht, damit ein helleres Bild klar bleibt statt grau. Ein Regler pro Stil (Reiter Stile); neue Stile beginnen bei der Hälfte."

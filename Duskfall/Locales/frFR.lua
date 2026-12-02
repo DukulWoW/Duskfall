@@ -993,6 +993,7 @@ L["PN_140_07"] = "Lieux (Avancé) > Partout : + Toujours crée un réglage pour 
 L["PN_140_08"] = "Mode simple : une icône dans le cadre du lieu indique qu'un réglage créé en mode avancé agit ; survolez-la pour savoir lequel, cliquez pour l'ouvrir."
 L["PN_140_09"] = "L'accueil propose le préréglage recommandé au lieu du style de départ ; le bouton Style de départ disparaît (vos styles Dark Places restent)."
 L["PN_140_10"] = "Menus du clic droit : sur les lieux en mode avancé (ouvrir en mode simple, nouveaux réglages, coller des valeurs, oublier), sur leurs réglages (activer / désactiver, ouvrir, dupliquer, copier et coller des valeurs, supprimer), sur les réglages des préréglages et sur les styles (utiliser, dupliquer, renommer, exporter, supprimer)."
+L["PN_140_11"] = "Passer de simple à avancé garde l'onglet ouvert (il sautait vers Lieux)."
 L["PN_133_03"] = "Paramètres > Référence affiche les nouvelles valeurs dès que vous les enregistrez dans l’étalonnage, ou que vous changez votre référence d’une autre façon."
 L["PN_130_04"] = "Duskfall parle aussi espagnol, coréen, japonais et ukrainien. Le japonais et l’ukrainien (le jeu n’a pas de client dans ces langues) se choisissent dans les Paramètres."
 L["PN_130_06"] = "Clarté : le contraste monte avec la lumière, pour qu’une image plus claire reste nette au lieu de grise. Un curseur par style (onglet Styles) ; les nouveaux styles commencent à la moitié."

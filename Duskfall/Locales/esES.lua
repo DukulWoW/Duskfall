@@ -993,6 +993,7 @@ L["PN_140_07"] = "Lugares (Avanzado) > En todas partes: + Siempre crea un ajuste
 L["PN_140_08"] = "Modo sencillo: un icono en el recuadro del lugar indica que actúa un ajuste hecho en modo avanzado; pasa el ratón para ver cuál, haz clic para abrirlo."
 L["PN_140_09"] = "La bienvenida ofrece el ajuste predefinido recomendado en lugar del estilo inicial; el botón Estilo inicial desaparece (tus estilos Dark Places se quedan)."
 L["PN_140_10"] = "Menús con clic derecho: en los lugares en modo avanzado (abrir en modo sencillo, nuevos ajustes, pegar valores, olvidar), en sus ajustes (activar / desactivar, abrir, duplicar, copiar y pegar valores, borrar), en los ajustes de los predefinidos y en los estilos (usar, duplicar, renombrar, exportar, borrar)."
+L["PN_140_11"] = "Cambiar entre sencillo y avanzado mantiene la pestaña abierta (saltaba a Lugares)."
 L["PN_133_03"] = "Ajustes > Valores de referencia muestra los nuevos valores en cuanto los guardas en la calibración o cambias tus valores de referencia de otra forma."
 L["PN_130_04"] = "Duskfall también está disponible en español, coreano, japonés y ucraniano. El japonés y el ucraniano (el juego no tiene cliente en esos idiomas) se eligen en los Ajustes."
 L["PN_130_06"] = "Claridad: el contraste sube con la luz, para que una pantalla más clara siga nítida en lugar de gris. Un control por estilo (pestaña Estilos); los estilos nuevos empiezan en la mitad."
