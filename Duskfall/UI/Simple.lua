@@ -27,6 +27,7 @@ local GREY = "|cff9d9d9d"
 local ORANGE = "|cffff9f40"
 local GREEN = "|cff40ff40"
 local PRESET_C = "|cff8fb0ff"   -- values that come from a preset (step D)
+local HELD_C = "|cffa6e6a6"     -- values that come from a wider setting of yours (1.4.0)
 
 local SLIDERS = {
   { key = "gamma", min = -1, max = 1, step = 0.05,
@@ -188,13 +189,17 @@ local function whyAdvanced(look)
   return L["SP_WHY_WHEN"]
 end
 
-local function newLook(sh)
+local function whenOf(sh)
   local when = {}
   if sh.time then when[#when + 1] = "time:" .. sh.time end
   if sh.io then when[#when + 1] = sh.io end
   if sh.weather then when[#when + 1] = WEATHER_WHEN[sh.weather] end
+  return when
+end
+
+local function newLook(sh)
   local look = { id = ns.NewID("l"), name = describe(sh), on = true, scope = { global = true }, absolute = false,
-                 where = sh.key and { sh.key } or {}, when = when, values = {} }
+                 where = sh.key and { sh.key } or {}, when = whenOf(sh), values = {} }
   -- Everywhere with a weather or time of day adds on top (1.4.0), as the Everywhere buttons make it
   if not sh.key and (sh.weather or sh.time) then look.stack = true end
   table.insert(R.ActiveStyle().looks, look)
@@ -244,9 +249,20 @@ local function defaultShape(env)
     end
   end
   local sh = best and shapeOf(best)
-  if sh then return sh end
-  if env.instance then return { key = "instance:" .. env.instance } end
-  return { key = S.PlaceKey("zone", env) }
+  local now = ns.cfg.openNow ~= false
+  -- Open on what's true now (1.4.0, Siveon's idea; Dukul): an Everywhere setting in effect gives way
+  -- to the place, so a change counts for here and now, not for the whole world at this time of day
+  if sh and not (now and not sh.key) then
+    -- keeps sh
+  elseif env.instance then sh = { key = "instance:" .. env.instance }
+  else sh = { key = S.PlaceKey("zone", env) } end
+  if not now then return sh end
+  -- Rows left on Any get what is true now: the time of day; indoors / outdoors (never Underwater, a
+  -- swim is short); the weather only when it changes the light (rain, snow, sand: never Clear)
+  if not sh.time then sh.time = env.period end
+  if not sh.io and not noIndoors(sh.key) then sh.io = env.indoors and "indoors" or "outdoors" end
+  if not sh.weather and WEATHER_WHEN[env.weather or ""] and env.weather ~= "clear" then sh.weather = env.weather end
+  return sh
 end
 
 local function placeID(env)
@@ -269,6 +285,63 @@ function SP.Create(parent, hooks)
   local refreshRows   -- the four rows only (their dots), safe while a slider is dragged
 
   local function current() return findLook(sel) end
+
+  -- The values you get without this setting's own (1.4.0): where the choice is true here and now, what
+  -- the screen shows from your wider settings and the presets, so the sliders start from it and the
+  -- first nudge does not jump (Dukul: Simple opens on the time of day, which often has no setting
+  -- yet). Only from settings this one would win over; never for one that adds on top (it starts at
+  -- 0). Elsewhere, the preset setting of the same shape, as before. { [k] = { v, look } }, worked out
+  -- once a frame per choice.
+  local heldVer, heldMemo, heldKey, heldAt = 0, nil, nil, nil
+  local function held()
+    if heldMemo and heldKey == sel and heldAt == GetTime() and heldMemo.ver == heldVer then return heldMemo end
+    local out = { ver = heldVer }
+    heldMemo, heldKey, heldAt = out, sel, GetTime()
+    local env = D.state.env or S.Snapshot()
+    local fake = { where = sel.key and { sel.key } or {}, when = whenOf(sel) }
+    local w = S.LookWhere(fake, env)
+    local n = w and S.LookWhen(fake, env)
+    if not (sel.key or not (sel.time or sel.weather)) then w = nil end   -- adds on top
+    if w and n then
+      local mine = current()
+      if mine then mine.on = false end
+      local ok, target, source, _, cands = pcall(R.Resolve, env)
+      if mine then mine.on = true end
+      if not ok then return out end
+      local base = ns.db.baseline or {}
+      local me = { where = w, when = n, char = 0, index = math.huge }
+      for _, ch in ipairs(C.list) do
+        local k, src = ch.key, source[ch.key]
+        if src and not src.absolute then
+          local c
+          for _, x in ipairs(cands) do if x.look == src and not x.stack then c = x break end end
+          -- Only from settings at most as wide as this one: yours when this one would outrank it, a
+          -- preset also at the same rank (yours always beat presets). Everywhere never starts from a
+          -- zone's preset: it counts in every zone.
+          local under = c and (c.where < me.where or (c.where == me.where
+            and (c.when < me.when or (c.preset and c.when == me.when))))
+          if under then
+            local v = (target[k] or 0) - (base[k] or 0) - R.Adds(cands, k)
+            out[k] = { tonumber(C.Format(k, v)) or 0, src }
+          end
+        end
+      end
+      return out
+    end
+    local pl = presetLook(sel)
+    for k, x in pairs(pl and pl.values or {}) do
+      local v = tonumber(x)
+      if v then out[k] = { tonumber(C.Format(k, ns.Presets.Adjust(k, v))) or 0, pl } end
+    end
+    return out
+  end
+  -- The first preset / own setting the held values come from (hints, Reset's tooltip)
+  local function heldFrom(isPreset)
+    for _, ch in ipairs(C.list) do
+      local h = held()[ch.key]
+      if h and (h[2].preset and true or false) == isPreset then return h[2] end
+    end
+  end
 
   -- "Has a setting here" (1.3.3, Dukul): would this choice, with the other rows as they are picked,
   -- show a saved setting? The rows' dots say so (UI.Segmented o.saved).
@@ -346,9 +419,11 @@ function SP.Create(parent, hooks)
     v = tonumber(C.Format(k, v)) or 0
     remember()
     local look = current()
-    local pl = presetLook(sel)
-    if math.abs(v) < 1e-6 and pl and pl.values and pl.values[k] ~= nil then
-      -- 0 over a preset value is a choice (step D): kept, so the preset does not count for it here
+    local h = held()[k]
+    heldVer = heldVer + 1
+    if math.abs(v) < 1e-6 and h and math.abs(h[1]) > 1e-6 then
+      -- 0 over a preset value is a choice (step D): kept, so the preset does not count for it here;
+      -- the same over a wider setting of yours (1.4.0)
       local made = not look
       look = look or newLook(sel)
       look.values = look.values or {}
@@ -725,11 +800,12 @@ function SP.Create(parent, hooks)
         if cap then return ORANGE .. L[cap == "max" and "SP_CAP_MAX" or "SP_CAP_MIN"] .. "|r" end
         local t = C.Format(def.key, v)
         if v > 0 then t = "+" .. t end
-        -- A preset's value where you have none of your own: blue (step D; the hint line says whose)
+        -- A preset's value where you have none of your own: blue (step D; the hint line says whose);
+        -- a wider setting of yours: soft green (1.4.0)
         local look = current()
         if not (look and look.values and look.values[def.key] ~= nil) then
-          local pl = presetLook(sel)
-          if pl and pl.values and pl.values[def.key] ~= nil then return PRESET_C .. "(" .. t .. ")|r" end
+          local h = held()[def.key]
+          if h then return (h[2].preset and PRESET_C or HELD_C) .. "(" .. t .. ")|r" end
         end
         return "(" .. t .. ")"
       end,
@@ -742,9 +818,8 @@ function SP.Create(parent, hooks)
         local look = current()
         local v = look and look.values and tonumber(look.values[def.key])
         if v ~= nil then return v end
-        local pl = presetLook(sel)   -- else the preset's, as you get it (after headroom)
-        local x = pl and pl.values and tonumber(pl.values[def.key])
-        return x and tonumber(C.Format(def.key, ns.Presets.Adjust(def.key, x))) or 0
+        local h = held()[def.key]   -- else what you get here now (a preset's after headroom)
+        return h and h[1] or 0
       end,
       set = function(v) setValue(def.key, v) end }
   end
@@ -809,8 +884,8 @@ function SP.Create(parent, hooks)
   reset.hasTip = true
   reset:HookScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    local pl = presetLook(sel)
-    if pl then
+    local pl = heldFrom(true)
+    if pl and not heldFrom(false) then
       GameTooltip:AddLine(L["SP_BACK_PRESET"]:format(presetName(pl)), 1, 1, 1)
       GameTooltip:AddLine(L["SP_BACK_PRESET_TIP"]:format(presetName(pl)), 0.8, 0.8, 0.8, true)
     else
@@ -831,8 +906,9 @@ function SP.Create(parent, hooks)
     for _, sl in ipairs(miniSliders) do sl:Refresh() end
     local look = current()
     local env = S.Snapshot()
-    local pl = presetLook(sel)
-    if not look and pl then miniHint:SetText(PRESET_C .. L["SP_HINT_PRESET"]:format(presetName(pl)) .. "|r")
+    local own, pl = heldFrom(false), heldFrom(true)
+    if not look and own then miniHint:SetText(HELD_C .. L["SP_HINT_HELD"]:format(lookLabel(own)) .. "|r")
+    elseif not look and pl then miniHint:SetText(PRESET_C .. L["SP_HINT_PRESET"]:format(presetName(pl)) .. "|r")
     elseif not look then miniHint:SetText(GREY .. L["SP_MINI_NOTHING"] .. "|r")
     elseif wins(look, env) then miniHint:SetText(GREEN .. L["SP_IN_EFFECT_HERE"] .. "|r")
     else miniHint:SetText(GREY .. L["SP_MINI_NOT"] .. "|r") end
@@ -1258,8 +1334,9 @@ function SP.Create(parent, hooks)
   local function refreshHint(env)
     local look = current()
     if not look then
-      local pl = presetLook(sel)
-      if pl then hint:SetText(PRESET_C .. L["SP_HINT_PRESET"]:format(presetName(pl)) .. "|r")
+      local own, pl = heldFrom(false), heldFrom(true)
+      if own then hint:SetText(HELD_C .. L["SP_HINT_HELD"]:format(lookLabel(own)) .. "|r")
+      elseif pl then hint:SetText(PRESET_C .. L["SP_HINT_PRESET"]:format(presetName(pl)) .. "|r")
       else hint:SetText(GREY .. L["SP_HINT_NOTHING"] .. "|r") end
       return
     end

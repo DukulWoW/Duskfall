@@ -34,6 +34,7 @@ ns.DEFAULTS = {
   statusSeconds = 4,            -- "change": seconds it stays after the change is done
   statusStay = "seconds",       -- "seconds" (statusSeconds after the change) or "change" (as long as it runs)
   quickLight = "status",        -- 1.3.0: the Light slider under the status display: "status" (with it) or "off"
+  openNow = true,               -- 1.4.0: Places (Simple) opens on the time of day, indoors / outdoors and bad weather now
   quickLightFor = "place",      -- what it saves for: "place", "io" (+ indoors / outdoors), "iotime" (+ time of day)
   advanced = false,             -- Places in Advanced mode (full list and Look editor), else simple
   ringGlow = true,              -- the glow ring on the moon badge and minimap button where a setting is in effect
