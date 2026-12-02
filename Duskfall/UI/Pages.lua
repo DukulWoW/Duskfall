@@ -903,6 +903,130 @@ local function buildDisplay(p)
   return refresher(controls)
 end
 
+-- Share my values (H, 1.4.0, Dukul): a plain text report players paste on GitHub or Discord, so the
+-- presets can be tuned from real setups. Never names, realm or guild; places by ID. "key: value" lines.
+local REPORT_CVARS = { "uiScale", "useUiScale", "gxWindow", "gxMaximize", "graphicsQuality", "renderScale",   --noloc
+  "Gamma", "Brightness", "Contrast", "bloomUserMult", "HDROutput", "HDRPeakBrightness", "useHDRPeakBrightness",   --noloc
+  "HDRBrightness", "useHDRBrightness", "HDRFactor", "RenderFormat" }   --noloc
+local function reportLines()
+  local out = {}
+  local function add(s) out[#out + 1] = s end
+  local function cv(n)
+    local ok, v = pcall(C_CVar.GetCVar, n)
+    return ok and v or nil
+  end
+  add("Duskfall report 1")   --noloc
+  local ver, build = GetBuildInfo()
+  add("duskfall: " .. tostring(ns.VERSION))   --noloc
+  add("client: " .. tostring(ver) .. " " .. tostring(build) .. " " .. tostring(GetLocale and GetLocale() or "?"))   --noloc
+  local pw, ph = GetPhysicalScreenSize()
+  add("screen: " .. tostring(pw) .. "x" .. tostring(ph))   --noloc
+  local cvs = {}
+  for _, n in ipairs(REPORT_CVARS) do
+    local v = cv(n)
+    if v ~= nil then cvs[#cvs + 1] = n .. "=" .. v end
+  end
+  add("cvars: " .. table.concat(cvs, " "))   --noloc
+  local b, parts = ns.db.baseline or {}, {}
+  for _, ch in ipairs(C.list) do parts[#parts + 1] = ch.key .. "=" .. (b[ch.key] and C.Format(ch.key, b[ch.key]) or "?") end
+  add("baseline: " .. table.concat(parts, " "))   --noloc
+  local P, pre = ns.Presets, {}
+  for _, id in ipairs(ns.PRESET_ORDER or {}) do pre[#pre + 1] = id .. "=" .. (P.IsOn(id) and "on" or "off") end   --noloc
+  add("presets: " .. table.concat(pre, " ") .. " all=" .. (P.AllOn() and "on" or "off")   --noloc
+    .. " headroom=" .. (ns.cfg.presetHeadroom ~= false and "on" or "off")   --noloc
+    .. " strength=" .. string.format("%.2f", tonumber(ns.cfg.presetStrength) or 1))   --noloc
+  for id, keys in pairs(ns.db.presetOff or {}) do
+    for k in pairs(keys) do add("preset off: " .. id .. " " .. k) end   --noloc
+  end
+  for k, v in pairs(ns.db.presetScale or {}) do add("strength here: " .. k .. " " .. string.format("%+d%%", P.Pct(v))) end   --noloc
+  local style = ns.Resolver.ActiveStyle()
+  local tr = style.transition or {}
+  local bk = ns.cfg.buckets or {}
+  add("style: mode=" .. tostring(tr.mode) .. " clarity=" .. tostring(style.clarity or 0)   --noloc
+    .. " between=" .. tostring(style.between or "blend") .. " clock=" .. tostring(ns.cfg.clock)   --noloc
+    .. " dawn=" .. tostring(bk.dawn) .. " day=" .. tostring(bk.day)   --noloc
+    .. " dusk=" .. tostring(bk.dusk) .. " night=" .. tostring(bk.night))   --noloc
+  for _, look in ipairs(style.looks or {}) do
+    local vals = {}
+    for _, ch in ipairs(C.list) do
+      local x = look.values and tonumber(look.values[ch.key])
+      if x then vals[#vals + 1] = ch.key .. "=" .. ((not look.absolute and x > 0) and "+" or "") .. C.Format(ch.key, x) end
+    end
+    local flags = {}
+    if look.absolute then flags[#flags + 1] = "fixed" end   --noloc
+    if look.stack then flags[#flags + 1] = "ontop" end   --noloc
+    if look.on == false then flags[#flags + 1] = "off" end   --noloc
+    if not UI.ScopeIsGlobal(look.scope) then flags[#flags + 1] = "char" end   --noloc
+    add("set: where=" .. (#(look.where or {}) > 0 and table.concat(look.where, ",") or "-")   --noloc
+      .. " when=" .. (#(look.when or {}) > 0 and table.concat(look.when, ",") or "-")   --noloc
+      .. " " .. table.concat(vals, " ") .. (#flags > 0 and (" [" .. table.concat(flags, ",") .. "]") or ""))   --noloc
+  end
+  return out
+end
+ns.ReportLines = reportLines
+
+local function buildReport(p)
+  local desc = UI.Label(p, L["REP_DESC"], "GameFontHighlight")
+  desc:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -52)
+  desc:SetWidth(FULL_W - 4)
+  desc:SetSpacing(2)
+  desc:SetTextColor(0.88, 0.86, 0.82)
+  local never = UI.Label(p, L["REP_NEVER"], "GameFontHighlightSmall")
+  never:SetPoint("TOPLEFT", desc, "BOTTOMLEFT", 0, -8)
+  never:SetWidth(FULL_W - 4)
+  never:SetTextColor(0.5, 0.85, 0.5)
+  -- The report itself, one row per line, scrolling inside its card (the page does not)
+  local area = UI.Card(p, 12, 0, FULL_W, 10)
+  area:ClearAllPoints()
+  area:SetPoint("TOPLEFT", never, "BOTTOMLEFT", -2, -10)
+  area:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", -12, 50)
+  local box = CreateFrame("Frame", nil, p, "WowScrollBoxList")
+  box:SetPoint("TOPLEFT", area, "TOPLEFT", 12, -8)
+  box:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT", -26, 8)
+  local bar = CreateFrame("EventFrame", nil, p, "MinimalScrollBar")
+  bar:SetPoint("TOPLEFT", box, "TOPRIGHT", 6, 0)
+  bar:SetPoint("BOTTOMLEFT", box, "BOTTOMRIGHT", 6, 0)
+  local view = CreateScrollBoxListLinearView()
+  view:SetElementExtent(16)
+  view:SetElementInitializer("Frame", function(row, line)
+    if not row.t then
+      row.t = UI.Label(row, "", "GameFontHighlightSmall")
+      row.t:SetAllPoints()
+      row.t:SetWordWrap(false)
+      row.t:SetTextColor(0.8, 0.8, 0.8)
+    end
+    row.t:SetText(line)
+  end)
+  ScrollUtil.InitScrollBoxListWithScrollBar(box, bar, view)
+  UI.AutoHideScroll(box, bar)
+  local lines = {}
+  -- Copy, then where to send it: each link in the copy box (addons cannot open a browser)
+  local copy = UI.Button(p, L["REP_COPY"], 120, function(self)
+    UI.Copy(L["REP_BTN"], table.concat(lines, "\n"), self)
+  end, 26)
+  copy:SetKind("main")
+  copy:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 12, 14)
+  UI.Tooltip(copy, L["REP_COPY"], L["REP_COPY_TIP"])
+  local discordURL
+  for _, l in ipairs(ns.LINKS) do if l.key == "discord" then discordURL = l.url end end
+  local gh = UI.Button(p, "GitHub", 110, function(self)   --noloc
+    UI.Copy("GitHub", "https://github.com/DukulWoW/Duskfall/discussions", self)   --noloc
+  end, 26)
+  gh:SetPoint("LEFT", copy, "RIGHT", 10, 0)
+  UI.Tooltip(gh, "GitHub", L["REP_LINK_TIP"])   --noloc
+  local dc = UI.Button(p, "Discord", 110, function(self) UI.Copy("Discord", discordURL or "", self) end, 26)   --noloc
+  dc:SetPoint("LEFT", gh, "RIGHT", 10, 0)
+  UI.Tooltip(dc, "Discord", L["REP_LINK_TIP"])   --noloc
+  local how = UI.Label(p, L["REP_HOW"], "GameFontHighlightSmall")
+  how:SetPoint("LEFT", dc, "RIGHT", 14, 0)
+  how:SetPoint("RIGHT", p, "RIGHT", -14, 0)
+  how:SetTextColor(0.65, 0.65, 0.65)
+  return function()
+    lines = reportLines()
+    box:SetDataProvider(CreateDataProvider(lines))
+  end
+end
+
 local SUBPAGES = {
   { key = "general", title = L["SET_GENERAL"], build = buildGeneral, icon = "Interface\\Icons\\Trade_Engineering",
     desc = L["SET_GENERAL_DESC"],
@@ -939,6 +1063,7 @@ local SUBPAGES = {
     summary = function()
       return L["SET_ADVANCED_SUM"]:format(ns.cfg.debug and L["SL_ON"] or L["SL_OFF"])
     end },
+  { key = "report", title = L["REP_BTN"], build = buildReport, noTile = true },
   { key = "chars", title = L["SET_CHARS"], build = buildCharacters, icon = "Interface\\Icons\\INV_Misc_Head_Human_01",
     portrait = true,   -- the character you play (race and gender), as on the unit frame (Dukul)
     desc = L["SET_CHARS_DESC"],
@@ -1025,6 +1150,10 @@ W.AddTab("settings", L["TAB_SETTINGS"], function(page)
   lang:SetPoint("RIGHT", refresh, "LEFT", -10, 0)
   lang._dd:ClearAllPoints()
   lang._dd:SetPoint("RIGHT", refresh, "LEFT", -10, 0)
+  -- Share my values (H, 1.4.0), left of the language menu: opens its page
+  local share = UI.Button(overview, L["REP_BTN"], 140, function() open("report") end, 24)
+  share:SetPoint("RIGHT", lang._dd, "LEFT", -10, 0)
+  UI.Tooltip(share, L["REP_BTN"], L["REP_BTN_TIP"])
   local tiles = {}
   -- Layout (Dukul, 1.4.0): General | Time of day, Baseline | Display, Characters | Advanced, tall
   -- enough to fill the page. TILE_SPOT = key -> { column (0, 1 or "full"), row }.
@@ -1050,79 +1179,81 @@ W.AddTab("settings", L["TAB_SETTINGS"], function(page)
     rule:SetPoint("TOPRIGHT", sub, "TOPRIGHT", -12, -40)
     sub.def = def
     subs[def.key] = sub
+    if not def.noTile then   -- a page reached from a button, not a tile (Share my values, 1.4.0)
 
-    local n = #tiles
-    local spot = TILE_SPOT[def.key] or { n % 2, math.floor(n / 2) }
-    local tile = CreateFrame("Button", nil, overview)
-    if spot[1] == "full" then
-      tile:SetSize(FULL_W, TILE_H)
-      tile:SetPoint("TOPLEFT", overview, "TOPLEFT", 12, -62 - spot[2] * (TILE_H + TILE_GAP))
-    else
-      tile:SetSize(tileW, TILE_H)
-      tile:SetPoint("TOPLEFT", overview, "TOPLEFT", 12 + spot[1] * (tileW + TILE_GAP), -62 - spot[2] * (TILE_H + TILE_GAP))
-    end
-    UI.RoundBox(tile, { radius = 12, bottom = { 0, 0, 0, 0.45 }, top = { 0.2, 0.15, 0.09, 0.42 },
-      border = { 1, 0.82, 0, 0.22 } })
-    local hl = tile:CreateTexture(nil, "HIGHLIGHT")
-    hl:SetPoint("TOPLEFT", tile, "TOPLEFT", 3, -3)
-    hl:SetPoint("BOTTOMRIGHT", tile, "BOTTOMRIGHT", -3, 3)
-    hl:SetColorTexture(1, 0.85, 0.4, 0.07)
-    -- A round icon (cropped and masked)
-    local icon = tile:CreateTexture(nil, "ARTWORK")
-    icon:SetSize(46, 46)
-    icon:SetPoint("LEFT", tile, "LEFT", 16, 0)
-    if def.icon then icon:SetTexture(def.icon) icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
-    local round
-    if tile.CreateMaskTexture then
-      local mask = tile:CreateMaskTexture()
-      mask:SetAllPoints(icon)
-      if pcall(mask.SetTexture, mask, "Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE") then
-        icon:AddMaskTexture(mask)
-        round = mask
+      local n = #tiles
+      local spot = TILE_SPOT[def.key] or { n % 2, math.floor(n / 2) }
+      local tile = CreateFrame("Button", nil, overview)
+      if spot[1] == "full" then
+        tile:SetSize(FULL_W, TILE_H)
+        tile:SetPoint("TOPLEFT", overview, "TOPLEFT", 12, -62 - spot[2] * (TILE_H + TILE_GAP))
+      else
+        tile:SetSize(tileW, TILE_H)
+        tile:SetPoint("TOPLEFT", overview, "TOPLEFT", 12 + spot[1] * (tileW + TILE_GAP), -62 - spot[2] * (TILE_H + TILE_GAP))
       end
-    end
-    -- Fixed icons catch the cursor light too (not the ones that change: portrait, moon phase).
-    -- The copy gets the same round mask, or its square corners light up (Dukul's screenshot).
-    if def.icon and not def.iconFn and not def.portrait and ns.CursorLight then
-      local lit = ns.CursorLight.Copy(icon, "art")
-      if lit and round then lit:AddMaskTexture(round) end
-    end
-    -- BigNoteBox's "Simple Glass Orb" frame round the icon (Dukul): ui-glyphframe-2, file 237655
-    -- (1024 x 1024), the frame at 946,0 63 x 63 with its round hole at 950.5,3.5 56 x 56. Not on
-    -- Time of day: its icons have a border of their own.
-    if not def.iconFn then
-      local F = 46 * 63 / 56
-      local orb = tile:CreateTexture(nil, "OVERLAY")
-      orb:SetSize(F, F)
-      orb:SetPoint("CENTER", icon, "CENTER", -F / 63, 0)
-      orb:SetTexture(237655)
-      orb:SetTexCoord(946 / 1024, 1009 / 1024, 0, 63 / 1024)
-      if ns.CursorLight then ns.CursorLight.Copy(orb, "edge") end
-    end
-    local name = UI.Label(tile, def.title, "GameFontNormalLarge")
-    name:SetPoint("TOPLEFT", icon, "TOPRIGHT", 16, 2)
-    local desc = UI.Label(tile, def.desc)
-    desc:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -4)
-    desc:SetPoint("RIGHT", tile, "RIGHT", -30, 0)
-    desc:SetTextColor(0.72, 0.72, 0.72)
-    local sum = UI.Label(tile, "", "GameFontHighlightSmall")
-    sum:SetPoint("TOPLEFT", desc, "BOTTOMLEFT", 0, -6)
-    sum:SetPoint("RIGHT", tile, "RIGHT", -30, 0)
-    sum:SetWordWrap(false)
-    sum:SetTextColor(0.85, 0.75, 0.5)
-    local arrow = UI.Label(tile, ">", "GameFontNormalLarge")
-    arrow:SetPoint("RIGHT", tile, "RIGHT", -14, 0)
-    arrow:SetTextColor(1, 0.82, 0, 0.6)
-    tile:SetScript("OnClick", function() open(def.key) end)
-    tile.Refresh = function()
-      if def.iconFn then icon:SetTexture(def.iconFn()) icon:SetTexCoord(0, 1, 0, 1) end
-      if def.portrait and SetPortraitTexture then
-        SetPortraitTexture(icon, "player")
-        icon:SetTexCoord(0, 1, 0, 1)
+      UI.RoundBox(tile, { radius = 12, bottom = { 0, 0, 0, 0.45 }, top = { 0.2, 0.15, 0.09, 0.42 },
+        border = { 1, 0.82, 0, 0.22 } })
+      local hl = tile:CreateTexture(nil, "HIGHLIGHT")
+      hl:SetPoint("TOPLEFT", tile, "TOPLEFT", 3, -3)
+      hl:SetPoint("BOTTOMRIGHT", tile, "BOTTOMRIGHT", -3, 3)
+      hl:SetColorTexture(1, 0.85, 0.4, 0.07)
+      -- A round icon (cropped and masked)
+      local icon = tile:CreateTexture(nil, "ARTWORK")
+      icon:SetSize(46, 46)
+      icon:SetPoint("LEFT", tile, "LEFT", 16, 0)
+      if def.icon then icon:SetTexture(def.icon) icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
+      local round
+      if tile.CreateMaskTexture then
+        local mask = tile:CreateMaskTexture()
+        mask:SetAllPoints(icon)
+        if pcall(mask.SetTexture, mask, "Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE") then
+          icon:AddMaskTexture(mask)
+          round = mask
+        end
       end
-      sum:SetText(def.summary and def.summary() or "")
+      -- Fixed icons catch the cursor light too (not the ones that change: portrait, moon phase).
+      -- The copy gets the same round mask, or its square corners light up (Dukul's screenshot).
+      if def.icon and not def.iconFn and not def.portrait and ns.CursorLight then
+        local lit = ns.CursorLight.Copy(icon, "art")
+        if lit and round then lit:AddMaskTexture(round) end
+      end
+      -- BigNoteBox's "Simple Glass Orb" frame round the icon (Dukul): ui-glyphframe-2, file 237655
+      -- (1024 x 1024), the frame at 946,0 63 x 63 with its round hole at 950.5,3.5 56 x 56. Not on
+      -- Time of day: its icons have a border of their own.
+      if not def.iconFn then
+        local F = 46 * 63 / 56
+        local orb = tile:CreateTexture(nil, "OVERLAY")
+        orb:SetSize(F, F)
+        orb:SetPoint("CENTER", icon, "CENTER", -F / 63, 0)
+        orb:SetTexture(237655)
+        orb:SetTexCoord(946 / 1024, 1009 / 1024, 0, 63 / 1024)
+        if ns.CursorLight then ns.CursorLight.Copy(orb, "edge") end
+      end
+      local name = UI.Label(tile, def.title, "GameFontNormalLarge")
+      name:SetPoint("TOPLEFT", icon, "TOPRIGHT", 16, 2)
+      local desc = UI.Label(tile, def.desc)
+      desc:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -4)
+      desc:SetPoint("RIGHT", tile, "RIGHT", -30, 0)
+      desc:SetTextColor(0.72, 0.72, 0.72)
+      local sum = UI.Label(tile, "", "GameFontHighlightSmall")
+      sum:SetPoint("TOPLEFT", desc, "BOTTOMLEFT", 0, -6)
+      sum:SetPoint("RIGHT", tile, "RIGHT", -30, 0)
+      sum:SetWordWrap(false)
+      sum:SetTextColor(0.85, 0.75, 0.5)
+      local arrow = UI.Label(tile, ">", "GameFontNormalLarge")
+      arrow:SetPoint("RIGHT", tile, "RIGHT", -14, 0)
+      arrow:SetTextColor(1, 0.82, 0, 0.6)
+      tile:SetScript("OnClick", function() open(def.key) end)
+      tile.Refresh = function()
+        if def.iconFn then icon:SetTexture(def.iconFn()) icon:SetTexCoord(0, 1, 0, 1) end
+        if def.portrait and SetPortraitTexture then
+          SetPortraitTexture(icon, "player")
+          icon:SetTexCoord(0, 1, 0, 1)
+        end
+        sum:SetText(def.summary and def.summary() or "")
+      end
+      tiles[#tiles + 1] = tile
     end
-    tiles[#tiles + 1] = tile
   end
 
   open = function(key)

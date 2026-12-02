@@ -274,10 +274,10 @@ function SS.Create(parent)
       end
       local barPx = math.max(1, math.floor(BAR_W / u + 0.5))
       local gapPx = math.max(1, math.floor((COL_W - BAR_W) / u + 0.5))
-      for i, b in ipairs(bars) do
+      for j, b in ipairs(bars) do
         b.tex:ClearAllPoints()
         b.tex:SetSize(barPx * u, math.floor((3 + b.v * (GRAPH_H - 3)) / u + 0.5) * u)
-        b.tex:SetPoint("BOTTOMLEFT", graph, "BOTTOMLEFT", (i - 1) * (barPx + gapPx) * u, 0)
+        b.tex:SetPoint("BOTTOMLEFT", graph, "BOTTOMLEFT", (j - 1) * (barPx + gapPx) * u, 0)
       end
     end
     graph:SetScript("OnShow", layoutBars)
