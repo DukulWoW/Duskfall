@@ -281,8 +281,16 @@ local function buildAdvanced(p)
   summary:SetWidth(BOX_W)
   summary:SetJustifyH("LEFT")
   summary:SetWordWrap(false)
+  -- The day hours drop to a line of their own when everything does not fit on one (Dukul, 1.4.0)
+  local hoursLine = UI.Label(tc, "", "GameFontHighlightSmall")
+  hoursLine:SetPoint("TOPLEFT", summary, "BOTTOMLEFT", 0, -3)
+  hoursLine:SetWidth(BOX_W)
+  hoursLine:SetJustifyH("LEFT")
+  hoursLine:SetWordWrap(false)
+  hoursLine:SetTextColor(0.73, 0.73, 0.73)
+  local SEP = "   |cff666666\194\183|r   "   -- a middle dot between the parts
   local function summaryText(r)
-    if not r then return "" end
+    if not r then return "", "" end
     local nPlace, nTime, nInside, nWeather, nTop = 0, 0, 0, 0, 0
     for _, look in ipairs(r.looks) do
       if #(look.where or {}) > 0 then nPlace = nPlace + 1 end
@@ -319,9 +327,19 @@ local function buildAdvanced(p)
       end
       local s = table.concat(hrs, "  ")
       if r.clock == "local" then s = s .. " " .. L["TRY_SUM_LOCAL"] end   --noloc
-      parts[#parts + 1] = s
+      return table.concat(parts, SEP), s
     end
-    return table.concat(parts, "   |cff666666\194\183|r   ")   -- a middle dot between the parts
+    return table.concat(parts, SEP), ""
+  end
+  local function setSummary(r)
+    local main, hours = summaryText(r)
+    summary:SetText((hours ~= "") and (main .. SEP .. hours) or main)
+    if hours ~= "" and summary:GetUnboundedStringWidth() > BOX_W - 4 then
+      summary:SetText(main)
+      hoursLine:SetText(hours)
+    else
+      hoursLine:SetText("")
+    end
   end
   summary:SetTextColor(0.73, 0.73, 0.73)
   local function placeMark(on)
@@ -342,7 +360,7 @@ local function buildAdvanced(p)
     hint:SetShown(t == "")
     local a = ns.TryReport.Active()
     -- the summary follows the field; while a report is on and the field is empty, the one on
-    summary:SetText(summaryText((t ~= "" and ns.TryReport.Parse(t)) or (t == "" and a) or nil))
+    setSummary((t ~= "" and ns.TryReport.Parse(t)) or (t == "" and a) or nil)
     placeMark((a and a.hdr) or t:find("HDROutput=1", 1, true) ~= nil)   --noloc
   end)
   field:EnableMouse(true)
@@ -350,8 +368,8 @@ local function buildAdvanced(p)
   scroller:SetScript("OnMouseDown", function() edit:SetFocus() end)
   local TR = ns.TryReport
   local status = UI.Label(tc, "", "GameFontHighlightSmall")
-  -- in the middle between the summary and the card's bottom edge (Dukul)
-  status:SetPoint("TOPLEFT", summary, "BOTTOMLEFT", 0, 0)
+  -- in the middle between the summary (or the hours line under it) and the card's bottom edge (Dukul)
+  status:SetPoint("TOPLEFT", hoursLine, "BOTTOMLEFT", 0, 0)
   status:SetPoint("BOTTOM", tc, "BOTTOM", 0, 2)
   status:SetWidth(BOX_W)
   status:SetJustifyV("MIDDLE")
@@ -383,7 +401,7 @@ local function buildAdvanced(p)
     local r = TR.Active()
     stopBtn:SetEnabled(r ~= nil)
     showBtn:SetEnabled(r ~= nil)
-    if r and (edit:GetText() or "") == "" then summary:SetText(summaryText(r)) end
+    if r and (edit:GetText() or "") == "" then setSummary(r) end
     if r then status:SetText("|cffff6060" .. L["TRY_ON"]:format(#r.looks) .. "|r")
     elseif not (status:GetText() or ""):find("|cffff6060", 1, true) or not edit:HasFocus() then status:SetText("") end
   end
