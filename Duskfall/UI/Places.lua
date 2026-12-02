@@ -269,7 +269,7 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
   local expanded, collapsed = {}, {}   -- zones open, groups closed (this session only)
   local activeOnly = false
   local wantJump = true          -- select the live Look on the next show of this page
-  local refreshAll, selectPlace, openEditor
+  local refreshAll, selectPlace, openEditor, quickAdd
 
   -- Left ---------------------------------------------------------------------------------------
   local left = CreateFrame("Frame", nil, page)
@@ -377,8 +377,97 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
   scroll:SetPoint("TOPLEFT", treeBox, "TOPRIGHT", 4, 0)
   scroll:SetPoint("BOTTOMLEFT", treeBox, "BOTTOMRIGHT", 4, 0)
 
+  -- Paste copied values (Simple / the editor's Copy, ns.valueClip) into the place's plain setting,
+  -- made if missing (1.4.0, the right-click menu). Everywhere's adds on top, as its buttons make it.
+  -- The copied values into a setting, turned into fixed values or changes as the setting has them
+  local function applyClip(look)
+    local clip = ns.valueClip
+    if not clip then return end
+    local base = ns.db.baseline or {}
+    look.values = look.values or {}
+    for k, x in pairs(clip.values or {}) do
+      x = tonumber(x)
+      if x ~= nil and C.byKey[k] then
+        if look.absolute and not clip.absolute then x = (base[k] or 0) + x
+        elseif clip.absolute and not look.absolute then x = x - (base[k] or 0) end
+        look.values[k] = tonumber(C.Format(k, x))
+      end
+    end
+  end
+
+  -- Right-click on a setting in the list (1.4.0, Dukul): on / off, open, duplicate, copy / paste
+  -- values, delete; on a preset's grey row: Make it my own, switch it off in the preset
+  local function lookMenu(owner, look, isPreset)
+    if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
+    MenuUtil.CreateContextMenu(owner, function(_, root)
+      root:CreateTitle(look.name or "?")
+      if isPreset then
+        root:CreateButton(L["PRE_OWN"], function()
+          UI.Confirm(L["PRE_OWN_Q"]:format(look.name or "?"), function()
+            local mine = ns.Presets.MakeOwn(look)
+            changed("places")
+            openEditor(mine)
+          end)
+        end)
+        root:CreateButton(L["PRE_ROW_OFF"], function() ns.Presets.SetRow(look.preset, look.key, false) refreshAll() end)
+        return
+      end
+      root:CreateButton(look.on == false and L["PRE_ROW_ON"] or L["PRE_ROW_OFF"], function()
+        look.on = look.on == false
+        changed("places")
+      end)
+      root:CreateButton(L["PL_M_OPEN"], function() openEditor(look) end)
+      root:CreateButton(L["LE_DUPLICATE"], function()
+        local c = UI.DeepCopy(look)
+        c.id = ns.NewID("l")
+        local style = R.ActiveStyle()
+        local at = #style.looks + 1
+        for i, l in ipairs(style.looks) do if l == look then at = i + 1 end end
+        table.insert(style.looks, at, c)
+        changed("places")
+        openEditor(c)
+      end)
+      root:CreateButton(L["PL_M_COPY"], function()
+        ns.valueClip = { absolute = look.absolute and true or false, values = UI.DeepCopy(look.values or {}) }
+      end)
+      if ns.valueClip then
+        root:CreateButton(L["PL_M_PASTE_INTO"], function() applyClip(look) changed("places") end)
+      end
+      root:CreateDivider()
+      root:CreateButton(L["BTN_DELETE"], function()
+        UI.Confirm(L["LOOK_DELETE_CONFIRM"]:format(look.name or "?"), function()
+          local style = R.ActiveStyle()
+          for i, l in ipairs(style.looks) do
+            if l == look then table.remove(style.looks, i) break end
+          end
+          if selLook == look then selLook = nil end
+          changed("places")
+        end)
+      end)
+    end)
+  end
+
+  local function pasteHere(key)
+    local clip = ns.valueClip
+    if not clip then return end
+    selectPlace(key)
+    local style, every = R.ActiveStyle(), key == EVERY
+    local look = ns.FindLook(style, (not every) and key or nil, {})
+    if not look then
+      look = { id = ns.NewID("l"), name = placeName(key), on = true, scope = { global = true }, absolute = false,
+               where = every and {} or { key }, when = {}, values = {}, stack = every or nil }
+      table.insert(style.looks, look)
+    end
+    applyClip(look)
+    changed("places")
+    openEditor(look)
+  end
+
+  -- Right-click on a place (1.4.0, Dukul; Forget since 1.0): Open in Simple mode, new settings here,
+  -- paste, forget. The game's own menu (MenuUtil), as the other menus.
   local function forgetMenu(owner, e)
-    if not (MenuUtil and MenuUtil.CreateContextMenu) or e.fixed then return end
+    if not (MenuUtil and MenuUtil.CreateContextMenu) or e.row ~= "place" then return end
+    local every = e.key == EVERY
     local all = countIn(ns.db.styles)
     local used = all[e.key] or 0
     if kindOf(e.key) == "zone" then
@@ -389,6 +478,18 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
     end
     MenuUtil.CreateContextMenu(owner, function(_, root)
       root:CreateTitle(e.name)
+      root:CreateButton(L["PL_M_SIMPLE"], function()
+        W.SetAdvanced(false)
+        if ns.SimplePlaces.PickPlace then ns.SimplePlaces.PickPlace({ key = (not every) and e.key or nil }) end
+      end)
+      root:CreateButton(L["PL_M_NEW"], function() selectPlace(e.key) quickAdd({}, nil, every) end)
+      root:CreateButton(L["PL_M_NEW_NIGHT"], function()
+        selectPlace(e.key)
+        quickAdd({ "time:night" }, every and "SP_AT_NIGHT" or "PL_NAME_NIGHT", every)
+      end)
+      if ns.valueClip then root:CreateButton(L["PL_M_PASTE"], function() pasteHere(e.key) end) end
+      if e.fixed then return end
+      root:CreateDivider()
       local label = L["PL_FORGET"]
       if used == 1 then label = L["PL_FORGET_USED_ONE"] elseif used > 1 then label = L["PL_FORGET_USED_MANY"]:format(used) end
       local b = root:CreateButton(label, function()
@@ -820,7 +921,9 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
       elseif e.active then ptag = "|cff40ff40" .. L["PL_TAG_ACTIVE"] .. "|r  " .. ptag end
       row.tag:SetText(ptag)
       row.sel:Hide()
-      row:SetScript("OnClick", function()
+      row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+      row:SetScript("OnClick", function(self, button)
+        if button == "RightButton" then lookMenu(self, look, true) return end
         UI.Confirm(L["PRE_OWN_Q"]:format(look.name or "?"), function()
           local mine = ns.Presets.MakeOwn(look)
           changed("places")
@@ -855,14 +958,18 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
         changed("places")
       end)
     end)
-    row:SetScript("OnClick", function() openEditor(look) end)
+    row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    row:SetScript("OnClick", function(self, button)
+      if button == "RightButton" then lookMenu(self, look) return end
+      openEditor(look)
+    end)
   end)
   ScrollUtil.InitScrollBoxListWithScrollBar(lookBox, lookScroll, lookView)
   UI.AutoHideScroll(lookBox, lookScroll)
 
   -- Quick-add: values = what is on screen where it differs from what Duskfall shows (as /dusk save).
   -- stack: the new Look adds on top (1.4.0: the Everywhere buttons)
-  local function quickAdd(when, nameKey, stack)
+  quickAdd = function(when, nameKey, stack)
     if not selKey then return end
     local style = R.ActiveStyle()
     local every = selKey == EVERY

@@ -110,7 +110,7 @@ W.AddTab("styles", L["TAB_STYLES"], function(tab)
   page:SetAllPoints()
   page:Hide()
   local sel
-  local refresh, refreshList, refreshUse
+  local refresh, refreshList, refreshUse, styleMenu
 
   -- Left: the list ---------------------------------------------------------------------------
   local left = CreateFrame("Frame", nil, page)
@@ -159,15 +159,39 @@ W.AddTab("styles", L["TAB_STYLES"], function(tab)
     local n = #(st.looks or {})
     row.info:SetText(n == 1 and L["ST_LOOKS_ONE"]:format(who) or L["ST_LOOKS_MANY"]:format(who, n))
     row.sel:SetShown(st == sel)
-    row:SetScript("OnClick", function()
+    row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    row:SetScript("OnClick", function(self, button)
       sel = st
       refresh(true)
+      if button == "RightButton" and row.menu then row.menu(self, st) end
     end)
+    row.menu = styleMenu
   end)
   ScrollUtil.InitScrollBoxListWithScrollBar(box, scroll, view)
   UI.AutoHideScroll(box, scroll)
 
   local styles = function() return ns.db.styles end
+  local dupBtn, delBtn
+
+  -- Right-click on a Style (1.4.0, Dukul): use it, duplicate, rename, export, delete
+  styleMenu = function(owner, st)
+    if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
+    MenuUtil.CreateContextMenu(owner, function(_, root)
+      root:CreateTitle(st.name or "?")
+      if st ~= R.ActiveStyle() and ns.UseStyle then
+        root:CreateButton(L["ST_M_USE"], function() ns.UseStyle(st) changed("style") refresh(true) end)
+      end
+      root:CreateButton(L["LE_DUPLICATE"], function() sel = st dupBtn:Click() end)
+      root:CreateButton(L["ST_M_RENAME"], function()
+        StaticPopup_Show("DUSKFALL_RENAME_STYLE", nil, nil, { st = st, done = function() refresh(true) end })
+      end)
+      root:CreateButton(L["ST_M_EXPORT"], function() UI.Copy(st.name, ns.Share.ExportStyle(st), owner) end)
+      if #styles() > 1 then
+        root:CreateDivider()
+        root:CreateButton(L["BTN_DELETE"], function() sel = st delBtn:Click() end)
+      end
+    end)
+  end
 
   local newBtn = UI.Button(left, L["BTN_NEW"], 76, function()
     local st = ns.NewStyle(L["SL_STYLE_NEW_NAME"]:format(#styles() + 1))
@@ -178,7 +202,7 @@ W.AddTab("styles", L["TAB_STYLES"], function(tab)
   end)
   newBtn:SetPoint("BOTTOMLEFT", left, "BOTTOMLEFT", 8, 10)   -- 76 + 6 + 80 + 6 + 76 = the list's 244
   UI.Tooltip(newBtn, L["SS_NEW_STYLE"], L["ST_NEW_TIP"])
-  local dupBtn = UI.Button(left, L["LE_DUPLICATE"], 80, function()
+  dupBtn = UI.Button(left, L["LE_DUPLICATE"], 80, function()
     if not sel then return end
     local c = copyStyle(sel)
     local at = #styles() + 1
@@ -189,7 +213,7 @@ W.AddTab("styles", L["TAB_STYLES"], function(tab)
   end)
   dupBtn:SetPoint("LEFT", newBtn, "RIGHT", 6, 0)
   UI.Tooltip(dupBtn, L["LE_DUPLICATE"], L["ST_DUP_TIP"])
-  local delBtn = UI.Button(left, L["BTN_DELETE"], 76, function()
+  delBtn = UI.Button(left, L["BTN_DELETE"], 76, function()
     if not sel or #styles() <= 1 then return end
     local st = sel
     local n = #(st.looks or {})

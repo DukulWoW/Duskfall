@@ -861,6 +861,7 @@ function SP.Create(parent, hooks)
     refreshMini()
   end
   SP.OpenMiniHere = function() openMini(true) end
+  SP.PickPlace = function(sh) pick(sh, "list") end   -- Advanced Places' right-click Open in Simple mode (1.4.0)
   SP.MiniShown = function() return mini and mini:IsShown() end
   SP.CloseMini = function() if mini then mini:FadeHide() end end
   local miniBtn = UI.Button(actions, L["SP_MINI"], 104, function() openMini(false) end)
