@@ -89,7 +89,7 @@ local function buildGeneral(p)
   local controls = {}
   -- Top row (Dukul, 2026-11-27): Duskfall on the left, Sound on the right
   local HALF = math.floor((FULL_W - 12) / 2)
-  local topCard, top = card(p, 12, -50, HALF, 108, "Duskfall", nil, controls)   --noloc
+  local _, top = card(p, 12, -50, HALF, 108, "Duskfall", nil, controls)   --noloc
   -- A switch's label fitted to the room it has (smaller, then cut with a hover)
   local function fit(sw, w)
     local _, size = sw.Text:GetFont()
