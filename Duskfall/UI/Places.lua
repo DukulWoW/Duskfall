@@ -839,7 +839,8 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
       elseif env.sub then text = (env.zoneName or "?") .. " > " .. env.sub
       elseif env.zoneName then text = env.zoneName end
     end
-    here.text:SetText("|cff9fb4ff" .. L["PL_HERE_LABEL"] .. "|r " .. text)
+    -- Dukul's here icon in place of "Here:" (1.4.0; the row's hover names it)
+    here.text:SetText(UI.IconText("here", 0.62, 0.71, 1) .. " " .. text)   --noloc
   end
 
   -- Right --------------------------------------------------------------------------------------
@@ -862,6 +863,11 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
   local kindLine = UI.Label(detail, "")
   kindLine:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
   kindLine:SetTextColor(0.7, 0.7, 0.7)
+  -- Hover over the line: what the style icon in it means (1.4.0, Dukul)
+  local kindHover = CreateFrame("Frame", nil, detail)
+  kindHover:SetAllPoints(kindLine)
+  kindHover:EnableMouse(true)
+  UI.Tooltip(kindHover, L["WIN_STRIP_STYLE"], L["WIN_STRIP_STYLE_TIP"])
 
   local listHead = UI.Header(detail, L["PL_LOOKS_HEAD"])
   listHead:SetPoint("TOPLEFT", detail, "TOPLEFT", 4, -60)
@@ -1083,7 +1089,7 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
     for _, b in ipairs(everyAdd) do b:SetShown(every) end
     listHead:SetText(every and L["PL_EVERY_HEAD"] or L["PL_LOOKS_HEAD"])
     local style = R.ActiveStyle()
-    kindLine:SetText(kind .. "     " .. L["PL_STYLE"]:format("|cffffffff" .. (style.name or "?") .. "|r"))
+    kindLine:SetText(kind .. "     " .. UI.IconText("style", 0.7, 0.7, 0.7) .. " |cffffffff" .. (style.name or "?") .. "|r")   --noloc
 
     local activeL, matching = liveSets()
     local rows = {}

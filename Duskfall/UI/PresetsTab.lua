@@ -98,7 +98,9 @@ local function hereText(id)
       end
     end
   end
-  local s = #parts > 0 and L["PRE_HERE"]:format(table.concat(parts, "   ")) or ("|cff9d9d9d" .. L["PRE_NOTHING"] .. "|r")
+  -- Dukul's here icon in place of "Here:" (1.4.0; the line's hover names it)
+  local s = #parts > 0 and (UI.IconText("here", 0.75, 0.75, 0.75) .. " " .. table.concat(parts, "   "))   --noloc
+    or ("|cff9d9d9d" .. L["PRE_NOTHING"] .. "|r")
   for look, chans in pairs(yours) do
     s = s .. "   |cffff9f40" .. L["PRE_YOURS_HERE"]:format(lookName(look), table.concat(chans, ", ")) .. "|r"
   end
@@ -237,6 +239,10 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
     here:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 16, 14)
     here:SetPoint("RIGHT", scale, "LEFT", -16, 0)
     here:SetWordWrap(false)
+    local hereHover = CreateFrame("Frame", nil, card)
+    hereHover:SetAllPoints(here)
+    hereHover:EnableMouse(true)
+    UI.Tooltip(hereHover, L["WIN_STRIP_HERE"], L["PRE_HERE_TIP"])
     -- "Use it", not the name again (Dukul: the name showed twice); greyed while the main switch is off
     local sw = UI.Switch(page, { label = L["HDR_USE"], big = true, labelLeft = true, tip = L["PRE_SWITCH_TIP"],
       get = function() return P.IsOn(id) end,
@@ -277,7 +283,8 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
     end
     local fill
     view:SetElementInitializer("Frame", function(row, e)
-      -- A section header: chevron, the group's switch, its name and count; a click opens / closes it
+      -- A section header: chevron, the group's switch, its name and count. Only the switch switches;
+      -- a click anywhere else on the row (name too) opens / closes it, and no row highlight (Dukul)
       if not row.head then
         row.head = CreateFrame("Button", nil, row)
         row.head:SetAllPoints()
@@ -290,9 +297,9 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
           get = function() return row.group and P.GroupOn(row.group.id) or false end,
           set = function(v) if row.group then P.SetGroup(row.group.id, v) refresh() end end })
         row.head.sw:SetPoint("LEFT", row.head, "LEFT", 24, 0)
-        local hl = row.head:CreateTexture(nil, "HIGHLIGHT")
-        hl:SetAllPoints()
-        hl:SetColorTexture(1, 1, 1, 0.05)
+        -- the name is the row's text, not the switch's label (a label click would switch it)
+        row.head.name = row.head:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        row.head.name:SetPoint("LEFT", row.head.sw, "RIGHT", 8, 0)
         row.head:SetScript("OnClick", function()
           if not row.group then return end
           open[row.group.id] = not open[row.group.id] or nil
@@ -312,7 +319,7 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
         row.head.chev:SetRotation(open[e.header.id] and -math.pi / 2 or 0)
         local on = P.GroupOn(e.header.id)
         local name = L[e.header.nameKey] .. "  (" .. e.n .. ")"
-        row.head.sw:SetLabel(on and ("|cffffd100" .. name .. "|r") or ("|cff9d9d9d" .. name .. "|r"))
+        row.head.name:SetText(on and ("|cffffd100" .. name .. "|r") or ("|cff9d9d9d" .. name .. "|r"))
         row.head.sw:SetChecked(on, true)
         return
       end
