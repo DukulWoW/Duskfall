@@ -59,7 +59,7 @@ W.AddTab("hdr", "HDR", function(page)
   local outD = UI.Label(top, L["HDR_OUTPUT_DESC"])
   outD:SetPoint("TOPLEFT", outT, "BOTTOMLEFT", 0, -6)
   outD:SetTextColor(0.68, 0.68, 0.68)
-  local out = UI.Switch(page, { label = "HDR", big = true,   --noloc
+  local out = UI.Switch(page, { label = "HDR", big = true, labelLeft = true,   --noloc
     tip = L["HDR_OUTPUT_TIP"],
     get = function() return on("HDROutput") end,
     set = function(v) set("HDROutput", v and 1 or 0) refresh() end })

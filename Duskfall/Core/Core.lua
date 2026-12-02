@@ -48,6 +48,7 @@ ns.DEFAULTS = {
   blackLift = false,            -- 1.3.0: the Gamma change also drawn as a tint over the world (UI/BlackLift.lua)
   winter = true,                -- 1.3.1: snow on the windows, 1 Dec - 31 Jan (UI/Winter.lua; the snowflake on Settings)
   keepAsk = true,               -- 1.3.2: ask to keep a game slider change for here / as default (UI/KeepHere.lua)
+  presetsOn = true,             -- 1.4.0: the Presets tab's main switch (each preset keeps its own in db.presets)
   presetHeadroom = true,        -- 1.4.0: preset lifts shrink when the baseline is already raised (Core/Presets.lua)
   presetStrength = 1,           -- 1.4.0: scales every preset lift, 0.5 - 1.5 (the setup questions set it later)
 }

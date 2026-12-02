@@ -10,6 +10,7 @@ BINDING_HEADER_DUSKFALL = "Duskfall"   --noloc
 BINDING_NAME_DUSKFALL_OPEN = L["BIND_OPEN"]   -- 1.4.0: open / close the window, the mini panel for here
 BINDING_NAME_DUSKFALL_MINI = L["BIND_MINI"]
 BINDING_NAME_DUSKFALL_TOGGLE = L["BIND_TOGGLE"]
+BINDING_NAME_DUSKFALL_PRESETS = L["BIND_PRESETS"]   -- 1.4.0: every preset on / off
 BINDING_NAME_DUSKFALL_COMPARE = L["BIND_COMPARE"]
 BINDING_NAME_DUSKFALL_PEEK = L["BIND_PEEK"]
 
@@ -26,6 +27,13 @@ function Duskfall_Open()
 end
 function Duskfall_Mini()
   if ns.ToggleMiniHere then ns.Safe(ns.ToggleMiniHere, "bind mini") end
+end
+
+function Duskfall_TogglePresets()
+  if not ns.db or not ns.Detect.state.started then return end
+  local on = ns.cfg.presetsOn == false
+  ns.Presets.SetAll(on)
+  ns.Print(on and L["BIND_PRESETS_ON"] or L["BIND_PRESETS_OFF"])
 end
 
 function Duskfall_ToggleEnabled()

@@ -349,7 +349,9 @@ end
 -- gradient when on and Duskfall blue to dark blue when off, with a white knob that slides across
 -- while the colours crossfade. o.big: larger, "On" / "Off" under the label and the moon's glow
 -- behind it while on (only the main Duskfall on / off). The label is part of the button.
--- o = { label, tip, get = fn() -> bool, set = fn(bool), onClick = fn(self, on), big }.
+-- o = { label, tip, get = fn() -> bool, set = fn(bool), onClick = fn(self, on), big, labelLeft }.
+-- o.labelLeft (1.4.0, Dukul): the label left of the switch, so switches anchored by their right
+-- edge line up in a column (cards, the main switches in tab corners).
 -- Returns the button: :Refresh(), :SetChecked(on, instant), :GetChecked(), :SetEnabled(on),
 -- :SetLabel(text), .Text, .onToggle = fn(self, on) (for list rows that are reused; never set
 -- OnClick, it does the toggling).
@@ -366,7 +368,7 @@ function UI.Switch(parent, o)
   b:RegisterForClicks("LeftButtonUp")
   local track = CreateFrame("Frame", nil, b)
   track:SetSize(W, H)
-  track:SetPoint("LEFT", b, "LEFT", 0, 0)
+  track:SetPoint(o.labelLeft and "RIGHT" or "LEFT", b, o.labelLeft and "RIGHT" or "LEFT", 0, 0)
   local L = b:GetFrameLevel()
   local layers = {}
   local function layer(n, inset)
@@ -426,10 +428,18 @@ function UI.Switch(parent, o)
   if big then UI.Slug(text) end
   b.Text = text
   local state
-  if big then
+  if big and o.labelLeft then
+    text:SetPoint("TOPRIGHT", track, "TOPLEFT", -10, 5)
+    text:SetJustifyH("RIGHT")
+    state = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    state:SetPoint("TOPRIGHT", text, "BOTTOMRIGHT", 0, -2)
+    state:SetJustifyH("RIGHT")
+  elseif big then
     text:SetPoint("TOPLEFT", track, "TOPRIGHT", 10, 5)
     state = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     state:SetPoint("TOPLEFT", text, "BOTTOMLEFT", 0, -2)
+  elseif o.labelLeft then
+    text:SetPoint("RIGHT", track, "LEFT", -8, 0)
   else
     text:SetPoint("LEFT", track, "RIGHT", 8, 0)
   end

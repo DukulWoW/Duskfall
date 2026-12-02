@@ -12,7 +12,8 @@
 --
 -- Public: ns.PRESETS, ns.PRESET_ORDER, P.Looks() -> the settings of the presets that are on,
 --         P.Adjust(k, x) -> a preset change after headroom and strength, P.Lift(k) -> that share (0 - 1),
---         P.LooksOf(id) -> one preset's settings (named), P.IsOn(id), P.Set(id, on), P.Changed()
+--         P.LooksOf(id) -> one preset's settings (named), P.IsOn(id), P.Set(id, on), P.Changed(),
+--         P.AllOn(), P.SetAll(on) (the main switch); internal message PRESETS after a switch
 local ADDON, ns = ...
 local L = ns.L
 local P = {}
@@ -106,9 +107,12 @@ function P.LooksOf(id)
   return list
 end
 
+function P.AllOn() return not (ns.cfg and ns.cfg.presetsOn == false) end
+
 function P.Looks()
   if cache then return cache end
   cache = {}
+  if not P.AllOn() then return cache end   -- the main switch is off
   for _, id in ipairs(ns.PRESET_ORDER) do
     if ns.PRESETS[id] and P.IsOn(id) then
       for _, look in ipairs(P.LooksOf(id)) do cache[#cache + 1] = look end
@@ -125,7 +129,16 @@ function P.Set(id, on)
   ns.db.presets[id] = on and true or nil
   P.Changed()
   if ns.Detect and ns.Detect.Evaluate then ns.Detect.Evaluate("edit") end
+  ns.Fire("PRESETS")
   return true
+end
+
+-- The main switch: every preset on or off in one go; each keeps its own switch underneath
+function P.SetAll(on)
+  ns.cfg.presetsOn = on and true or false
+  P.Changed()
+  if ns.Detect and ns.Detect.Evaluate then ns.Detect.Evaluate("edit") end
+  ns.Fire("PRESETS")
 end
 
 -- Headroom -------------------------------------------------------------------------------------

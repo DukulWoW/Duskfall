@@ -135,7 +135,7 @@ local function status()
   -- Presets that are on, and how much of their lifts gets through (1.4.0)
   local P, on = ns.Presets, {}
   for _, id in ipairs(ns.PRESET_ORDER or {}) do
-    if P.IsOn(id) then on[#on + 1] = L[ns.PRESETS[id].nameKey] end
+    if P.AllOn() and P.IsOn(id) then on[#on + 1] = L[ns.PRESETS[id].nameKey] end
   end
   if #on > 0 then
     print("  " .. G .. L["SL_PRESETS"]:format(table.concat(on, ", "),
@@ -146,11 +146,14 @@ end
 -- Presets (1.4.0; the Presets tab comes later, this is for testing):
 -- /dusk preset                      the list, headroom and strength
 -- /dusk preset <id> [on|off]        switch one (no on / off: toggle)
+-- /dusk preset all on|off           the main switch
 -- /dusk preset headroom on|off      /dusk preset strength 0.5 - 1.5
 local function presetCmd(args)
   local P = ns.Presets
   local a, b = args[2] and args[2]:lower(), args[3] and args[3]:lower()
-  if a == "headroom" and (b == "on" or b == "off") then
+  if a == "all" and (b == "on" or b == "off") then
+    P.SetAll(b == "on")
+  elseif a == "headroom" and (b == "on" or b == "off") then
     ns.cfg.presetHeadroom = b == "on"
     D.Evaluate("edit")
   elseif a == "strength" and tonumber(b) then
@@ -161,13 +164,14 @@ local function presetCmd(args)
     if b == "on" then on = true elseif b == "off" then on = false end
     P.Set(a, on)
   elseif a then
-    ns.Print("/dusk preset [<id> [on|off] | headroom on|off | strength 0.5-1.5]")   --noloc
+    ns.Print("/dusk preset [<id> [on|off] | all on|off | headroom on|off | strength 0.5-1.5]")   --noloc
     return
   end
   for _, id in ipairs(ns.PRESET_ORDER) do
     local onoff = P.IsOn(id) and ("|cff40ff40" .. L["SL_ON"] .. "|r") or ("|cffff4040" .. L["SL_OFF"] .. "|r")
     print(string.format("  %s%s|r (%s): %s", G, L[ns.PRESETS[id].nameKey], id, onoff))   --noloc
   end
+  print("  all: " .. (P.AllOn() and "on" or "off"))   --noloc
   print(string.format("  headroom %s, strength %.2f: lifts Gamma %d%%, Brightness %d%%",   --noloc
     ns.cfg.presetHeadroom ~= false and "on" or "off", tonumber(ns.cfg.presetStrength) or 1,   --noloc
     math.floor(P.Lift("gamma") * 100 + 0.5), math.floor(P.Lift("brightness") * 100 + 0.5)))

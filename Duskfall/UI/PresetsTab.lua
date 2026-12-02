@@ -127,6 +127,12 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
   intro:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
   intro:SetWidth(FULL_W)
   intro:SetTextColor(0.7, 0.7, 0.7)
+  -- The main switch, top right as on Settings (Dukul): every preset on / off, each keeps its own
+  local all = UI.Switch(page, { label = L["TAB_PRESETS"], big = true, labelLeft = true, tip = L["PRE_ALL_TIP"],
+    get = function() return P.AllOn() end,
+    set = function(v) P.SetAll(v) refresh() end })
+  all:SetPoint("TOPRIGHT", page, "TOPRIGHT", -24, -12)
+  controls[#controls + 1] = all
 
   -- The notice (only when one of your settings stops presets for a value everywhere)
   local notice = CreateFrame("Frame", nil, page)
@@ -192,14 +198,16 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
     here:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 16, 14)
     here:SetPoint("RIGHT", card, "RIGHT", -16, 0)
     here:SetWordWrap(false)
-    local sw = UI.Switch(page, { label = L[pre.nameKey], big = true, tip = L["PRE_SWITCH_TIP"],
+    -- "Use it", not the name again (Dukul: the name showed twice); greyed while the main switch is off
+    local sw = UI.Switch(page, { label = L["HDR_USE"], big = true, labelLeft = true, tip = L["PRE_SWITCH_TIP"],
       get = function() return P.IsOn(id) end,
       set = function(v) P.Set(id, v) refresh() end })
     sw:SetPoint("TOPRIGHT", card, "TOPRIGHT", -24, -16)
     controls[#controls + 1] = sw
     card.Refresh = function()
+      sw:SetEnabled(P.AllOn())
       hText:SetText((contents(id)))
-      here:SetText(P.IsOn(id) and hereText(id) or "")
+      here:SetText((P.AllOn() and P.IsOn(id)) and hereText(id) or "")
     end
     controls[#controls + 1] = card
     y = y - 128 - 12
@@ -215,7 +223,7 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
   local hLine = UI.Label(hc, "", "GameFontHighlightSmall")
   hLine:SetPoint("TOPLEFT", hT, "BOTTOMLEFT", 0, -10)
   hLine:SetTextColor(0.85, 0.75, 0.5)
-  local hsw = UI.Switch(page, { label = L["HDR_USE"], tipTitle = L["PRE_HEADROOM"], tip = L["PRE_HEADROOM_TIP"],
+  local hsw = UI.Switch(page, { label = L["HDR_USE"], labelLeft = true, tip = L["PRE_HEADROOM_TIP"],
     get = function() return ns.cfg.presetHeadroom ~= false end,
     set = function(v) ns.cfg.presetHeadroom = v and true or false D.Evaluate("edit") refresh() end })
   hsw:SetPoint("TOPRIGHT", hc, "TOPRIGHT", -24, -16)
@@ -232,5 +240,6 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
 
   page:HookScript("OnShow", refresh)
   ns.Listen("EVALUATED", function() if page:IsVisible() then refresh() end end)
+  ns.Listen("PRESETS", function() if page:IsVisible() then refresh() end end)   -- the key binding
   refresh()
 end)

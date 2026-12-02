@@ -181,7 +181,7 @@ local function buildGeneral(p)
   kDesc:SetTextColor(0.68, 0.68, 0.68)
   local BINDS = {
     { "DUSKFALL_OPEN", L["BIND_OPEN"] }, { "DUSKFALL_MINI", L["BIND_MINI"] }, { "DUSKFALL_TOGGLE", L["BIND_TOGGLE"] },
-    { "DUSKFALL_COMPARE", L["BIND_COMPARE"] }, { "DUSKFALL_PEEK", L["BIND_PEEK"] },
+    { "DUSKFALL_PRESETS", L["BIND_PRESETS"] }, { "DUSKFALL_COMPARE", L["BIND_COMPARE"] }, { "DUSKFALL_PEEK", L["BIND_PEEK"] },
   }
   local COL_W, KEY_W = math.floor((FULL_W - 32 - 24) / 2), 130
   for i, bd in ipairs(BINDS) do
@@ -968,7 +968,7 @@ W.AddTab("settings", L["TAB_SETTINGS"], function(page)
   local title = UI.Label(overview, L["TAB_SETTINGS"], "GameFontNormalHuge")
   title:SetPoint("TOPLEFT", overview, "TOPLEFT", 14, -14)
   -- The main on / off: the big switch with the moon's glow while on (Dukul)
-  local quick = UI.Switch(overview, { label = "Duskfall", big = true,   --noloc
+  local quick = UI.Switch(overview, { label = "Duskfall", big = true, labelLeft = true,   --noloc
     tip = L["SET_ON_TIP"],
     get = function() return ns.cfg.enabled end,
     set = function(v) D.SetEnabled(v) W.UpdateStatus() end })

@@ -5,6 +5,9 @@
   <Binding name="DUSKFALL_MINI" category="Duskfall" runOnUp="false">
     Duskfall_Mini()
   </Binding>
+  <Binding name="DUSKFALL_PRESETS" category="Duskfall" runOnUp="false">
+    Duskfall_TogglePresets()
+  </Binding>
   <Binding name="DUSKFALL_TOGGLE" category="Duskfall" runOnUp="false">
     Duskfall_ToggleEnabled()
   </Binding>
