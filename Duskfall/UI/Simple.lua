@@ -1090,7 +1090,10 @@ function SP.Create(parent, hooks)
   local import = UI.Button(right, L["BTN_IMPORT"], 90, function()
     ns.Share.ImportDialog(function() evaluate() refresh(true) end)
   end)
-  import:SetPoint("TOPRIGHT", right, "TOPRIGHT", -16, -16)
+  -- On the title's line, centred on it (Dukul, 1.4.0: it hung lower and covered the German line
+  -- under the title), so the line under it has the whole width
+  local th = head:GetStringHeight() or 18
+  import:SetPoint("TOPRIGHT", right, "TOPRIGHT", -16, -14 - math.floor((th - import:GetHeight()) / 2 + 0.5))
   UI.Tooltip(import, L["BTN_IMPORT"], L["SP_IMPORT_TIP"])
   local headHelp = UI.HelpIcon(right, "start", L["SP_YOUR_PLACES"], L["SP_YOUR_PLACES_TIP"])
   headHelp:SetPoint("LEFT", head, "RIGHT", 6, 0)
