@@ -48,6 +48,8 @@ ns.DEFAULTS = {
   blackLift = false,            -- 1.3.0: the Gamma change also drawn as a tint over the world (UI/BlackLift.lua)
   winter = true,                -- 1.3.1: snow on the windows, 1 Dec - 31 Jan (UI/Winter.lua; the snowflake on Settings)
   keepAsk = true,               -- 1.3.2: ask to keep a game slider change for here / as default (UI/KeepHere.lua)
+  presetHeadroom = true,        -- 1.4.0: preset lifts shrink when the baseline is already raised (Core/Presets.lua)
+  presetStrength = 1,           -- 1.4.0: scales every preset lift, 0.5 - 1.5 (the setup questions set it later)
 }
 
 -- Output ---------------------------------------------------------------------------------------
@@ -353,6 +355,7 @@ ns.On("ADDON_LOADED", function(name)
   fill(db.settings, ns.DEFAULTS)
   db.chars = db.chars or {}
   db.places = db.places or {}
+  db.presets = db.presets or {}   -- 1.4.0: the preset ids that are on (none = all off, so no migration)
   db.lastApplied = db.lastApplied or {}
   db.styles = db.styles or {}
   if #db.styles == 0 then db.styles[1] = newStyle(ns.L["MY_STYLE"]) end

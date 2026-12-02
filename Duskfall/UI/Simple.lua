@@ -219,7 +219,7 @@ local function defaultShape(env)
   local count, best, n = {}, nil, 0
   for _, ch in ipairs(C.list) do
     local look = D.state.source and D.state.source[ch.key]
-    if look then
+    if look and not look.preset then   -- a preset's setting (1.4.0) is no page of the player's
       count[look] = (count[look] or 0) + 1
       if count[look] > n then best, n = look, count[look] end
     end

@@ -155,7 +155,7 @@ end
 local function winnerPlace(env)
   local active = liveSets()
   for _, c in ipairs(D.state.cands or {}) do
-    if active[c.look] then
+    if active[c.look] and not c.preset then   -- presets (1.4.0) are not in the player's list
       local bestK, bestS
       for _, s in ipairs(c.look.where or {}) do
         if s:sub(1, 1) ~= "~" then

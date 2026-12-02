@@ -132,6 +132,45 @@ local function status()
     print(string.format("  %s: %s  %s%s|r%s", ch.label, fmtValue(k, cur[k]), G,
       L["SL_CHANNEL_LINE"]:format(fmtValue(k, st.target and st.target[k]), fmtValue(k, base[k]), from), held))
   end
+  -- Presets that are on, and how much of their lifts gets through (1.4.0)
+  local P, on = ns.Presets, {}
+  for _, id in ipairs(ns.PRESET_ORDER or {}) do
+    if P.IsOn(id) then on[#on + 1] = L[ns.PRESETS[id].nameKey] end
+  end
+  if #on > 0 then
+    print("  " .. G .. L["SL_PRESETS"]:format(table.concat(on, ", "),
+      math.floor(P.Lift("gamma") * 100 + 0.5), math.floor(P.Lift("brightness") * 100 + 0.5)) .. "|r")
+  end
+end
+
+-- Presets (1.4.0; the Presets tab comes later, this is for testing):
+-- /dusk preset                      the list, headroom and strength
+-- /dusk preset <id> [on|off]        switch one (no on / off: toggle)
+-- /dusk preset headroom on|off      /dusk preset strength 0.5 - 1.5
+local function presetCmd(args)
+  local P = ns.Presets
+  local a, b = args[2] and args[2]:lower(), args[3] and args[3]:lower()
+  if a == "headroom" and (b == "on" or b == "off") then
+    ns.cfg.presetHeadroom = b == "on"
+    D.Evaluate("edit")
+  elseif a == "strength" and tonumber(b) then
+    ns.cfg.presetStrength = math.max(0.5, math.min(1.5, tonumber(b)))
+    D.Evaluate("edit")
+  elseif a and ns.PRESETS[a] then
+    local on = not P.IsOn(a)
+    if b == "on" then on = true elseif b == "off" then on = false end
+    P.Set(a, on)
+  elseif a then
+    ns.Print("/dusk preset [<id> [on|off] | headroom on|off | strength 0.5-1.5]")   --noloc
+    return
+  end
+  for _, id in ipairs(ns.PRESET_ORDER) do
+    local onoff = P.IsOn(id) and ("|cff40ff40" .. L["SL_ON"] .. "|r") or ("|cffff4040" .. L["SL_OFF"] .. "|r")
+    print(string.format("  %s%s|r (%s): %s", G, L[ns.PRESETS[id].nameKey], id, onoff))   --noloc
+  end
+  print(string.format("  headroom %s, strength %.2f: lifts Gamma %d%%, Brightness %d%%",   --noloc
+    ns.cfg.presetHeadroom ~= false and "on" or "off", tonumber(ns.cfg.presetStrength) or 1,   --noloc
+    math.floor(P.Lift("gamma") * 100 + 0.5), math.floor(P.Lift("brightness") * 100 + 0.5)))
 end
 
 -- /dusk help opens the Help window on Getting started (Dukul); its Commands topic lists the commands.
@@ -399,6 +438,7 @@ local function handler(msg)
   elseif cmd == "save" then save(args)
   elseif cmd == "clear" then clear(args)
   elseif cmd == "looks" then looks()
+  elseif cmd == "preset" or cmd == "presets" then presetCmd(args)
   elseif cmd == "on" then D.SetEnabled(true) ns.Print(L["SL_ADJUST_ON"])
   elseif cmd == "off" then D.SetEnabled(false) ns.Print(L["SL_ADJUST_OFF"])
   elseif cmd == "baseline" then

@@ -36,6 +36,7 @@ Core\Core.lua
 Core\Channels.lua
 Core\Situations.lua
 Core\Resolver.lua
+Core\Presets.lua
 Core\Transition.lua
 Core\Detect.lua
 Core\Sound.lua

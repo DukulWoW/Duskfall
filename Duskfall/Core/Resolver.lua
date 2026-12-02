@@ -11,6 +11,11 @@
 -- Adds on top (1.4.0, Dukul): a Look with look.stack does not compete. Its values are offsets added
 -- to whatever the ranking gives (a winner or the baseline), scaled by S.WeatherShare when it has a
 -- weather condition; several add up, then the result is clamped. It is never absolute.
+-- Presets (1.4.0, Dukul; Core/Presets.lua): a layer under the player's own settings. Per channel, a
+-- preset setting only counts where none of the player's settings (adding on top aside) sets it; then
+-- the presets rank among themselves by the same rules. Preset values go through P.Adjust (headroom).
+-- Preset settings that add on top join R.Adds like the player's. They come after the player's
+-- settings in cands, with c.preset set and index 1000 + their place in the preset list.
 -- At dusk and dawn a Day + Night pair with no Dusk / Dawn setting of its own adds a candidate (see
 -- "Between day and night" below), ranked as those settings are.
 --
@@ -131,6 +136,7 @@ function R.Adds(cands, k)
   local sum = 0
   for _, c in ipairs(cands or {}) do
     local x = c.stack and c.look.values and tonumber(c.look.values[k])
+    if x and c.preset then x = ns.Presets.Adjust(k, x) end
     if x then sum = sum + x * (c.share or 1) end
   end
   return sum
@@ -168,11 +174,23 @@ function R.Resolve(env)
   end
   for _, c in ipairs(gapCands(style, env, guid) or {}) do cands[#cands + 1] = c end
   table.sort(cands, byRank)
+  local pcands = {}
+  for i, look in ipairs(ns.Presets and ns.Presets.Looks() or {}) do
+    local w = S.LookWhere(look, env)
+    local n = w and S.LookWhen(look, env)
+    if w and n then
+      local c = { look = look, where = w, when = n, char = 0, index = 1000 + i, preset = true }
+      if look.stack then c.stack, c.share = true, S.WeatherShare(look, env) end
+      pcands[#pcands + 1] = c
+    end
+  end
+  table.sort(pcands, byRank)
+  local mine = #cands   -- the player's settings; the preset ones join cands below
 
   local base = ns.db.baseline or {}
   -- The value of channel k from the candidates at i and below, else the baseline
   local function from(i, k)
-    for j = i, #cands do
+    for j = i, mine do
       local c = cands[j]
       local x = c.look.values and tonumber(c.look.values[k])
       local y = c.blendTo and c.blendTo.values and tonumber(c.blendTo.values[k])
@@ -189,9 +207,14 @@ function R.Resolve(env)
         return a, c.look
       end
     end
+    for _, c in ipairs(pcands) do   -- presets: only where none of the player's settings sets k
+      local x = not c.stack and c.look.values and tonumber(c.look.values[k])
+      if x then return (base[k] or 0) + ns.Presets.Adjust(k, x), c.look end
+    end
     return base[k], nil
   end
   local target, source = {}, {}
+  for _, c in ipairs(pcands) do cands[#cands + 1] = c end   -- from() stops at mine
   for _, ch in ipairs(C.list) do
     local k = ch.key
     local v, src = from(1, k)
