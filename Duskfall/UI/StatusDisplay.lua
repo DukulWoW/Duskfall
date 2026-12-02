@@ -149,7 +149,7 @@ local function build()
       hideAt, testing = nil, nil
       self:FadeHide()
     elseif ns.OpenWindow then
-      ns.OpenWindow("places", true)
+      ns.OpenWindow(ns.Window.DefaultTab(), true)   -- the last main tab (Dukul, 1.4.0)
     end
   end)
   -- Rounded with a gold edge, as the mini panel (Dukul)

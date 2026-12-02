@@ -182,7 +182,7 @@ local function help()
   local W = ns.Window
   if not (W and W.frame and W.frame:IsShown()) then
     if not ns.OpenWindow then return end
-    ns.OpenWindow("places", true)
+    ns.OpenWindow(W.DefaultTab(), true)
   end
   if ns.Help and ns.Help.Open then ns.Help.Open("start") end
 end
@@ -436,7 +436,7 @@ local function handler(msg)
   local cmd = args[1] and args[1]:lower() or ""
   if not ns.db or not D.state.started then ns.Print(L["SL_NOT_READY"]) return end
   if cmd == "" then
-    if ns.OpenWindow then ns.OpenWindow("places") else status() end
+    if ns.OpenWindow then ns.OpenWindow() else status() end   -- the last main tab (Dukul, 1.4.0)
   elseif cmd == "status" then status()
   elseif cmd == "help" or cmd == "?" then help()
   elseif cmd == "save" then save(args)

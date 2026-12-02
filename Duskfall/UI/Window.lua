@@ -63,6 +63,13 @@ local frame
 -- The left tabs' order, whatever the TOC loads first (Dukul, 1.4.0: Presets first, then Places to
 -- change things). Tabs not listed keep their load order after these.
 local TAB_ORDER = { presets = 1, places = 2, styles = 3, hdr = 4 }
+-- The window opens on the last of these four that was open (also after a reload); Settings and
+-- About are not remembered, so after them it opens on Presets (Dukul, 1.4.0)
+local MAIN_TABS = { presets = true, places = true, styles = true, hdr = true }
+function W.DefaultTab()
+  local t = ns.cfg and ns.cfg.windowTab
+  return MAIN_TABS[t] and t or "presets"   --noloc
+end
 -- Each tab's icon before its name (Dukul's art in Assets/Icons, 1.4.0); gold like the tab text
 local TAB_ICON = { presets = "presets", places = "place", styles = "style", hdr = "hdr-icon",   --noloc
                    settings = "settings", about = "about" }   --noloc
@@ -229,7 +236,7 @@ function W.Select(id)
         if bg then bg:SetTexture(file, "REPEAT", "REPEAT") bg:SetHorizTile(true) bg:SetVertTile(true) end
       end
       frame.selected = id
-      ns.cfg.windowTab = id
+      if MAIN_TABS[id] then ns.cfg.windowTab = id end
       W.UpdateStrip()
     else
       t.page:Hide()
@@ -491,11 +498,7 @@ local function build()
       C_Timer.After(0, function() if self:IsShown() and self.selected then W.Select(self.selected) end end)
     end
   end)
-  local want = ns.cfg.windowTab
-  local known = false
-  for _, t in ipairs(tabs) do if t.id == want then known = true end end
-  if not known then want = tabs[1].id end
-  W.Select(want)
+  W.Select(W.DefaultTab())
   UI.Fader(f, { esc = true })   -- after every SetScript above (it hooks OnShow / OnKeyDown)
   -- A new frame starts shown: hide it, or the first toggle below hides it again (two clicks to open)
   f:Hide()
@@ -536,6 +539,7 @@ function ns.OpenWindow(tabID, keepOpen)
   elseif frame:IsOpen() then
     frame:FadeHide()
   else
+    W.Select(W.DefaultTab())   -- no tab asked for: the last of the main four (or Presets)
     frame:Show()
   end
   W.UpdateStatus()

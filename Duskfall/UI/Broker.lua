@@ -159,7 +159,7 @@ function ns.LauncherClick(button)
   elseif IsShiftKeyDown() then
     if ns.OpenMiniHere then ns.OpenMiniHere() end
   else
-    if ns.OpenWindow then ns.OpenWindow("places") end
+    if ns.OpenWindow then ns.OpenWindow() end   -- the last main tab (Dukul, 1.4.0)
   end
 end
 
