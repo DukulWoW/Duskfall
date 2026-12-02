@@ -60,8 +60,15 @@ local PAGE_TOP = 34                  -- page content starts this far below the w
 local tabs = {}          -- { id, title, builder, side, page, button }
 local frame
 
+-- The left tabs' order, whatever the TOC loads first (Dukul, 1.4.0: Presets first, then Places to
+-- change things). Tabs not listed keep their load order after these.
+local TAB_ORDER = { presets = 1, places = 2, styles = 3, hdr = 4 }
 function W.AddTab(id, title, builder, side)
-  tabs[#tabs + 1] = { id = id, title = title, builder = builder, side = side or "left" }
+  tabs[#tabs + 1] = { id = id, title = title, builder = builder, side = side or "left", n = #tabs + 1 }
+  table.sort(tabs, function(a, b)
+    local oa, ob = TAB_ORDER[a.id] or (100 + a.n), TAB_ORDER[b.id] or (100 + b.n)
+    return oa < ob
+  end)
 end
 
 local function statusText()
@@ -88,8 +95,9 @@ local function statusText()
   end
   local onoff = ""
   if not ns.cfg.enabled then onoff = "|cffff4040" .. L["WIN_OFF"] .. "|r   " end
-  return onoff .. L["PL_STYLE"]:format("|cffc0c0c0" .. (style.name or "?") .. "|r") .. "     "
-    .. L["WIN_HERE"]:format("|cffc0c0c0" .. place .. "|r") .. "     " .. table.concat(vals, "  ")
+  -- Style and Here as Dukul's icons in place of words (1.4.0; named in the strip's hover)
+  return onoff .. UI.IconText("style", 0.75, 0.75, 0.75) .. " |cffc0c0c0" .. (style.name or "?") .. "|r     "   --noloc
+    .. UI.IconText("here", 0.75, 0.75, 0.75) .. " |cffc0c0c0" .. place .. "|r     " .. table.concat(vals, "  ")   --noloc
     .. (UI.HDROn() and ("   " .. UI.HDRText(12)) or "")   -- HDR on (1.4.0, Dukul)
 end
 
@@ -458,6 +466,10 @@ local function build()
   strip:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     GameTooltip:AddLine(L["WIN_STRIP_TIP"], 1, 1, 1, true)
+    GameTooltip:AddLine(UI.IconText("style", 1, 0.82, 0) .. "  " .. L["WIN_STRIP_STYLE"], 1, 0.82, 0)   --noloc
+    GameTooltip:AddLine(L["WIN_STRIP_STYLE_TIP"], 0.75, 0.75, 0.75, true)
+    GameTooltip:AddLine(UI.IconText("here", 1, 0.82, 0) .. "  " .. L["WIN_STRIP_HERE"], 1, 0.82, 0)   --noloc
+    GameTooltip:AddLine(L["WIN_STRIP_HERE_TIP"], 0.75, 0.75, 0.75, true)
     UI.ValueLegend(GameTooltip)
     GameTooltip:Show()
   end)
