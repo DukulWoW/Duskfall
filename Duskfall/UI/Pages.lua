@@ -1010,7 +1010,7 @@ local function buildReport(p)
   local discordURL
   for _, l in ipairs(ns.LINKS) do if l.key == "discord" then discordURL = l.url end end
   local gh = UI.Button(p, "GitHub", 110, function(self)   --noloc
-    UI.Copy("GitHub", "https://github.com/DukulWoW/Duskfall/discussions", self)   --noloc
+    UI.Copy("GitHub", "https://github.com/DukulWoW/Duskfall/discussions/categories/preset-data", self)   --noloc
   end, 26)
   gh:SetPoint("LEFT", copy, "RIGHT", 10, 0)
   UI.Tooltip(gh, "GitHub", L["REP_LINK_TIP"])   --noloc

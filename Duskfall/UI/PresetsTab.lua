@@ -198,7 +198,7 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
 
   -- One card per preset. Advanced mode (C2, Dukul): the card grows and lists every setting of the
   -- preset with its own switch; the list scrolls inside the card, the page does not.
-  local SIMPLE_H, ADV_H = 144, 280   -- 1.4.0 D2: room for the Strength here slider at the bottom
+  local SIMPLE_H = 144   -- 1.4.0 D2: room for the Strength here slider; Advanced stretches to the bottom
   local cards, lastCard = {}, nil
   local y = -124
   for _, id in ipairs(ns.PRESET_ORDER) do
@@ -354,7 +354,7 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
     local filled = false
 
     card.Layout = function(adv)
-      card:SetHeight(adv and ADV_H or SIMPLE_H)
+      if not adv then card:SetHeight(SIMPLE_H) end   -- Advanced: stretched by place()
       box:SetShown(adv)
       if not adv then bar:Hide() end
     end
@@ -378,16 +378,30 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
     y = y - SIMPLE_H - 12
   end
 
-  -- The first card moves up when there is no notice (Dukul: too much room under the title)
-  controls[#controls + 1] = { Refresh = function()
+  -- The first card moves up when there is no notice (Dukul: too much room under the title). In
+  -- Advanced mode Headroom sits at the page's bottom and the last card stretches down to it (Dukul:
+  -- the list had room to grow); in Simple mode Headroom follows the cards.
+  local hc
+  local PAGE_BOTTOM = 12   -- content ends this far above the page's bottom (the status strip)
+  local function place()
     local first = cards[1]
-    if not first then return end
+    if not first or not hc then return end
     first:ClearAllPoints()
     first:SetPoint("TOPLEFT", page, "TOPLEFT", 12, notice:IsShown() and -124 or -72)
-  end }
+    first:SetWidth(FULL_W)
+    hc:ClearAllPoints()
+    if ns.cfg.advanced then
+      hc:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", 12, PAGE_BOTTOM)
+      lastCard:SetPoint("BOTTOM", hc, "TOP", 0, 12)
+    else
+      if lastCard == first then first:SetHeight(SIMPLE_H) end
+      hc:SetPoint("TOPLEFT", lastCard, "BOTTOMLEFT", 0, -12)
+    end
+  end
+  controls[#controls + 1] = { Refresh = place }
 
   -- Headroom, under the last card whatever its height
-  local hc = UI.Card(page, 12, y, FULL_W, 80)
+  hc = UI.Card(page, 12, y, FULL_W, 80)
   hc:ClearAllPoints()
   hc:SetPoint("TOPLEFT", lastCard, "BOTTOMLEFT", 0, -12)
   local hT = UI.Label(hc, L["PRE_HEADROOM"], "GameFontNormalLarge")

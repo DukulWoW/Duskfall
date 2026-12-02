@@ -364,6 +364,7 @@ W.AddTab("styles", L["TAB_STYLES"], function(tab)
   -- Clarity (1.3.0): a card of its own under the transition
   local c3 = UI.Card(page, LEFT_W + 8, -388, 10, 74)
   c3:SetPoint("RIGHT", page, "RIGHT", -2, 0)
+  c3:SetPoint("BOTTOM", page, "BOTTOM", 0, 10)   -- level with the buttons under the list (1.4.0, Dukul)
   local clHead = UI.Header(right, L["CLARITY"])
   clHead:SetPoint("TOPLEFT", right, "TOPLEFT", 4, -396)
   local clSub = UI.Label(right, L["CLARITY_SUB"])

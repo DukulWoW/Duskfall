@@ -580,7 +580,7 @@ function E.Create(parent, hooks)
   local wArea = CreateFrame("Frame", nil, col1)
   wArea:SetPoint("TOPLEFT", col1, "TOPLEFT", 0, whereY - 18)
   wArea:SetPoint("RIGHT", col1, "RIGHT", -14, 0)
-  wArea:SetHeight(22 * 4)
+  wArea:SetHeight(22 * 5)   -- 5 rows (1.4.0: the cards reach down to the page's bottom margin)
   UI.RoundBox(wArea, { radius = 8, bottom = { 0, 0, 0, 0.32 }, top = { 0, 0, 0, 0.22 } })
   local wBox = CreateFrame("Frame", nil, wArea, "WowScrollBoxList")
   wBox:SetAllPoints()
@@ -688,10 +688,13 @@ function E.Create(parent, hooks)
   -- ed, under the columns; the cards replace the rule under the name line.
   rule:Hide()
   -- (the columns start 78 px down: Values rows and actions end at col1 -224, Where at -374)
+  -- Where and When reach down to 12 px above the page's bottom (1.4.0, Dukul: room was left unused)
   UI.Card(ed, 4, -74, COL_W + 16, 234)
-  UI.Card(ed, 4, -312, COL_W + 16, 146)
+  local whereCard = UI.Card(ed, 4, -312, COL_W + 16, 146)
+  whereCard:SetPoint("BOTTOMLEFT", ed, "BOTTOMLEFT", 4, 12)
   local whenCard = UI.Card(ed, COL2_X - 8, -74, 10, 384)
   whenCard:SetPoint("RIGHT", ed, "RIGHT", -4, 0)
+  whenCard:SetPoint("BOTTOM", ed, "BOTTOM", 0, 12)
 
   -- When (right column) ----------------------------------------------------------------------
   local col2 = CreateFrame("Frame", nil, ed)
@@ -812,7 +815,7 @@ function E.Create(parent, hooks)
 
   -- What the Look does where you stand
   local nowHead = UI.Header(col2, L["LE_HERE_NOW"])
-  nowHead:SetPoint("TOPLEFT", col2, "TOPLEFT", 0, -24 - 6 * DD_STEP - 8)
+  nowHead:SetPoint("TOPLEFT", col2, "TOPLEFT", 0, -24 - 6 * DD_STEP - 8 - 22)   -- with the taller card
   local nowText = UI.Label(col2, "", "GameFontHighlight")
   nowText:SetPoint("TOPLEFT", nowHead, "BOTTOMLEFT", 0, -6)
   nowText:SetPoint("RIGHT", col2, "RIGHT", 0, 0)
