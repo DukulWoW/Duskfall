@@ -78,9 +78,12 @@ local function statusText()
   local vals = {}
   for _, ch in ipairs(C.list) do
     local v = cur[ch.key]
-    local s = ch.short .. " " .. (v and C.Format(ch.key, v) or "-")
-    if st.held[ch.key] ~= nil then s = "|cffd09060" .. s .. "|r"
-    elseif ns.ChannelSet and ns.ChannelSet(ch.key) then s = "|cffc8b070" .. s .. "|r" end
+    -- The value's icon (1.4.0), tinted as its text: orange while held, gold while something sets it
+    local num = v and C.Format(ch.key, v) or "-"
+    local s
+    if st.held[ch.key] ~= nil then s = UI.ShortIcon(ch.key, 0.82, 0.56, 0.38) .. " |cffd09060" .. num .. "|r"
+    elseif ns.ChannelSet and ns.ChannelSet(ch.key) then s = UI.ShortIcon(ch.key, 0.78, 0.69, 0.44) .. " |cffc8b070" .. num .. "|r"
+    else s = UI.ShortIcon(ch.key, 0.75, 0.75, 0.75) .. " " .. num end
     vals[#vals + 1] = s
   end
   local onoff = ""

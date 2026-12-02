@@ -112,7 +112,7 @@ local function fill()
   if state == L["WIN_OFF"] then color = "|cffff4040"
   elseif state == L["BR_BASELINE"] or D.state.comparing == "before" then color = "|cffffffff" end
   frame.look:SetText(color .. state .. "|r")
-  frame.values:SetText(ns.ValuesText())
+  frame.values:SetText(ns.ValuesText(nil, true))
   local want = lightWanted()
   if frame.light:IsShown() ~= want then
     frame.light:SetShown(want)

@@ -212,7 +212,7 @@ local function valuesText(look)
     if v ~= nil then
       local s = C.Format(ch.key, v)
       if not look.absolute and v >= 0 then s = "+" .. s end
-      out[#out + 1] = ch.short .. " " .. s
+      out[#out + 1] = UI.ShortIcon(ch.key) .. " " .. s
     end
   end
   if #out == 0 then return GREY .. L["PL_NO_VALUES"] .. "|r" end

@@ -15,7 +15,7 @@ local function valuesText(look)
     local x = look.values and tonumber(look.values[ch.key])
     if x then
       local d = tonumber(C.Format(ch.key, P.Adjust(ch.key, x))) or 0
-      if d ~= 0 then out[#out + 1] = ch.short .. " " .. (d > 0 and "+" or "") .. C.Format(ch.key, d) end
+      if d ~= 0 then out[#out + 1] = UI.ShortIcon(ch.key) .. " " .. (d > 0 and "+" or "") .. C.Format(ch.key, d) end
     end
   end
   return table.concat(out, "  ")

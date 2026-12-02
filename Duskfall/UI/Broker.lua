@@ -64,7 +64,13 @@ end
 
 -- The broker's parts, in the order they show (1.3.3; Settings > Display ticks them)
 -- "G +0.10  B +2": what is on screen less your own values (the baseline); "no change" when equal
-function ns.ChangeText(dim)
+-- icons (1.4.0): the values' icons instead of G B C Bl (our own frames; broker bars keep the letters)
+local function shortName(ch, dim, icons)
+  if icons then return dim and ns.UI.ShortIcon(ch.key, 0.63, 0.63, 0.63) or ns.UI.ShortIcon(ch.key) end
+  return dim and ("|cffa0a0a0" .. ch.short .. "|r") or ch.short
+end
+
+function ns.ChangeText(dim, icons)
   local cur, base = C.ReadAll() or {}, ns.db and ns.db.baseline or {}
   local out = {}
   for _, ch in ipairs(C.list) do
@@ -72,8 +78,7 @@ function ns.ChangeText(dim)
     if v and b then
       local d = tonumber(C.Format(ch.key, v - b)) or 0
       if d ~= 0 then
-        local name = dim and ("|cffa0a0a0" .. ch.short .. "|r") or ch.short
-        out[#out + 1] = name .. " " .. (d > 0 and "+" or "") .. C.Format(ch.key, d)
+        out[#out + 1] = shortName(ch, dim, icons) .. " " .. (d > 0 and "+" or "") .. C.Format(ch.key, d)
       end
     end
   end
@@ -133,13 +138,12 @@ end
 
 -- "G 1.40  B 48  C 65  Bl 1.00" from the values on screen.
 -- dim = true (the broker, 1.3.3): the letters a little grey, so the numbers stand out
-function ns.ValuesText(dim)
+function ns.ValuesText(dim, icons)
   local cur = C.ReadAll() or {}
   local out = {}
   for _, ch in ipairs(C.list) do
     local v = cur[ch.key]
-    local name = dim and ("|cffa0a0a0" .. ch.short .. "|r") or ch.short
-    out[#out + 1] = name .. " " .. (v and C.Format(ch.key, v) or "-")
+    out[#out + 1] = shortName(ch, dim, icons) .. " " .. (v and C.Format(ch.key, v) or "-")
   end
   return table.concat(out, "  ")
 end
@@ -174,7 +178,7 @@ function ns.FillTooltip(tt)
   if ns.cfg.enabled then
     tt:AddDoubleLine(L["BR_LOOK"], ns.StateText(), 0.8, 0.8, 0.8, 1, 0.82, 0)
   end
-  tt:AddLine(ns.ValuesText(), 1, 1, 1)
+  tt:AddLine(ns.ValuesText(nil, true), 1, 1, 1)   -- our tooltip: icons
   tt:AddLine(" ")
   tt:AddLine(L["BR_LEFT"], 1, 1, 1)
   tt:AddLine(L["BR_SHIFT_LEFT"], 1, 1, 1)

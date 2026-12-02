@@ -1457,6 +1457,12 @@ function UI.LightSlider(parent, width, o)
       if lbl.SetMaxLines then lbl:SetMaxLines(2) end
     end
   end
+  -- o.icon (1.4.0, Dukul): the value's icon instead of its name (UI.IconLabel; hover: name and tip)
+  if o.icon then
+    lbl:Hide()
+    h.icon = UI.IconLabel(h, o.icon, 20, o.label, o.tip)
+    h.icon:SetPoint("LEFT", h, "LEFT", 2, 0)
+  end
   local val = UI.Label(h, "", "GameFontHighlight")
   val:SetPoint("RIGHT", h, "RIGHT", 0, 0)
   val:SetWidth(VALUE_W)
@@ -1757,6 +1763,42 @@ end
 -- and full on hover, in place of BigNoteBox's help art. Defined after UI.TitleButton is (call time).
 -- At rest grey and faint, so it never stands out (Dukul); its colours come back on hover.
 local HELP_REST = 0.35
+-- Icons for the four values and the Simple rows (1.4.0, Dukul's art, Assets/Icons/<key>: gamma,
+-- brightness, contrast, bloom, place, time, inside, weather; white, tinted here).
+UI.ICONS = UI.ART .. "Icons\\"
+-- Inline in text, as tall as the line: "|T...|t", tinted r, g, b (0-1; default light grey)
+function UI.IconText(key, r, g, b)
+  return string.format("|T%s%s:0:0:0:0:64:64:0:64:0:64:%d:%d:%d|t", UI.ICONS, key,
+    math.floor((r or 0.85) * 255), math.floor((g or 0.85) * 255), math.floor((b or 0.85) * 255))
+end
+-- A value's short name for value text: its icon (ch.short stays for chat and broker bars)
+function UI.ShortIcon(key, r, g, b) return UI.IconText(key, r, g, b) end
+
+-- An icon in place of a label: gold, the name and tip on hover; topic = a Help topic it opens on click
+function UI.IconLabel(parent, key, size, title, tip, topic)
+  local b = CreateFrame("Button", nil, parent)
+  b:SetSize(size or 20, size or 20)
+  local t = b:CreateTexture(nil, "ARTWORK")
+  t:SetAllPoints()
+  t:SetTexture(UI.ICONS .. key)
+  t:SetVertexColor(1, 0.82, 0)
+  b:SetScript("OnEnter", function(self)
+    t:SetVertexColor(1, 0.93, 0.55)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(title or "", 1, 1, 1)
+    if tip then GameTooltip:AddLine(tip, 0.8, 0.8, 0.8, true) end
+    if topic then GameTooltip:AddLine(L["W_MORE_HELP"], 0.62, 0.71, 1) end
+    GameTooltip:Show()
+  end)
+  b:SetScript("OnLeave", function(self)
+    t:SetVertexColor(1, 0.82, 0)
+    if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+  end)
+  if topic then b:SetScript("OnClick", function() if ns.Help then ns.Help.Open(topic) end end) end
+  b.tex = t
+  return b
+end
+
 function UI.HelpIcon(parent, topic, title, text)
   local b = UI.TitleButton(parent, 16, "help", { onClick = function() if ns.Help then ns.Help.Open(topic) end end })
   local function grey(on)

@@ -17,7 +17,6 @@ local SP = {}
 ns.SimplePlaces = SP
 
 local LEFT_W = 440
-local LABEL_W = 62       -- at least; wider when a translated label needs it
 local LIST_ROW_H = 40
 local ROW_GAP = 40       -- Place / Time / Inside rows
 local SLIDER_GAP = 44    -- the sliders (the mini panel keeps 36)
@@ -174,7 +173,7 @@ local function valuesLine(look)
     if v ~= nil then
       local s = C.Format(ch.key, v)
       if not look.absolute and v > 0 then s = "+" .. s end
-      out[#out + 1] = ch.label .. " " .. s
+      out[#out + 1] = UI.ShortIcon(ch.key) .. " " .. s   -- the value's icon (1.4.0; was its name)
     end
   end
   if #out == 0 then return L["SP_NOTHING_SET"] end
@@ -453,23 +452,17 @@ function SP.Create(parent, hooks)
 
   -- Left: which setting ------------------------------------------------------------------------
   local y = -112
-  -- The label column fits the longest label and its help icon (German "Umgebung" ran into it)
-  local labelW = LABEL_W
-  do
-    local m = left:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    for _, k in ipairs({ "SP_PLACE", "SP_TIME", "SP_INSIDE" }) do
-      m:SetText(L[k])
-      labelW = math.max(labelW, math.ceil(m:GetUnboundedStringWidth()) + 3 + 16 + 6)
-    end
-    m:Hide()
-  end
+  -- The rows' names are icons since 1.4.0 (Dukul's art): hover shows the name and what it does, a
+  -- click opens its Help topic (the "?" icons beside the names went with them)
+  local ICON_S = 22
+  local labelW = ICON_S + 10
   local SEG_W = LEFT_W - labelW
-  local function row(label, seg)
-    local l = UI.Label(left, label, "GameFontNormal")
-    l:SetPoint("TOPLEFT", left, "TOPLEFT", 12, y - 5)
+  local function row(key, title, tip, topic, seg)
+    local ic = UI.IconLabel(left, key, ICON_S, title, tip, topic)
+    ic:SetPoint("TOPLEFT", left, "TOPLEFT", 12, y - 1)
     seg:SetPoint("TOPLEFT", left, "TOPLEFT", 12 + labelW, y)
     y = y - ROW_GAP
-    return l
+    return ic
   end
 
   local placeSeg = UI.Segmented(left, SEG_W, {
@@ -511,19 +504,15 @@ function SP.Create(parent, hooks)
       -- A place where you are follows you; only the Your places pick (first button) stays put
       pick({ key = key, time = sel.time, io = sel.io, weather = sel.weather }, (picked and key == sel.key) and "list" or "row")
     end })
-  local function tip(label, topic, title, text)
-    local q = UI.HelpIcon(left, topic, title, text)
-    q:SetPoint("LEFT", label, "RIGHT", 3, 0)
-  end
-  tip(row(L["SP_PLACE"], placeSeg), "wins", L["SP_PLACE"], L["SP_PLACE_TIP"])
+  row("place", L["SP_PLACE"], L["SP_PLACE_TIP"], "wins", placeSeg)
 
   -- Time and Weather share a row (1.3.2, Dukul): the times of day as icons only (names in their
   -- tooltips), then "Weather" and its icons. Both 32 x 32 for the 20 px buttons: Assets/Weather/ui-<kind>
   -- and Assets/Day/ui-<period>-small (placeholders until Dukul's art; the big Day medallions stay for
   -- the Time of day page)
   local GAPX = 12
-  local wLabel = UI.Label(left, L["LE_WEATHER"], "GameFontNormal")
-  local wLabelW = math.ceil(wLabel:GetUnboundedStringWidth()) + 6
+  local wLabel = UI.IconLabel(left, "weather", ICON_S, L["LE_WEATHER"], L["SP_WEATHER_TIP"], "time")
+  local wLabelW = ICON_S + 8
   local HALF_W = math.floor((SEG_W - GAPX - wLabelW) / 2)
   local timeSeg = UI.Segmented(left, HALF_W, {
     items = function()
@@ -541,7 +530,7 @@ function SP.Create(parent, hooks)
       pick({ key = sel.key, time = v, io = sel.io, weather = sel.weather }, picked and "list" or "row")
     end })
   local weatherY = y
-  tip(row(L["SP_TIME"], timeSeg), "time", L["SP_TIME"], L["SP_TIME_TIP"])
+  row("time", L["SP_TIME"], L["SP_TIME_TIP"], "time", timeSeg)
   local WX_NAME = { rain = L["WX_RAIN"], snow = L["WX_SNOW"], sand = L["WX_SAND"], clear = L["WX_CLEAR"] }
   local weatherSeg = UI.Segmented(left, SEG_W - HALF_W - GAPX - wLabelW, {
     items = function()
@@ -559,7 +548,7 @@ function SP.Create(parent, hooks)
       if v == "any" then v = nil end
       pick({ key = sel.key, time = sel.time, io = sel.io, weather = v }, picked and "list" or "row")
     end })
-  wLabel:SetPoint("TOPLEFT", left, "TOPLEFT", 12 + labelW + HALF_W + GAPX, weatherY - 5)
+  wLabel:SetPoint("TOPLEFT", left, "TOPLEFT", 12 + labelW + HALF_W + GAPX, weatherY - 1)
   weatherSeg:SetPoint("TOPLEFT", left, "TOPLEFT", 12 + labelW + HALF_W + GAPX + wLabelW, weatherY)
 
   local ioSeg = UI.Segmented(left, SEG_W, {
@@ -584,7 +573,7 @@ function SP.Create(parent, hooks)
       if v == "any" then v = nil end
       pick({ key = sel.key, time = sel.time, io = v, weather = sel.weather }, picked and "list" or "row")
     end })
-  tip(row(L["SP_INSIDE"], ioSeg), "wins", L["SP_INSIDE"], L["SP_INSIDE_TIP"])
+  row("inside", L["SP_INSIDE"], L["SP_INSIDE_TIP"], "wins", ioSeg)
   refreshRows = function()
     placeSeg:Refresh()
     timeSeg:Refresh()
@@ -618,7 +607,7 @@ function SP.Create(parent, hooks)
   end
   local function sliderOpts(def, lineH)
     local ch = C.byKey[def.key]
-    return { label = ch.label, min = def.min, max = def.max, step = def.step,
+    return { label = ch.label, icon = def.key, labelW = 32, min = def.min, max = def.max, step = def.step,
       from = UI.CHANNEL_GRADIENT[def.key].from, to = UI.CHANNEL_GRADIENT[def.key].to,
       tip = def.tip .. "\n\n" .. L["SP_TIP_CAP"]:format(C.Format(def.key, ch.min), C.Format(def.key, ch.max)),
       -- What you get, as the game's own slider shows it, and under it the change from your baseline

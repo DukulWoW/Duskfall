@@ -930,7 +930,7 @@ local SUBPAGES = {
     summary = function()
       local b, parts = ns.db.baseline or {}, {}
       for _, ch in ipairs(C.list) do
-        if b[ch.key] then parts[#parts + 1] = ch.short .. " " .. C.Format(ch.key, b[ch.key]) end
+        if b[ch.key] then parts[#parts + 1] = UI.ShortIcon(ch.key, 0.85, 0.75, 0.5) .. " " .. C.Format(ch.key, b[ch.key]) end
       end
       return table.concat(parts, "  ")
     end },
@@ -1295,4 +1295,9 @@ W.AddTab("about", L["TAB_ABOUT"], function(page)
   gap:SetFrameLevel(page:GetFrameLevel() + 20)
   local foot = UI.Label(gap, L["AB_FOOT"], "GameFontDisableSmall")
   foot:SetPoint("CENTER", gap, "CENTER", 0, 0)
+  -- Thanks (Dukul, 1.4.0): people who helped, names as they write them, in Duskfall blue
+  local THANKS = { "Siveon" }   --noloc
+  local thanks = UI.Label(gap, L["AB_THANKS"]:format("|cff5c80ff" .. table.concat(THANKS, ", ") .. "|r"), "GameFontHighlightSmall")
+  thanks:SetPoint("BOTTOM", foot, "TOP", 0, 8)
+  thanks:SetTextColor(0.6, 0.6, 0.6)
 end, "right")
