@@ -121,29 +121,6 @@ local function liveSet(id)
   return set
 end
 
--- "37 zones, Night, Dusk, Dawn, Indoors, Dungeons and raids" (+ "2 switched off") and the hover list
-local function contents(id)
-  local zones, other, seen, all, offN = {}, {}, {}, {}, 0
-  for _, look in ipairs(P.LooksOf(id)) do
-    if not P.RowOn(id, look.key) then offN = offN + 1 end
-    all[#all + 1] = look.label .. "  |cff9d9d9d" .. valuesText(look) .. "|r"
-    local z = look.where and look.where[1] and look.where[1]:match("^zone:(%d+)$")
-    if z then zones[z] = true
-    elseif not seen[look.label] then
-      seen[look.label] = true
-      other[#other + 1] = look.label
-    end
-  end
-  local n = 0
-  for _ in pairs(zones) do n = n + 1 end
-  local line = {}
-  if n > 0 then line[1] = L["PRE_N_ZONES"]:format(n) end
-  for _, o in ipairs(other) do line[#line + 1] = o end
-  local s = table.concat(line, ", ")
-  if offN > 0 then s = s .. "  |cffff9f40" .. L["PRE_N_OFF"]:format(offN) .. "|r" end
-  return s, all
-end
-
 W.AddTab("presets", L["TAB_PRESETS"], function(page)
   UI.Glow(page, nil, 0.8)
   local FULL_W = 728
@@ -198,7 +175,7 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
 
   -- One card per preset. Advanced mode (C2, Dukul): the card grows and lists every setting of the
   -- preset with its own switch; the list scrolls inside the card, the page does not.
-  local SIMPLE_H = 144   -- 1.4.0 D2: room for the Strength here slider; Advanced stretches to the bottom
+  local SIMPLE_H = 168   -- 1.4.0 D2: room for the Strength here slider (+ the parts' switches); Advanced stretches
   local cards, lastCard = {}, nil
   local y = -124
   for _, id in ipairs(ns.PRESET_ORDER) do
@@ -219,23 +196,35 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
     local note = UI.Label(card, pre.noteKey and L[pre.noteKey] or "")
     note:SetPoint("TOPLEFT", tip, "BOTTOMLEFT", 0, -3)
     note:SetTextColor(0.6, 0.6, 0.6)
-    -- What it holds; hover for every setting with its values
+    -- Its parts, one switch each (Dukul, 2026-12-02: Simple mode switches parts, Advanced single
+    -- settings); hover lists what the part holds. Advanced shows them as the list's sections instead.
     local holds = CreateFrame("Frame", nil, card)
-    holds:SetPoint("TOPLEFT", note, "BOTTOMLEFT", 0, -6)
-    holds:SetSize(FULL_W - 180, 16)
-    local hText = UI.Label(holds, "", "GameFontHighlightSmall")
-    hText:SetAllPoints()
-    hText:SetWordWrap(false)
-    hText:SetTextColor(0.85, 0.75, 0.5)
-    holds:EnableMouse(true)
-    holds:SetScript("OnEnter", function(self)
-      local _, all = contents(id)
-      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-      GameTooltip:AddLine(L["PRE_CONTENTS_TIP"], 1, 1, 1)
-      for _, line in ipairs(all) do GameTooltip:AddLine(line, 0.85, 0.85, 0.85) end
-      GameTooltip:Show()
-    end)
-    holds:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    holds:SetPoint("TOPLEFT", note, "BOTTOMLEFT", 0, -8)
+    holds:SetSize(FULL_W - 32, 26)
+    local gsw, prev = {}, nil
+    for _, g in ipairs(P.GROUPS) do
+      local sw = UI.Switch(holds, { label = L[g.nameKey],
+        get = function() return P.GroupOn(g.id) end,
+        set = function(v) P.SetGroup(g.id, v) refresh() end })
+      if prev then sw:SetPoint("LEFT", prev.Text, "RIGHT", 22, 0) else sw:SetPoint("LEFT", holds, "LEFT", 0, 0) end
+      sw:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(L[g.nameKey], 1, 1, 1)
+        local offN = 0
+        for _, look in ipairs(P.LooksOf(id)) do
+          if look.group == g.id then
+            GameTooltip:AddLine(look.label .. "  |cff9d9d9d" .. valuesText(look) .. "|r", 0.85, 0.85, 0.85)
+            if not P.RowOn(id, look.key) then offN = offN + 1 end
+          end
+        end
+        if offN > 0 then GameTooltip:AddLine(L["PRE_N_OFF"]:format(offN), 1, 0.62, 0.25) end
+        GameTooltip:Show()
+      end)
+      sw:HookScript("OnLeave", function() GameTooltip:Hide() end)
+      gsw[#gsw + 1] = sw
+      controls[#controls + 1] = sw
+      prev = sw
+    end
     -- Strength here (D2; Siveon's idea): how much of the presets you get in this zone or instance
     local pct = function(v) local n = P.Pct(v) return (n > 0 and "+" or "") .. n .. "%" end
     local scale = UI.Slider(page, 300, { label = L["PRE_SCALE"], min = -1, max = 1, step = 0.05, default = 0,
@@ -267,13 +256,74 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
     local view = CreateScrollBoxListLinearView()
     view:SetElementExtent(24)
     local live = {}
-    view:SetElementInitializer("Frame", function(row, look)
+    -- Sections (Dukul, 2026-12-02): one per group, broad to narrow; closed ones show only their header.
+    -- Open for the session; on each visit the sections with something live here open by themselves.
+    local open = {}
+    local function entries()
+      local out, byGroup = {}, {}
+      for _, look in ipairs(P.LooksOf(id)) do
+        local g = look.group or "zones"
+        byGroup[g] = byGroup[g] or {}
+        table.insert(byGroup[g], look)
+      end
+      for _, g in ipairs(P.GROUPS) do
+        local list = byGroup[g.id]
+        if list then
+          out[#out + 1] = { header = g, n = #list }
+          if open[g.id] then for _, look in ipairs(list) do out[#out + 1] = { look = look } end end
+        end
+      end
+      return out
+    end
+    local fill
+    view:SetElementInitializer("Frame", function(row, e)
+      -- A section header: chevron, the group's switch, its name and count; a click opens / closes it
+      if not row.head then
+        row.head = CreateFrame("Button", nil, row)
+        row.head:SetAllPoints()
+        row.head.chev = row.head:CreateTexture(nil, "ARTWORK")
+        row.head.chev:SetSize(12, 12)
+        row.head.chev:SetPoint("LEFT", row.head, "LEFT", 6, 0)
+        row.head.chev:SetTexture(UI.ART .. "Buttons\\chevron")
+        row.head.chev:SetVertexColor(1, 0.82, 0)
+        row.head.sw = UI.Switch(row.head, { label = "",
+          get = function() return row.group and P.GroupOn(row.group.id) or false end,
+          set = function(v) if row.group then P.SetGroup(row.group.id, v) refresh() end end })
+        row.head.sw:SetPoint("LEFT", row.head, "LEFT", 24, 0)
+        local hl = row.head:CreateTexture(nil, "HIGHLIGHT")
+        hl:SetAllPoints()
+        hl:SetColorTexture(1, 1, 1, 0.05)
+        row.head:SetScript("OnClick", function()
+          if not row.group then return end
+          open[row.group.id] = not open[row.group.id] or nil
+          fill()
+        end)
+      end
+      local isHead = e.header ~= nil
+      row.head:SetShown(isHead)
+      if row.sw then
+        row.sw:SetShown(not isHead)
+        row.vals:SetShown(not isHead)
+        for _, c in ipairs(row.cols) do c:SetShown(not isHead) end
+        if isHead then row.own:SetAlpha(0) row.own:Hide() else row.own:Show() end
+      end
+      if isHead then
+        row.group, row.look = e.header, nil
+        row.head.chev:SetRotation(open[e.header.id] and -math.pi / 2 or 0)
+        local on = P.GroupOn(e.header.id)
+        local name = L[e.header.nameKey] .. "  (" .. e.n .. ")"
+        row.head.sw:SetLabel(on and ("|cffffd100" .. name .. "|r") or ("|cff9d9d9d" .. name .. "|r"))
+        row.head.sw:SetChecked(on, true)
+        return
+      end
+      row.group = nil
+      local look = e.look
       if not row.sw then
         -- The switch reads and writes row.look, so a reused row always switches its current setting
         row.sw = UI.Switch(row, { label = "", tip = L["PRE_ROW_TIP"],
           get = function() return row.look and P.RowOn(id, row.look.key) or false end,
           set = function(v) if row.look then P.SetRow(id, row.look.key, v) end end })
-        row.sw:SetPoint("LEFT", row, "LEFT", 4, 0)
+        row.sw:SetPoint("LEFT", row, "LEFT", 44, 0)   -- under its section's name
         -- Make it my own (step D): a small copy icon, only while the row is under the mouse (Dukul), and
         -- in the right-click menu. Copies the setting into yours, which then wins and stops following updates.
         local function makeOwn()
@@ -323,12 +373,13 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
         end)
       end
       row.look = look
-      local on = P.RowOn(id, look.key)
+      local gOn = P.GroupOn(look.group)
+      local on = P.RowOn(id, look.key) and gOn
       -- Made your own (Dukul): grey, "replaced by yours", no switch or copy icon while your copy exists
       row.owned = P.OwnedBy(look) ~= nil
       row.sw:SetLabel((on and not row.owned) and look.label or ("|cff9d9d9d" .. look.label .. "|r"))
       row.sw:SetChecked(on, true)
-      row.sw:SetEnabled(not row.owned)
+      row.sw:SetEnabled(not row.owned and gOn)   -- a part that is off: its rows greyed, not hidden
       row.own:SetAlpha(0)
       local green = live[look] and on and not row.owned
       for i, ch in ipairs(C.list) do
@@ -352,26 +403,33 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
     bar:HookScript("OnShow", function(self) if not box:IsShown() then self:Hide() end end)
     box:HookScript("OnHide", function() bar:Hide() end)
     local filled = false
+    fill = function()
+      if not box:IsShown() then return end
+      local dp = CreateDataProvider(entries())
+      if not filled then box:SetDataProvider(dp) filled = true
+      else box:SetDataProvider(dp, ScrollBoxConstants and ScrollBoxConstants.RetainScrollPosition) end
+    end
+    card.OpenLive = function()
+      wipe(open)
+      if not (P.AllOn() and P.IsOn(id)) then return end
+      for look in pairs(liveSet(id)) do open[look.group or "zones"] = true end
+    end
 
     card.Layout = function(adv)
       if not adv then card:SetHeight(SIMPLE_H) end   -- Advanced: stretched by place()
+      for _, sw in ipairs(gsw) do sw:SetShown(not adv) end
+      holds:SetHeight(adv and 1 or 26)
       box:SetShown(adv)
       if not adv then bar:Hide() end
     end
     card.Refresh = function()
       scale:SetEnabled(P.AllOn() and P.IsOn(id) and P.Here() ~= nil)
       sw:SetEnabled(P.AllOn())
-      hText:SetText((contents(id)))
+      for _, g in ipairs(gsw) do g:SetEnabled(P.AllOn() and P.IsOn(id)) end
       here:SetText((P.AllOn() and P.IsOn(id)) and hereText(id) or "")
       if box:IsShown() then
         live = (P.AllOn() and P.IsOn(id)) and liveSet(id) or {}
-        local list = P.LooksOf(id)
-        if not filled then
-          box:SetDataProvider(CreateDataProvider(list))
-          filled = true
-        else
-          box:SetDataProvider(CreateDataProvider(list), ScrollBoxConstants and ScrollBoxConstants.RetainScrollPosition)
-        end
+        fill()
       end
     end
     controls[#controls + 1] = card
@@ -432,7 +490,10 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
     refresh()
   end
   ns.Listen("MODE", function() layout() end)
-  page:HookScript("OnShow", refresh)
+  page:HookScript("OnShow", function()
+    for _, c in ipairs(cards) do if c.OpenLive then c.OpenLive() end end   -- the sections live here open
+    refresh()
+  end)
   ns.Listen("EVALUATED", function() if page:IsVisible() then refresh() end end)
   ns.Listen("PRESETS", function() if page:IsVisible() then refresh() end end)   -- the key binding, row switches
   layout()

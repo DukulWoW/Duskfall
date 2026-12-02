@@ -15,6 +15,7 @@
 --         P.LooksOf(id) -> one preset's settings (named), P.IsOn(id), P.Set(id, on), P.Changed(),
 --         P.AllOn(), P.SetAll(on) (the main switch), P.RowOn(id, key), P.SetRow(id, key, on) (one setting),
 --         P.KeyOf(look) (shape string), P.MakeOwn(look) -> the player's copy, P.OwnedBy(look),
+--         P.GROUPS, P.GroupOn(group), P.SetGroup(group, on) (parts of a preset),
 --         P.HereKey(env), P.SetHere(env), P.Here(), P.Scale([key]), P.SetScale(key, s) (strength here); internal message PRESETS after a switch
 local ADDON, ns = ...
 local L = ns.L
@@ -26,40 +27,13 @@ ns.Presets = P
 local function zones(list, values, when, stack)
   local out = {}
   for _, id in ipairs(list) do
-    out[#out + 1] = { where = { "zone:" .. id }, when = when, values = values, stack = stack }
+    out[#out + 1] = { where = { "zone:" .. id }, when = when, values = values, stack = stack, group = "zones" }
   end
   return out
 end
 
-local function recommended()
-  local looks = {
-    -- Everywhere (all add on top)
-    { when = { "time:night" }, stack = true, values = { gamma = 0.20, contrast = 2, bloom = -0.20 } },
-    { when = { "time:dusk" }, stack = true, values = { gamma = 0.08, bloom = -0.10 } },
-    { when = { "time:dawn" }, stack = true, values = { gamma = 0.08, bloom = -0.10 } },
-    { when = { "indoors" }, stack = true, values = { gamma = 0.10, brightness = 2 } },
-    -- one per instance type, so Simple shows each under All dungeons / All raids (step D)
-    { where = { "itype:party" }, stack = true, values = { gamma = 0.15, brightness = 2 } },
-    { where = { "itype:raid" }, stack = true, values = { gamma = 0.15, brightness = 2 } },
-  }
-  local function add(list) for _, l in ipairs(list) do looks[#looks + 1] = l end end
-  -- Gloomy zones, by day and night (night adds on top)
-  add(zones({ 1431 }, { gamma = 0.15, bloom = -0.10 }))                -- Duskwood
-  add(zones({ 1430, 1448, 1435 }, { gamma = 0.15 }))                   -- Deadwind Pass, Felwood, Swamp of Sorrows
-  add(zones({ 1439 }, { gamma = 0.10, bloom = -0.10 }))                -- Darkshore
-  add(zones({ 1420, 1421, 1440, 1438, 1422, 1423, 1450 }, { gamma = 0.10 }))   -- Tirisfal, Silverpine, Ashenvale, Teldrassil, W / E Plaguelands, Moonglade
-  add(zones({ 1445, 1457, 1437, 1428 }, { gamma = 0.05 }))             -- Dustwallow, Darnassus, Wetlands, Burning Steppes
-  add(zones({ 1442, 1434 }, { gamma = 0.05 }, { "time:night" }, true)) -- Stonetalon, Stranglethorn: extra at night
-  -- Bright zones (glare)
-  add(zones({ 1426, 1452, 1416 }, { gamma = -0.05, brightness = -2, contrast = 2, bloom = -0.40 }))   -- snow
-  add(zones({ 1411, 1413, 1418, 1441, 1446, 1451, 1454 }, { gamma = -0.05, brightness = -2, contrast = 2, bloom = -0.30 }))   -- desert
-  add(zones({ 1412, 1417, 1436, 1443, 1456 }, { brightness = -1, contrast = 1, bloom = -0.25 }))   -- plains
-  add(zones({ 1429, 1453, 1444 }, { bloom = -0.20 }))                  -- bright green
-  add(zones({ 1427 }, { contrast = 2, bloom = -0.20 }))                -- volcanic
-  return looks
-end
-
--- Caves (step E, Dukul 2026-12-02): extra light in caves and mines, on top of whatever counts there
+-- Caves (step E, Dukul 2026-12-02): a group of Recommended, off until the player switches it on.
+-- Extra light in caves and mines, on top of whatever counts there
 -- (Recommended's indoors included: a cave then gets about Gamma +0.25, Brightness +4, Contrast -2).
 -- Forever reports a cave as a subzone of its zone, and Where matches the subzone by its name, which
 -- differs per language: so { zone map ID, area ID } here, and the name from C_Map.GetAreaInfo in the
@@ -100,23 +74,80 @@ local CAVES = {
 }
 local CAVE_VALUES = { gamma = 0.15, brightness = 2, contrast = -2 }
 
-local function caves()
-  local looks = {}
+local function caves(looks)
   for _, c in ipairs(CAVES) do
     local info = C_Map.GetAreaInfo and C_Map.GetAreaInfo(c[2])
     local name = type(info) == "table" and info.name or info   -- a name string (or a table on some builds)
     if type(name) == "string" and name ~= "" then
-      looks[#looks + 1] = { where = { "sub:" .. c[1] .. ":" .. name }, values = CAVE_VALUES, stack = true, area = c[2] }
+      looks[#looks + 1] = { where = { "sub:" .. c[1] .. ":" .. name }, values = CAVE_VALUES, stack = true,
+                            area = c[2], group = "caves" }
     end
   end
+end
+
+local function recommended()
+  local looks = {
+    -- Everywhere (all add on top)
+    { when = { "time:night" }, stack = true, values = { gamma = 0.20, contrast = 2, bloom = -0.20 }, group = "time" },
+    { when = { "time:dusk" }, stack = true, values = { gamma = 0.08, bloom = -0.10 }, group = "time" },
+    { when = { "time:dawn" }, stack = true, values = { gamma = 0.08, bloom = -0.10 }, group = "time" },
+    { when = { "indoors" }, stack = true, values = { gamma = 0.10, brightness = 2 }, group = "indoors" },
+    -- one per instance type, so Simple shows each under All dungeons / All raids (step D)
+    { where = { "itype:party" }, stack = true, values = { gamma = 0.15, brightness = 2 }, group = "dungeons" },
+    { where = { "itype:raid" }, stack = true, values = { gamma = 0.15, brightness = 2 }, group = "dungeons" },
+  }
+  local function add(list) for _, l in ipairs(list) do looks[#looks + 1] = l end end
+  -- Gloomy zones, by day and night (night adds on top)
+  add(zones({ 1431 }, { gamma = 0.15, bloom = -0.10 }))                -- Duskwood
+  add(zones({ 1430, 1448, 1435 }, { gamma = 0.15 }))                   -- Deadwind Pass, Felwood, Swamp of Sorrows
+  add(zones({ 1439 }, { gamma = 0.10, bloom = -0.10 }))                -- Darkshore
+  add(zones({ 1420, 1421, 1440, 1438, 1422, 1423, 1450 }, { gamma = 0.10 }))   -- Tirisfal, Silverpine, Ashenvale, Teldrassil, W / E Plaguelands, Moonglade
+  add(zones({ 1445, 1457, 1437, 1428 }, { gamma = 0.05 }))             -- Dustwallow, Darnassus, Wetlands, Burning Steppes
+  add(zones({ 1442, 1434 }, { gamma = 0.05 }, { "time:night" }, true)) -- Stonetalon, Stranglethorn: extra at night
+  -- Bright zones (glare)
+  add(zones({ 1426, 1452, 1416 }, { gamma = -0.05, brightness = -2, contrast = 2, bloom = -0.40 }))   -- snow
+  add(zones({ 1411, 1413, 1418, 1441, 1446, 1451, 1454 }, { gamma = -0.05, brightness = -2, contrast = 2, bloom = -0.30 }))   -- desert
+  add(zones({ 1412, 1417, 1436, 1443, 1456 }, { brightness = -1, contrast = 1, bloom = -0.25 }))   -- plains
+  add(zones({ 1429, 1453, 1444 }, { bloom = -0.20 }))                  -- bright green
+  add(zones({ 1427 }, { contrast = 2, bloom = -0.20 }))                -- volcanic
+  caves(looks)
   return looks
 end
 
 ns.PRESETS = {
   recommended = { nameKey = "PRE_RECOMMENDED", tipKey = "PRE_RECOMMENDED_TIP", noteKey = "PRE_REC_NOTE", build = recommended },
-  -- not in PRESET_ORDER until the Presets tab lists more than one preset (step E2)
-  caves = { nameKey = "PRE_CAVES", tipKey = "PRE_CAVES_TIP", noteKey = "PRE_REC_NOTE", build = caves },
 }
+
+-- Groups (Dukul, 2026-12-02): parts of a preset switched on / off in one go (the Presets tab: switches
+-- in Simple mode, the list's sections in Advanced). In list order, broad to narrow. db.presetGroups
+-- [group] holds a choice only where it differs from the default (Caves is off until switched on).
+P.GROUPS = {
+  { id = "time", nameKey = "PRE_G_TIME" },
+  { id = "zones", nameKey = "PRE_G_ZONES" },
+  { id = "indoors", nameKey = "INDOORS" },
+  { id = "caves", nameKey = "PRE_G_CAVES", off = true },
+  { id = "dungeons", nameKey = "PRE_G_DUNGEONS" },
+}
+local GROUP_OFF = {}
+for _, g in ipairs(P.GROUPS) do GROUP_OFF[g.id] = g.off and true or false end
+
+function P.GroupOn(gid)
+  if not gid then return true end
+  local t = ns.db and ns.db.presetGroups
+  local v = t and t[gid]
+  if v == nil then return not GROUP_OFF[gid] end
+  return v and true or false
+end
+
+function P.SetGroup(gid, on)
+  ns.db.presetGroups = ns.db.presetGroups or {}
+  on = on and true or false
+  ns.db.presetGroups[gid] = (on ~= not GROUP_OFF[gid]) and on or nil
+  if not next(ns.db.presetGroups) then ns.db.presetGroups = nil end
+  P.Changed()
+  if ns.Detect and ns.Detect.Evaluate then ns.Detect.Evaluate("edit") end
+  ns.Fire("PRESETS")
+end
 ns.PRESET_ORDER = { "recommended" }
 
 -- Names ----------------------------------------------------------------------------------------
@@ -189,7 +220,7 @@ function P.Looks()
   for _, id in ipairs(ns.PRESET_ORDER) do
     if ns.PRESETS[id] and P.IsOn(id) then
       for _, look in ipairs(P.LooksOf(id)) do
-        if P.RowOn(id, look.key) then cache[#cache + 1] = look end
+        if P.RowOn(id, look.key) and P.GroupOn(look.group) then cache[#cache + 1] = look end
       end
     end
   end

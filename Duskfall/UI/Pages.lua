@@ -933,6 +933,7 @@ local function reportLines()
   add("baseline: " .. table.concat(parts, " "))   --noloc
   local P, pre = ns.Presets, {}
   for _, id in ipairs(ns.PRESET_ORDER or {}) do pre[#pre + 1] = id .. "=" .. (P.IsOn(id) and "on" or "off") end   --noloc
+  for _, g in ipairs(P.GROUPS or {}) do pre[#pre + 1] = g.id .. "=" .. (P.GroupOn(g.id) and "on" or "off") end   --noloc
   add("presets: " .. table.concat(pre, " ") .. " all=" .. (P.AllOn() and "on" or "off")   --noloc
     .. " headroom=" .. (ns.cfg.presetHeadroom ~= false and "on" or "off")   --noloc
     .. " strength=" .. string.format("%.2f", tonumber(ns.cfg.presetStrength) or 1))   --noloc
