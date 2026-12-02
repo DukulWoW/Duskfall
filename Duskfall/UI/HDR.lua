@@ -86,13 +86,14 @@ W.AddTab("hdr", "HDR", function(page)
     sl:SetPoint("TOPLEFT", box, "TOPLEFT", 16, y)
     controls[#controls + 1] = sl
     if useCvar then
-      local use = UI.Check(page, { label = L["HDR_USE"], tip = L["HDR_USE_TIP"],
+      -- Label left, switch at the box's right edge under the HDR switch (Dukul, 1.4.0: one column)
+      local use = UI.Check(page, { label = L["HDR_USE"], tip = L["HDR_USE_TIP"], labelLeft = true,
         get = function() return on(useCvar) end,
         set = function(v)
           set(useCvar, v and 1 or 0)
           sl:SetEnabled(v)
         end })
-      use:SetPoint("LEFT", sl, "RIGHT", 24, -6)
+      use:SetPoint("RIGHT", box, "TOPRIGHT", -24, y - math.floor(UI.SLIDER_H / 2) - 6)
       controls[#controls + 1] = use
       local oldRefresh = sl.Refresh
       function sl:Refresh()

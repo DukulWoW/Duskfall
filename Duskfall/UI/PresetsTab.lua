@@ -95,10 +95,27 @@ local function hereText(id)
   return s
 end
 
--- "37 zones, Night, Dusk, Dawn, Indoors, Dungeons and raids" and the full list for the hover
+-- Preset id's settings that change something where you stand (the Advanced list shows them green)
+local function liveSet(id)
+  local st, set = D.state, {}
+  local src = st.source or {}
+  for _, c in ipairs(st.cands or {}) do
+    if c.preset and c.look.preset == id then
+      if c.stack then
+        if (c.share or 1) > 0 then set[c.look] = true end
+      else
+        for k in pairs(c.look.values or {}) do if src[k] == c.look then set[c.look] = true end end
+      end
+    end
+  end
+  return set
+end
+
+-- "37 zones, Night, Dusk, Dawn, Indoors, Dungeons and raids" (+ "2 switched off") and the hover list
 local function contents(id)
-  local zones, other, seen, all = {}, {}, {}, {}
+  local zones, other, seen, all, offN = {}, {}, {}, {}, 0
   for _, look in ipairs(P.LooksOf(id)) do
+    if not P.RowOn(id, look.key) then offN = offN + 1 end
     all[#all + 1] = look.label .. "  |cff9d9d9d" .. valuesText(look) .. "|r"
     local z = look.where and look.where[1] and look.where[1]:match("^zone:(%d+)$")
     if z then zones[z] = true
@@ -112,7 +129,9 @@ local function contents(id)
   local line = {}
   if n > 0 then line[1] = L["PRE_N_ZONES"]:format(n) end
   for _, o in ipairs(other) do line[#line + 1] = o end
-  return table.concat(line, ", "), all
+  local s = table.concat(line, ", ")
+  if offN > 0 then s = s .. "  |cffff9f40" .. L["PRE_N_OFF"]:format(offN) .. "|r" end
+  return s, all
 end
 
 W.AddTab("presets", L["TAB_PRESETS"], function(page)
@@ -131,7 +150,8 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
   local all = UI.Switch(page, { label = L["TAB_PRESETS"], big = true, labelLeft = true, tip = L["PRE_ALL_TIP"],
     get = function() return P.AllOn() end,
     set = function(v) P.SetAll(v) refresh() end })
-  all:SetPoint("TOPRIGHT", page, "TOPRIGHT", -24, -12)
+  -- Right edge in line with the card switches (card edge 12 + 24), middle level with the title (Dukul)
+  all:SetPoint("RIGHT", page, "TOPRIGHT", -36, -14 - math.floor((title:GetStringHeight() or 24) / 2 + 0.5))
   controls[#controls + 1] = all
 
   -- The notice (only when one of your settings stops presets for a value everywhere)
@@ -163,11 +183,16 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
   end
   controls[#controls + 1] = notice
 
-  -- One card per preset
+  -- One card per preset. Advanced mode (C2, Dukul): the card grows and lists every setting of the
+  -- preset with its own switch; the list scrolls inside the card, the page does not.
+  local SIMPLE_H, ADV_H = 128, 256
+  local cards, lastCard = {}, nil
   local y = -124
   for _, id in ipairs(ns.PRESET_ORDER) do
     local pre = ns.PRESETS[id]
-    local card = UI.Card(page, 12, y, FULL_W, 128)
+    local card = UI.Card(page, 12, y, FULL_W, SIMPLE_H)
+    cards[#cards + 1] = card
+    lastCard = card
     local name = UI.Label(card, L[pre.nameKey], "GameFontNormalLarge")
     name:SetPoint("TOPLEFT", card, "TOPLEFT", 16, -14)
     local tip = UI.Label(card, L[pre.tipKey])
@@ -204,17 +229,68 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
       set = function(v) P.Set(id, v) refresh() end })
     sw:SetPoint("TOPRIGHT", card, "TOPRIGHT", -24, -16)
     controls[#controls + 1] = sw
+
+    -- The Advanced list: one row per setting (switch + where / when on the left, values on the right,
+    -- green while it changes something here)
+    local box = CreateFrame("Frame", nil, page, "WowScrollBoxList")
+    box:SetPoint("TOPLEFT", holds, "BOTTOMLEFT", -4, -8)
+    box:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -30, 34)
+    local bar = CreateFrame("EventFrame", nil, box, "MinimalScrollBar")   -- hides with the list
+    bar:SetPoint("TOPLEFT", box, "TOPRIGHT", 8, 0)
+    bar:SetPoint("BOTTOMLEFT", box, "BOTTOMRIGHT", 8, 0)
+    local view = CreateScrollBoxListLinearView()
+    view:SetElementExtent(24)
+    local live = {}
+    view:SetElementInitializer("Frame", function(row, look)
+      if not row.sw then
+        -- The switch reads and writes row.look, so a reused row always switches its current setting
+        row.sw = UI.Switch(row, { label = "", tip = L["PRE_ROW_TIP"],
+          get = function() return row.look and P.RowOn(id, row.look.key) or false end,
+          set = function(v) if row.look then P.SetRow(id, row.look.key, v) end end })
+        row.sw:SetPoint("LEFT", row, "LEFT", 4, 0)
+        row.vals = UI.Label(row, "", "GameFontHighlightSmall")
+        row.vals:SetPoint("RIGHT", row, "RIGHT", -6, 0)
+        row.vals:SetJustifyH("RIGHT")
+      end
+      row.look = look
+      local on = P.RowOn(id, look.key)
+      row.sw:SetLabel(on and look.label or ("|cff9d9d9d" .. look.label .. "|r"))
+      row.sw:SetChecked(on, true)
+      row.vals:SetText(valuesText(look))
+      if live[look] and on then row.vals:SetTextColor(0.25, 1, 0.25)
+      else row.vals:SetTextColor(0.6, 0.6, 0.6) end
+    end)
+    ScrollUtil.InitScrollBoxListWithScrollBar(box, bar, view)
+    UI.AutoHideScroll(box, bar)
+    local filled = false
+
+    card.Layout = function(adv)
+      card:SetHeight(adv and ADV_H or SIMPLE_H)
+      box:SetShown(adv)
+    end
     card.Refresh = function()
       sw:SetEnabled(P.AllOn())
       hText:SetText((contents(id)))
       here:SetText((P.AllOn() and P.IsOn(id)) and hereText(id) or "")
+      if box:IsShown() then
+        live = (P.AllOn() and P.IsOn(id)) and liveSet(id) or {}
+        local list = P.LooksOf(id)
+        if not filled then
+          box:SetDataProvider(CreateDataProvider(list))
+          filled = true
+        else
+          box:SetDataProvider(CreateDataProvider(list), ScrollBoxConstants and ScrollBoxConstants.RetainScrollPosition)
+        end
+      end
     end
     controls[#controls + 1] = card
-    y = y - 128 - 12
+    y = y - SIMPLE_H - 12
   end
 
-  -- Headroom
+  -- Headroom, under the last card whatever its height
   local hc = UI.Card(page, 12, y, FULL_W, 80)
+  hc:ClearAllPoints()
+  hc:SetPoint("TOPLEFT", lastCard, "BOTTOMLEFT", 0, -12)
   local hT = UI.Label(hc, L["PRE_HEADROOM"], "GameFontNormalLarge")
   hT:SetPoint("TOPLEFT", hc, "TOPLEFT", 16, -14)
   local hD = UI.Label(hc, L["PRE_HEAD_DESC"])
@@ -238,8 +314,13 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
   end
   controls[#controls + 1] = hc
 
+  local function layout()
+    for _, c in ipairs(cards) do c.Layout(ns.cfg.advanced and true or false) end
+    refresh()
+  end
+  ns.Listen("MODE", function() layout() end)
   page:HookScript("OnShow", refresh)
   ns.Listen("EVALUATED", function() if page:IsVisible() then refresh() end end)
-  ns.Listen("PRESETS", function() if page:IsVisible() then refresh() end end)   -- the key binding
-  refresh()
+  ns.Listen("PRESETS", function() if page:IsVisible() then refresh() end end)   -- the key binding, row switches
+  layout()
 end)

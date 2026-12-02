@@ -13,7 +13,7 @@
 -- Public: ns.PRESETS, ns.PRESET_ORDER, P.Looks() -> the settings of the presets that are on,
 --         P.Adjust(k, x) -> a preset change after headroom and strength, P.Lift(k) -> that share (0 - 1),
 --         P.LooksOf(id) -> one preset's settings (named), P.IsOn(id), P.Set(id, on), P.Changed(),
---         P.AllOn(), P.SetAll(on) (the main switch); internal message PRESETS after a switch
+--         P.AllOn(), P.SetAll(on) (the main switch), P.RowOn(id, key), P.SetRow(id, key, on) (one setting); internal message PRESETS after a switch
 local ADDON, ns = ...
 local L = ns.L
 local P = {}
@@ -100,6 +100,7 @@ function P.LooksOf(id)
   local pname, list = L[pre.nameKey], pre.build()
   for _, look in ipairs(list) do
     look.preset = id
+    look.key = table.concat(look.where or {}, ",") .. "|" .. table.concat(look.when or {}, ",")   -- C2: row switch
     look.label = label(look)
     look.name = pname .. ": " .. look.label
   end
@@ -115,7 +116,9 @@ function P.Looks()
   if not P.AllOn() then return cache end   -- the main switch is off
   for _, id in ipairs(ns.PRESET_ORDER) do
     if ns.PRESETS[id] and P.IsOn(id) then
-      for _, look in ipairs(P.LooksOf(id)) do cache[#cache + 1] = look end
+      for _, look in ipairs(P.LooksOf(id)) do
+        if P.RowOn(id, look.key) then cache[#cache + 1] = look end
+      end
     end
   end
   return cache
@@ -131,6 +134,23 @@ function P.Set(id, on)
   if ns.Detect and ns.Detect.Evaluate then ns.Detect.Evaluate("edit") end
   ns.Fire("PRESETS")
   return true
+end
+
+-- One setting of a preset switched off (C2, Dukul: the Presets tab in Advanced mode). Only the key is
+-- stored (db.presetOff[id][key]), so a newer version of the values still reaches the player.
+function P.RowOn(id, key)
+  local off = ns.db and ns.db.presetOff and ns.db.presetOff[id]
+  return not (off and off[key])
+end
+
+function P.SetRow(id, key, on)
+  ns.db.presetOff = ns.db.presetOff or {}
+  local off = ns.db.presetOff[id] or {}
+  off[key] = (not on) and true or nil
+  ns.db.presetOff[id] = next(off) and off or nil
+  P.Changed()
+  if ns.Detect and ns.Detect.Evaluate then ns.Detect.Evaluate("edit") end
+  ns.Fire("PRESETS")
 end
 
 -- The main switch: every preset on or off in one go; each keeps its own switch underneath
