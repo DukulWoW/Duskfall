@@ -658,7 +658,6 @@ L["SET_CHARS_ONE"] = "1 personnage"
 L["SET_CHARS_MANY"] = "%d personnages"
 
 -- Settings: General ----------------------------------------------------------------------------
-L["GEN_ON"] = "Activer Duskfall"
 L["GEN_DEBUG"] = "Messages de débogage"
 L["GEN_DEBUG_TIP"] = "Affiche les actions de Duskfall dans la discussion."
 L["GEN_SOUND"] = "Son"
@@ -745,6 +744,7 @@ L["KH_NOT_NOW_TIP"] = "Conserve le changement seulement tant que vous restez ici
 L["KH_KEPT"] = "Enregistré pour %s"
 L["KH_DEFAULTED"] = "Enregistré comme référence"
 L["KH_SET"] = "Proposer de garder les changements faits dans le jeu"
+L["GEN_OPEN_NOW"] = "Ouvrir sur la situation actuelle"
 L["KH_SET_TIP"] = "Quand vous modifiez le gamma, la luminosité, le contraste ou le flou lumineux avec les curseurs du jeu, Duskfall vous demande ensuite s’il faut garder ce changement pour cet endroit ou comme référence. Désactivé : le changement dure tant que vous restez ici."
 L["LE_TORCH"] = "Torche"
 L["LE_TORCH_TIP"] = "Votre torche est allumée : son effet est actif sur vous."

@@ -97,14 +97,15 @@ local function buildGeneral(p)
     sw:SetLabel(sw.Text:GetText())
     return sw
   end
-  -- On, then "Keep this for here?" (1.3.2); Debug is on Advanced since 1.4.0
+  -- "Keep this for here?" (1.3.2), then Open on what's true now (1.4.0, in the place of Duskfall on,
+  -- which is the big switch on the overview; Dukul); Debug is on Advanced since 1.4.0
   local INNER = HALF - 32
-  top(fit(UI.Check(p, { label = L["GEN_ON"], tip = L["SET_ON_TIP"],
-    get = function() return ns.cfg.enabled end,
-    set = function(v) D.SetEnabled(v) W.UpdateStatus() end }), INNER - 42), 26, 4)
   top(fit(UI.Check(p, { label = L["KH_SET"], tip = L["KH_SET_TIP"],
     get = function() return ns.cfg.keepAsk ~= false end,
     set = function(v) ns.cfg.keepAsk = v end }), INNER - 42), 26, 4)
+  top(fit(UI.Check(p, { label = L["GEN_OPEN_NOW"], tip = L["GEN_OPEN_NOW_TIP"],
+    get = function() return ns.cfg.openNow ~= false end,
+    set = function(v) ns.cfg.openNow = v end }), INNER - 42), 26, 4)
 
   -- Sound (Core/Sound.lua): two sounds, each on / off with its own choice and a Play button; the
   -- channel on the title line
