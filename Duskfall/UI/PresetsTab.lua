@@ -191,6 +191,10 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
   for _, id in ipairs(ns.PRESET_ORDER) do
     local pre = ns.PRESETS[id]
     local card = UI.Card(page, 12, y, FULL_W, SIMPLE_H)
+    if lastCard then   -- each next card under the one before, whatever its height
+      card:ClearAllPoints()
+      card:SetPoint("TOPLEFT", lastCard, "BOTTOMLEFT", 0, -12)
+    end
     cards[#cards + 1] = card
     lastCard = card
     local name = UI.Label(card, L[pre.nameKey], "GameFontNormalLarge")
@@ -249,17 +253,41 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
           get = function() return row.look and P.RowOn(id, row.look.key) or false end,
           set = function(v) if row.look then P.SetRow(id, row.look.key, v) end end })
         row.sw:SetPoint("LEFT", row, "LEFT", 4, 0)
-        -- Make it my own (step D): copies the setting into yours, which then wins and stops following updates
-        row.own = UI.Button(row, L["PRE_OWN"], 128, function()
+        -- Make it my own (step D): a small copy icon, only while the row is under the mouse (Dukul), and
+        -- in the right-click menu. Copies the setting into yours, which then wins and stops following updates.
+        local function makeOwn()
           local look = row.look
           if not look then return end
           UI.Confirm(L["PRE_OWN_Q"]:format(look.name or "?"), function() ns.Presets.MakeOwn(look) end)
-        end, 20)
+        end
+        row.own = UI.Button(row, "", 24, makeOwn, 20)
+        row.own:SetGlyph("copy", 12)
         row.own:SetPoint("RIGHT", row, "RIGHT", -4, 0)
         UI.Tooltip(row.own, L["PRE_OWN"], L["PRE_OWN_TIP"])
+        row.own:SetAlpha(0)
         row.vals = UI.Label(row, "", "GameFontHighlightSmall")
-        row.vals:SetPoint("RIGHT", row.own, "LEFT", -10, 0)
+        row.vals:SetPoint("RIGHT", row.own, "LEFT", -8, 0)
         row.vals:SetJustifyH("RIGHT")
+        -- Hover: the row, or anything on it (the switch, the icon), shows the icon
+        local function hover() row.own:SetAlpha(row:IsMouseOver() and 1 or 0) end
+        row:EnableMouse(true)
+        row:SetScript("OnEnter", hover)
+        row:SetScript("OnLeave", hover)
+        row.sw:HookScript("OnEnter", hover)
+        row.sw:HookScript("OnLeave", hover)
+        row.own:HookScript("OnEnter", hover)
+        row.own:HookScript("OnLeave", hover)
+        -- Right-click: Make it my own, switch it on / off
+        row:SetScript("OnMouseUp", function(self, button)
+          if button ~= "RightButton" or not row.look or not (MenuUtil and MenuUtil.CreateContextMenu) then return end
+          local look = row.look
+          MenuUtil.CreateContextMenu(self, function(_, root)
+            root:CreateTitle(look.label or "?")
+            root:CreateButton(L["PRE_OWN"], makeOwn)
+            local on = P.RowOn(id, look.key)
+            root:CreateButton(on and L["PRE_ROW_OFF"] or L["PRE_ROW_ON"], function() P.SetRow(id, look.key, not on) end)
+          end)
+        end)
       end
       row.look = look
       local on = P.RowOn(id, look.key)
@@ -296,6 +324,14 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
     controls[#controls + 1] = card
     y = y - SIMPLE_H - 12
   end
+
+  -- The first card moves up when there is no notice (Dukul: too much room under the title)
+  controls[#controls + 1] = { Refresh = function()
+    local first = cards[1]
+    if not first then return end
+    first:ClearAllPoints()
+    first:SetPoint("TOPLEFT", page, "TOPLEFT", 12, notice:IsShown() and -124 or -72)
+  end }
 
   -- Headroom, under the last card whatever its height
   local hc = UI.Card(page, 12, y, FULL_W, 80)
