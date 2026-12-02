@@ -40,7 +40,7 @@ do
     local paras = {}
     local n = 1
     while ns.HasL(K .. "_" .. n) do
-      paras[#paras + 1] = expand(L[K .. "_" .. n])
+      paras[#paras + 1] = expand(ns.OSL(K .. "_" .. n))   -- a Mac text where there is one (1.4.0)
       n = n + 1
     end
     TOPICS[i] = { L[K], paras, key = key }

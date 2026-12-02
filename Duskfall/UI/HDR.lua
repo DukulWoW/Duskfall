@@ -32,7 +32,7 @@ W.AddTab("hdr", "HDR", function(page)
   title:SetPoint("TOPLEFT", page, "TOPLEFT", 14, -14)
   local help = UI.HelpIcon(page, "hdr", "HDR", L["HDR_HELP_TIP"])   --noloc
   help:SetPoint("LEFT", title, "RIGHT", 8, 0)
-  local intro = UI.Label(page, L["HDR_INTRO"])
+  local intro = UI.Label(page, ns.OSL("HDR_INTRO"))
   intro:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
   intro:SetWidth(FULL_W)
   intro:SetTextColor(0.7, 0.7, 0.7)
@@ -60,7 +60,7 @@ W.AddTab("hdr", "HDR", function(page)
   outD:SetPoint("TOPLEFT", outT, "BOTTOMLEFT", 0, -6)
   outD:SetTextColor(0.68, 0.68, 0.68)
   local out = UI.Switch(page, { label = "HDR", big = true, labelLeft = true,   --noloc
-    tip = L["HDR_OUTPUT_TIP"],
+    tip = ns.OSL("HDR_OUTPUT_TIP"),
     get = function() return on("HDROutput") end,
     set = function(v) set("HDROutput", v and 1 or 0) refresh() end })
   out:SetPoint("RIGHT", top, "RIGHT", -24, 0)

@@ -229,7 +229,7 @@ local function buildAdvanced(p)
     GameTooltip:AddLine(L["TRY_HDR"], 1, 1, 1)
     GameTooltip:AddLine(L["TRY_HDR_TIP"], 0.8, 0.8, 0.8, true)
     if not UI.HDROn() then GameTooltip:AddLine(L["TRY_HDR_YOURS_OFF"], 1, 0.62, 0.25, true) end
-    GameTooltip:AddLine(L["TRY_HDR_WINDOWS"], 0.62, 0.71, 1, true)
+    GameTooltip:AddLine(ns.OSL("TRY_HDR_WINDOWS"), 0.62, 0.71, 1, true)
     GameTooltip:Show()
   end)
   hdrMark:SetScript("OnLeave", function() GameTooltip:Hide() end)

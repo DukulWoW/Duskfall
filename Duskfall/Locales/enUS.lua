@@ -88,6 +88,12 @@ ns.L = setmetatable({}, {
   __newindex = function(_, key, value) DATA[key] = value end,
 })
 function ns.HasL(key) return DATA[key] ~= nil end
+-- A text that names the system's own settings (1.4.0, Dukul: HDR must be on in the OS too): on a Mac
+-- the key's _MAC text when there is one, else the key's (Windows; Wine / Proton report Windows)
+function ns.OSL(key)
+  if IsMacClient and IsMacClient() and DATA[key .. "_MAC"] ~= nil then return ns.L[key .. "_MAC"] end
+  return ns.L[key]
+end
 
 local L = ns.L
 
@@ -989,6 +995,8 @@ L["HDR_NONE"] = "This game client has no HDR settings."
 L["HDR_OUTPUT"] = "HDR output"
 L["HDR_OUTPUT_DESC"] = "Off: the game draws as on a normal screen and the settings below do nothing."
 L["HDR_OUTPUT_TIP"] = "HDR output on or off. Needs Windows HDR on."
+L["HDR_INTRO_MAC"] = "For HDR screens. HDR must be on in macOS (System Settings > Displays > High Dynamic Range). Changes show at once and apply everywhere in the game."
+L["HDR_OUTPUT_TIP_MAC"] = "HDR output on or off. Needs HDR on in macOS."
 L["HDR_BOX_DESC"] = "Set Peak brightness to what your screen can show (see its specs), then Paper white until white text and the sky look right. Strength last."
 L["HDR_USE"] = "Use it"
 L["HDR_USE_TIP"] = "Off: the game picks this itself."
@@ -1068,6 +1076,7 @@ L["TRY_HDR"] = "Made with HDR on"
 L["TRY_HDR_TIP"] = "This report comes from a screen with HDR on, so its values are meant for HDR. Turn HDR on (HDR tab) to see them as they were set."
 L["TRY_HDR_YOURS_OFF"] = "Your HDR is off."
 L["TRY_HDR_WINDOWS"] = "HDR must be on in Windows too (Settings > System > Display > Use HDR), or the game's HDR does nothing."
+L["TRY_HDR_WINDOWS_MAC"] = "HDR must be on in macOS too (System Settings > Displays > High Dynamic Range), or the game's HDR does nothing."
 L["WL_TRY"] = "Try"
 L["WL_TRY_TIP"] = "Hold to see Recommended where you stand; let go to see it without."
 L["WL_BASE"] = "Your screen now: %s. Duskfall's changes start from these."
@@ -1247,6 +1256,7 @@ L["HELP_HDR"] = "HDR and calibrating"
 L["HELP_HDR_1"] = "[[calibrate|Calibrate]] on [[settings:baseline|Settings > Baseline]] shows grey squares to set your own look by. Black level: raise Brightness until square 2 is just visible while square 1 stays black. White level: set Contrast so square 9 still differs from square 10. Grey steps: set Gamma so every step looks about as far from the next. |cffffd100Save as baseline|r keeps it, Cancel puts the old values back."
 L["HELP_HDR_2"] = "Do it in a room lit as when you play; the squares change with the game's settings like everything else."
 L["HELP_HDR_3"] = "With an HDR screen, the [[tab:hdr|HDR]] tab turns HDR on (Windows HDR must be on) and sets peak brightness, paper white and strength. Set peak brightness to your screen's own, then paper white until white text and the sky look right. These apply everywhere in the game; the game's own options have none of them."
+L["HELP_HDR_3_MAC"] = "With an HDR screen, the [[tab:hdr|HDR]] tab turns HDR on (HDR must be on in macOS: System Settings > Displays) and sets peak brightness, paper white and strength. Set peak brightness to your screen's own, then paper white until white text and the sky look right. These apply everywhere in the game; the game's own options have none of them."
 L["HELP_HDR_4"] = "How the three work together: the brightest the game draws is Paper white times Strength, and Peak brightness only caps that. If Peak is above that, it changes nothing; raise Strength (or Paper white) to reach it. Set Peak to your screen's peak, then Paper white until white text looks right, then Strength in small steps until the ground starts to lose colour. Render format: leave it at 16-bit unless colours look wrong."
 L["HELP_SOUNDS"] = "Sounds and notes"
 L["HELP_SOUNDS_1"] = "A short sound plays the first time you walk into a place, and, if you like, when walking in starts one of your settings. Turn each on or off and pick the sounds (other addons' too) on [[settings:general|Settings > General]]."
