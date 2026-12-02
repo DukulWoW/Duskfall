@@ -93,6 +93,7 @@ end
 local function hereInfo(id)
   local st = D.state
   local src, parts, yours = st.source or {}, {}, {}
+  local names, totals = {}, {}   -- the settings' names, and what they add together per value
   for _, c in ipairs(st.cands or {}) do
     local look = c.look
     if c.preset and look.preset == id then
@@ -110,11 +111,33 @@ local function hereInfo(id)
       end
       if counts then
         local v = greenValues(look)
-        if v ~= "" then parts[#parts + 1] = "|cffffffff" .. look.label .. "|r  " .. v end
+        if v ~= "" then
+          parts[#parts + 1] = "|cffffffff" .. look.label .. "|r  " .. v
+          names[#names + 1] = look.label
+          for _, ch in ipairs(C.list) do
+            local k = ch.key
+            local x = look.values and tonumber(look.values[k])
+            if x and (c.stack or src[k] == look) then
+              totals[k] = (totals[k] or 0) + P.Adjust(k, x) * (c.stack and (c.share or 1) or 1)
+            end
+          end
+        end
       end
     end
   end
-  return parts, yours
+  return parts, yours, names, totals
+end
+
+-- What the presets add here together, green with the icons ("" when it rounds to nothing)
+local function greenTotals(totals)
+  local out = {}
+  for _, ch in ipairs(C.list) do
+    local d = tonumber(C.Format(ch.key, totals[ch.key] or 0)) or 0
+    if d ~= 0 then
+      out[#out + 1] = UI.ShortIcon(ch.key, 0.25, 1, 0.25) .. " |cff40ff40" .. (d > 0 and "+" or "") .. C.Format(ch.key, d) .. "|r"
+    end
+  end
+  return table.concat(out, "   ")
 end
 
 -- Preset id's settings that change something where you stand (the Advanced list shows them green)
@@ -215,12 +238,16 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
   local hGives = UI.Label(hcard, "", "GameFontHighlight")
   hGives:SetPoint("TOPLEFT", hIcon, "BOTTOMLEFT", 2, -8)
   hGives:SetPoint("RIGHT", scale, "LEFT", -16, 0)
-  -- up to two lines (Dukul's screenshot: one line cut the values off); the card grows to fit
-  hGives:SetWordWrap(true)
-  hGives:SetJustifyH("LEFT")
-  if hGives.SetMaxLines then hGives:SetMaxLines(2) end
+  -- Line 1: the preset and its settings here by name; line 2: what they add together (Dukul: the
+  -- breakdown per setting is in the hover)
+  hGives:SetWordWrap(false)
+  local hTotals = UI.Label(hcard, "", "GameFontHighlight")
+  hTotals:SetPoint("TOPLEFT", hGives, "BOTTOMLEFT", 0, -5)
+  hTotals:SetPoint("RIGHT", scale, "LEFT", -16, 0)
+  hTotals:SetWordWrap(false)
+  local breakdown = {}   -- the hover's lines: each setting with its own values
   local hYours = UI.Label(hcard, "", "GameFontHighlightSmall")
-  hYours:SetPoint("TOPLEFT", hGives, "BOTTOMLEFT", 0, -4)
+  hYours:SetPoint("TOPLEFT", hTotals, "BOTTOMLEFT", 0, -4)
   hYours:SetPoint("RIGHT", scale, "LEFT", -16, 0)
   hYours:SetWordWrap(false)
   hYours:SetTextColor(1, 0.62, 0.25)
@@ -231,6 +258,7 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
   hHover:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     GameTooltip:AddLine(hPlace:GetText() or "", 1, 1, 1)   -- in full, when the card cuts it off
+    for _, line in ipairs(breakdown) do GameTooltip:AddLine(line, 1, 0.82, 0) end
     GameTooltip:AddLine(L["PRE_HERE_TIP"], 0.8, 0.8, 0.8, true)
     GameTooltip:Show()
   end)
@@ -244,42 +272,37 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
       elseif env.zoneName then place = env.zoneName end
     end
     hPlace:SetText(place)
-    local anyOn, lines, yoursAll = false, {}, {}
+    local anyOn, lines, yoursAll, sum = false, {}, {}, {}
+    wipe(breakdown)
     for _, id in ipairs(ns.PRESET_ORDER) do
       if P.IsOn(id) then
         anyOn = true
-        local parts, yours = hereInfo(id)
+        local parts, yours, names, totals = hereInfo(id)
         if #parts > 0 then
-          lines[#lines + 1] = "|cffffd100" .. L[ns.PRESETS[id].nameKey] .. ":|r"
-          for _, part in ipairs(parts) do lines[#lines + 1] = part end
+          -- "Recommended: Silverpine Forest * Night" (a bullet between the names)
+          lines[#lines + 1] = "|cffffd100" .. L[ns.PRESETS[id].nameKey] .. ":|r   |cffffffff"
+            .. table.concat(names, "  \226\128\162  ") .. "|r"
+          breakdown[#breakdown + 1] = L[ns.PRESETS[id].nameKey]
+          for _, part in ipairs(parts) do breakdown[#breakdown + 1] = "   " .. part end
+          for k, v in pairs(totals) do sum[k] = (sum[k] or 0) + v end
         end
         for look, chans in pairs(yours) do
           yoursAll[#yoursAll + 1] = L["PRE_YOURS_HERE"]:format(lookName(look), table.concat(chans, ", "))
         end
       end
     end
-    if not P.AllOn() or not anyOn then hGives:SetText("|cff9d9d9d" .. L["PRE_OFF_HERE"] .. "|r")
+    hTotals:SetText("")
+    if not P.AllOn() or not anyOn then
+      wipe(breakdown)
+      hGives:SetText("|cff9d9d9d" .. L["PRE_OFF_HERE"] .. "|r")
     elseif #lines == 0 then hGives:SetText("|cff9d9d9d" .. L["PRE_NOTHING_HERE"] .. "|r")
     else
-      -- Whole settings only (Dukul's screenshot: a setting's values split over two lines looked odd):
-      -- a setting that does not fit goes to the next line with all its values
-      local W, out, cur = hGives:GetWidth(), {}, nil
-      for _, piece in ipairs(lines) do
-        local try = cur and (cur .. "     " .. piece) or piece
-        hGives:SetText(try)
-        if cur and W and W > 0 and hGives:GetUnboundedStringWidth() > W then
-          out[#out + 1] = cur
-          cur = piece
-        else
-          cur = try
-        end
-      end
-      out[#out + 1] = cur
-      hGives:SetText(table.concat(out, "\n"))
+      hGives:SetText(table.concat(lines, "     "))
+      hTotals:SetText(greenTotals(sum))
     end
     hYours:SetText((P.AllOn() and anyOn) and table.concat(yoursAll, "   ") or "")
     local yh = (hYours:GetText() or "") ~= "" and (hYours:GetStringHeight() + 4) or 0
-    hcard:SetHeight(math.max(HERE_H, math.ceil(14 + 22 + 8 + hGives:GetStringHeight() + yh + 14)))
+    hcard:SetHeight(HERE_H + yh)
     scale:SetEnabled(P.AllOn() and anyOn and P.Here() ~= nil)
   end
   controls[#controls + 1] = hcard
