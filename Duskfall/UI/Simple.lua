@@ -1179,9 +1179,7 @@ function SP.Create(parent, hooks)
     if e.divider then r.data = nil return end
     if not r.name then
       r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-      r.sel = r:CreateTexture(nil, "BACKGROUND", nil, 2)
-      r.sel:SetAllPoints()
-      UI.Gradient(r.sel, "HORIZONTAL", { 1, 0.82, 0, 0.28 }, { 1, 0.82, 0, 0.04 })
+      r.sel = UI.SelBox(r, { color = { 1, 0.82, 0, 0.28 }, right = { 1, 0.82, 0, 0.04 } })
       UI.HoverBox(r)
       r.dot = r:CreateTexture(nil, "ARTWORK")
       r.dot:SetSize(9, 9)

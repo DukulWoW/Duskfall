@@ -544,9 +544,7 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
     end
     if not row.name then
       row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-      row.sel = row:CreateTexture(nil, "BACKGROUND", nil, 2)
-      row.sel:SetAllPoints()
-      row.sel:SetColorTexture(1, 0.82, 0, 0.2)
+      row.sel = UI.SelBox(row)
       UI.HoverBox(row)
       row.bar = row:CreateTexture(nil, "ARTWORK")
       row.bar:SetSize(3, ROW_H - 4)

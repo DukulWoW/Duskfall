@@ -761,9 +761,7 @@ local function buildCharacters(p)
       row.shade = row:CreateTexture(nil, "BACKGROUND")
       row.shade:SetAllPoints()
       row.shade:SetColorTexture(0, 0, 0, 0.25)
-      row.hl = row:CreateTexture(nil, "BACKGROUND", nil, 1)
-      row.hl:SetAllPoints()
-      row.hl:SetColorTexture(1, 0.82, 0, 0.12)
+      row.hl = UI.SelBox(row, { color = { 1, 0.82, 0, 0.12 } })
       row.hover = UI.HoverBox(row)
       local x = COL.icons
       for _, k in ipairs({ "race", "class", "faction" }) do

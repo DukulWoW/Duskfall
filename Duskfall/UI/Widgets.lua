@@ -1110,23 +1110,34 @@ function UI.RoundBox(f, o)
   end
 
   -- The fill is shaded per piece, each with its own slice of the bottom-to-top gradient
+  -- o.orient = "HORIZONTAL": bottom = the left colour, top = the right one (a selection fading out)
+  local HORIZ = o.orient == "HORIZONTAL"
   function box:Layout()
-    local H = (f:GetHeight() or 0) - 2 * I
+    local H = ((HORIZ and f:GetWidth() or f:GetHeight()) or 0) - 2 * I
     if not H or H < 2 * R then H = 2 * R end
     local a, b = R / H, (H - R) / H
     local lo, hi = o.bottom, o.top or o.bottom
+    local orient = HORIZ and "HORIZONTAL" or "VERTICAL"
     local function shade(t, from, to, file)
-      UI.Gradient(t, "VERTICAL", lerp(lo, hi, from), lerp(lo, hi, to), file)
-      if twins[t] then UI.Gradient(twins[t], "VERTICAL", lerp(lo, hi, from), lerp(lo, hi, to), file) end
+      UI.Gradient(t, orient, lerp(lo, hi, from), lerp(lo, hi, to), file)
+      if twins[t] then UI.Gradient(twins[t], orient, lerp(lo, hi, from), lerp(lo, hi, to), file) end
     end
     for k, t in pairs(c) do
       local file = box.round[k] and (UI.ART .. "Shapes\\round-corner") or nil
-      if k == "tl" or k == "tr" then shade(t, b, 1, file) else shade(t, 0, a, file) end
+      if HORIZ then
+        if k == "tl" or k == "bl" then shade(t, 0, a, file) else shade(t, b, 1, file) end
+      elseif k == "tl" or k == "tr" then shade(t, b, 1, file) else shade(t, 0, a, file) end
       if file then both(t, "SetTexCoord", unpack(CORNERS[k])) else both(t, "SetTexCoord", 0, 1, 0, 1) end
     end
-    shade(top, b, 1)
-    shade(mid, a, b)
-    shade(bot, 0, a)
+    if HORIZ then
+      shade(top, a, b)
+      shade(mid, 0, 1)
+      shade(bot, a, b)
+    else
+      shade(top, b, 1)
+      shade(mid, a, b)
+      shade(bot, 0, a)
+    end
   end
   function box:SetCorners(tl, tr, bl, br)
     box.round = { tl = tl and true or false, tr = tr and true or false, bl = bl and true or false, br = br and true or false }
@@ -1139,6 +1150,8 @@ function UI.RoundBox(f, o)
     for _, t in ipairs(all) do t:SetShown(on) end
     if CL then for _, w in pairs(twins) do CL.Want(w, on) end end
   end
+  function box:Show() box:SetShown(true) end
+  function box:Hide() box:SetShown(false) end
   f:HookScript("OnSizeChanged", function() box:Layout() end)
   box:Layout()
   return box
@@ -1149,6 +1162,13 @@ end
 -- took the row's highlight away). Shown on the row's OnEnter and kept while the mouse is anywhere
 -- over the row, checked each frame only while it is shown. o = { radius (6), inset (0), color }
 UI.ROW_HOVER = { 1, 1, 1, 0.07 }
+-- A row's selected look, rounded as the hover (1.4.0, Dukul). o = { color, right (fades to it
+-- left to right), radius (6) }. Has SetShown / Show / Hide like a texture.
+function UI.SelBox(f, o)
+  o = o or {}
+  return UI.RoundBox(f, { radius = o.radius or 6, layer = "BACKGROUND", sub = 2, unlit = true,
+    bottom = o.color or { 1, 0.82, 0, 0.2 }, top = o.right, orient = o.right and "HORIZONTAL" or nil })
+end
 function UI.HoverBox(f, o)
   o = o or {}
   local box = UI.RoundBox(f, { radius = o.radius or 6, inset = o.inset, layer = "BACKGROUND", sub = 3,
