@@ -142,7 +142,8 @@ end
 function P.SetGroup(gid, on)
   ns.db.presetGroups = ns.db.presetGroups or {}
   on = on and true or false
-  ns.db.presetGroups[gid] = (on ~= not GROUP_OFF[gid]) and on or nil
+  -- only a choice that differs from the default is stored (not "x and on or nil": on = false gave nil)
+  if on == not GROUP_OFF[gid] then ns.db.presetGroups[gid] = nil else ns.db.presetGroups[gid] = on end
   if not next(ns.db.presetGroups) then ns.db.presetGroups = nil end
   P.Changed()
   if ns.Detect and ns.Detect.Evaluate then ns.Detect.Evaluate("edit") end
