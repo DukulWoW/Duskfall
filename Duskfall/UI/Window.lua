@@ -453,6 +453,15 @@ local function build()
   status:SetTextColor(0.6, 0.6, 0.6)
   status:SetWordWrap(false)
   f.status = status
+  -- Hover: what the icons in it are (1.4.0, Dukul)
+  strip:EnableMouse(true)
+  strip:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:AddLine(L["WIN_STRIP_TIP"], 1, 1, 1, true)
+    UI.ValueLegend(GameTooltip)
+    GameTooltip:Show()
+  end)
+  strip:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
   -- The tab template sets its own look when it is first shown (every tab gold): select again
   -- after that, on the next frame

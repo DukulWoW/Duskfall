@@ -1789,6 +1789,17 @@ function UI.HDRText(h)
   h = h or 12
   return string.format("|T%shdr:%d:%d:0:0:64:64:0:64:16:48|t", UI.ICONS, h, h * 2)
 end
+-- What the value icons mean, for a tooltip (1.4.0, Dukul: new players will not know them): one line per
+-- value, its icon and name, then what it does; the HDR badge last while HDR is on
+function UI.ValueLegend(tt)
+  local C, L = ns.Channels, ns.L
+  for _, ch in ipairs(C.list) do
+    tt:AddLine(UI.IconText(ch.key, 1, 0.82, 0) .. "  " .. ch.label, 1, 0.82, 0)
+    local tip = ns.HasL("SP_TIP_" .. ch.key:upper()) and L["SP_TIP_" .. ch.key:upper()]
+    if tip then tt:AddLine(tip, 0.75, 0.75, 0.75, true) end
+  end
+  if UI.HDROn() then tt:AddLine(UI.HDRText(12) .. "  " .. L["HDR_ON_LEGEND"], 1, 0.82, 0, true) end
+end
 -- A value's short name for value text: its icon (ch.short stays for chat and broker bars)
 function UI.ShortIcon(key, r, g, b) return UI.IconText(key, r, g, b) end
 

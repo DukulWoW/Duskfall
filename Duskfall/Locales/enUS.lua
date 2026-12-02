@@ -1052,7 +1052,7 @@ L["CF_GFX_BACK"] = "%s also changed graphics settings (%s). Turning it off here 
 
 -- Welcome --------------------------------------------------------------------------------------
 L["WL_TITLE"] = "Welcome to Duskfall"
-L["WL_BODY"] = "Duskfall sets Gamma, Brightness, Contrast and Bloom for where you are: a dark cave, a city at night, a dungeon.\n\nNothing changes until you ask. Open Duskfall where you stand, move a slider, and this place keeps that look.\n\nFind it later by clicking the minimap's Day/Night indicator, or type |cffffd100/dusk|r."
+L["WL_BODY2"] = "Duskfall sets Gamma, Brightness, Contrast and Bloom for where you are: a dark cave, a city at night, a dungeon.\n\nRecommended settings are on for dark places; switch them off below if you like. Open Duskfall where you stand and move a slider to make a place your own.\n\nFind it later by clicking the minimap's Day/Night indicator, or type |cffffd100/dusk|r."
 L["WL_POINT"] = "Click here to open Duskfall"
 L["WL_POINT_SUB"] = "The little Duskfall icon on it glows while a setting is in effect. Click for more."
 L["WL_POINT_HERE"] = "Here it is on your minimap"
@@ -1077,10 +1077,10 @@ L["TRY_HDR_TIP"] = "This report comes from a screen with HDR on, so its values a
 L["TRY_HDR_YOURS_OFF"] = "Your HDR is off."
 L["TRY_HDR_WINDOWS"] = "HDR must be on in Windows too (Settings > System > Display > Use HDR), or the game's HDR does nothing."
 L["TRY_HDR_WINDOWS_MAC"] = "HDR must be on in macOS too (System Settings > Displays > High Dynamic Range), or the game's HDR does nothing."
-L["WL_TRY"] = "Try"
-L["WL_TRY_TIP"] = "Hold to see Recommended where you stand; let go to see it without."
 L["WL_BASE"] = "Your screen now: %s. Duskfall's changes start from these."
-L["WL_BASE_CHANGE"] = "Change"
+L["WL_BASE_TIP"] = "Your game's own values. Duskfall's changes start from these; change them any time on Settings > Baseline."
+L["WIN_STRIP_TIP"] = "What Duskfall uses right now: the Style, where you are and the values on screen."
+L["HDR_ON_LEGEND"] = "HDR is on"
 
 -- Patch notes window and toast -----------------------------------------------------------------
 L["PN_NEW"] = "NEW"
@@ -1135,7 +1135,7 @@ L["PN_140_08"] = "Simple mode: an icon in the place box shows when a setting mad
 L["PN_140_09"] = "The welcome offers the Recommended preset instead of the starter Style; the Starter Style button is gone (Dark Places Styles you have stay)."
 L["PN_140_10"] = "Right-click menus: on places in Advanced Places (Open in Simple mode, new settings, paste values, forget), on their settings (on / off, open, duplicate, copy and paste values, delete), on presets' settings and on Styles (use, duplicate, rename, export, delete)."
 L["PN_140_11"] = "Switching between Simple and Advanced keeps the tab you are on (it jumped to Places)."
-L["PN_140_12"] = "Icons for Gamma, Brightness, Contrast and Bloom instead of their letters in Duskfall's own windows, and for place, time, weather and indoors in Simple mode; hover one for its name, Help > Getting started explains them. An HDR badge in the status strip while HDR is on."
+L["PN_140_12"] = "Icons for Gamma, Brightness, Contrast and Bloom instead of their letters in Duskfall's own windows, and for place, time, weather and indoors in Simple mode; hover one (or the status strip) for what it is, Help > Getting started explains them. An HDR badge in the status strip while HDR is on."
 L["PN_140_13"] = "The quick Light slider could set Brightness one point too low when lowered."
 L["PN_140_14"] = "Strength here: one slider (Presets tab) or < > (Simple mode's place box) for how much of the presets you get in the zone or instance you stand in, -100% to +100%."
 L["PN_140_15"] = "Share my values: a short text with your screen, graphics and light settings to post on GitHub or Discord, to help tune the presets. Open it from Settings, the raven in the title bar or /dusk share. Never names, realm or guild."
@@ -1144,7 +1144,7 @@ L["PN_140_17"] = "Places opens on what is true where you are: the time of day, i
 L["PN_140_18"] = "Caves: extra light in 46 caves and mines, a new part of Recommended (off until you switch it on). The Presets tab switches its parts (time of day, zones, indoors, caves, dungeons) in Simple mode and lists them in sections in Advanced."
 L["PN_140_20"] = "Make it my default (after moving the game's own sliders) saves exactly the value you set. It took off what Duskfall added there, so Gamma 1.1 could become 1.06, which the game still shows as 1.1. The Baseline page now says when the game rounds your Gamma."
 L["PN_140_21"] = "Try a report (Settings > Advanced): paste a Share my values report and see its settings where you stand, on your own baseline, with your presets or theirs. Nothing of yours changes; Stop or /dusk stop goes back."
-L["PN_140_22"] = "The welcome shows the screen values Duskfall starts from, with a Change button, and a Try button (hold) where Recommended would change something. The bug report button is only on About now."
+L["PN_140_22"] = "The welcome shows the screen values Duskfall starts from (hover for what the icons mean), and its Recommended switch works at once, so you see the difference. The bug report button is only on About now."
 L["PN_140_23"] = "On a Mac, the HDR tab and Help name the Mac's display settings for HDR."
 L["PN_133_03"] = "Settings > Baseline shows the new values as soon as you save them in Calibrate, or change your baseline any other way."
 L["PN_130_04"] = "Duskfall speaks Spanish, Korean, Japanese and Ukrainian too. Japanese and Ukrainian (the game has no client for them) are picked in Settings."

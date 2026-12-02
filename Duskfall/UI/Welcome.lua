@@ -45,79 +45,43 @@ local function build()
 
   local title = UI.Label(f, L["WL_TITLE"], "GameFontNormalHuge")
   title:SetPoint("TOPLEFT", f, "TOPLEFT", 52, -16)
-  local body = UI.Label(f, L["WL_BODY"], "GameFontHighlight")
+  local body = UI.Label(f, L["WL_BODY2"], "GameFontHighlight")
   body:SetPoint("TOPLEFT", f, "TOPLEFT", 20, -58)
   body:SetPoint("RIGHT", f, "RIGHT", -20, 0)
   body:SetJustifyV("TOP")
   body:SetSpacing(2)
   body:SetTextColor(0.9, 0.88, 0.84)
 
-  -- The Recommended preset (1.4.0, Dukul; was the starter Style): ticked, switched on when the welcome
-  -- is closed either way (Open or Later); untick to start without it
-  -- (its own state: a switch without get read as off when refreshed, Dukul's screenshot)
-  local want = true
+  -- The Recommended preset (1.4.0, Dukul): a live switch, it shows whether Recommended is on and
+  -- switching it shows the difference at once (that is the preview). A new install gets it on when the
+  -- welcome first appears (WL.Show(true)), so the player sees it and can switch it off right here.
+  local C, P = ns.Channels, ns.Presets
   local starter = UI.Check(f, { label = L["WL_PRESET"], tip = L["WL_PRESET_TIP"],
-    get = function() return want end, set = function(v) want = v end })
+    get = function() return P and P.IsOn("recommended") and P.AllOn() end,
+    set = function(v)
+      if not P then return end
+      if v and not P.AllOn() then P.SetAll(true) end
+      P.Set("recommended", v)
+    end })
   starter:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 18, 50)
-  starter:SetChecked(true, true)
-  local function takeStarter()
-    if want and ns.Presets then
-      want = false
-      starter:SetChecked(false, true)
-      ns.Presets.Set("recommended", true)
-    end
-  end
 
-  -- Try (Dukul, 1.4.0): hold to see Recommended where you stand; only shown where it changes something
-  local R, C, D, P = ns.Resolver, ns.Channels, ns.Detect, ns.Presets
-  local withTarget
-  local function presetTarget()
-    if not (P and D.state.started) or P.IsOn("recommended") then return nil end
-    local env = D.state.env or ns.Situations.Snapshot()
-    local without = R.Resolve(env)
-    ns.db.presets = ns.db.presets or {}
-    local all = ns.cfg.presetsOn
-    ns.db.presets.recommended, ns.cfg.presetsOn = true, true
-    P.Changed()
-    local ok, with = pcall(R.Resolve, env)
-    ns.db.presets.recommended, ns.cfg.presetsOn = nil, all
-    P.Changed()
-    if not ok or C.SameAll(with, without) then return nil end
-    return with
-  end
-  local try = UI.Button(f, L["WL_TRY"], 70, nil, 22)
-  try:SetPoint("LEFT", starter.Text, "RIGHT", 12, 0)
-  UI.Tooltip(try, L["WL_TRY"], L["WL_TRY_TIP"])
-  local holding = false
-  try:SetScript("OnMouseDown", function()
-    if not withTarget then return end
-    holding = true
-    D.Preview(withTarget, 60, { why = "edit" })
-  end)
-  local function release()
-    if not holding then return end
-    holding = false
-    D.Preview(nil)
-  end
-  try:SetScript("OnMouseUp", release)
-  try:HookScript("OnHide", release)
-  local function checkTry()
-    if holding then return end
-    withTarget = presetTarget()
-    try:SetShown(withTarget ~= nil)
-  end
-  try:Hide()
-
-  -- Your baseline (Dukul, 1.4.0): what the game is set to now, which Duskfall's changes start from
+  -- Your baseline (Dukul, 1.4.0): what the game is set to now, which Duskfall's changes start from;
+  -- hover for what the icons are
   local baseLine = UI.Label(f, "", "GameFontHighlightSmall")
   baseLine:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 20, 88)
+  baseLine:SetPoint("RIGHT", f, "RIGHT", -20, 0)
+  baseLine:SetJustifyH("LEFT")
   baseLine:SetTextColor(0.75, 0.73, 0.68)
-  local change = UI.Button(f, L["WL_BASE_CHANGE"], 70, function()
-    takeStarter()
-    f:FadeHide()
-    if ns.OpenSettingsPage then ns.OpenSettingsPage("baseline") end
-  end, 20)
-  change:SetPoint("LEFT", baseLine, "RIGHT", 10, 0)
+  local baseHover = CreateFrame("Frame", nil, f)
+  baseHover:SetAllPoints(baseLine)
+  baseHover:EnableMouse(true)
+  baseHover:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:AddLine(L["WL_BASE_TIP"], 1, 1, 1, true)
+    UI.ValueLegend(GameTooltip)
+    GameTooltip:Show()
+  end)
+  baseHover:SetScript("OnLeave", function() GameTooltip:Hide() end)
   local function showBase()
     local b = ns.db and ns.db.baseline
     if not b then baseLine:SetText("") return end
@@ -132,17 +96,16 @@ local function build()
     end
     baseLine:SetText(t)
   end
-  f:HookScript("OnShow", function() showBase() checkTry() end)
-  ns.Listen("EVALUATED", function() if f:IsShown() then checkTry() end end)
-  ns.Listen("BASELINE", function() if f:IsShown() then showBase() checkTry() end end)
+  f:HookScript("OnShow", function() showBase() starter:Refresh() end)
+  ns.Listen("BASELINE", function() if f:IsShown() then showBase() end end)
+  ns.Listen("PRESETS", function() if f:IsShown() then starter:Refresh() end end)
   local open = UI.Button(f, L["WL_OPEN"], 140, function()
-    takeStarter()
     f:FadeHide()
     if ns.OpenWindow then ns.OpenWindow("places", true) end
   end, 26)
   open:SetKind("main")
   open:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -16, 14)
-  local later = UI.Button(f, L["WL_LATER"], 90, function() takeStarter() f:FadeHide() end, 26)
+  local later = UI.Button(f, L["WL_LATER"], 90, function() f:FadeHide() end, 26)
   later:SetPoint("RIGHT", open, "LEFT", -8, 0)
 
   -- The About tab's link buttons, bottom left (Dukul); not the bug report one (Dukul, 1.4.0: no
@@ -164,7 +127,6 @@ local function build()
   if ns.CursorLight then ns.CursorLight.Attach(f) end
   UI.Fader(f, { esc = true })
   f:Hide()
-  f.takeStarter = takeStarter
   frame = f
 end
 
@@ -318,7 +280,9 @@ function WL.Point(on)
   pointer:Show()
 end
 
-function WL.Show()
+-- first: the first welcome of a new install (not /dusk welcome): Recommended goes on as it appears
+function WL.Show(first)
+  if first and ns.Presets and ns.db and not ns.db.welcomed then ns.Presets.Set("recommended", true) end
   if not frame then
     build()
     frame:HookScript("OnHide", function() ns.Safe(hideIf, "welcome arrow", "welcome") end)
@@ -337,6 +301,6 @@ ns.Listen("ENABLE", function()
     return
   end
   C_Timer.After(DELAY, function()
-    if ns.db and not ns.db.welcomed and not InCombatLockdown() then WL.Show() end
+    if ns.db and not ns.db.welcomed and not InCombatLockdown() then WL.Show(true) end
   end)
 end)

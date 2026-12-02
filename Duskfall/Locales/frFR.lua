@@ -953,7 +953,6 @@ L["CF_GFX_BACK"] = "%s a aussi modifié des réglages graphiques (%s). Le désac
 
 -- Welcome --------------------------------------------------------------------------------------
 L["WL_TITLE"] = "Bienvenue dans Duskfall"
-L["WL_BODY"] = "Duskfall règle le Gamma, la Luminosité, le Contraste et le Flou lumineux selon l’endroit où vous êtes : grotte sombre, ville de nuit ou donjon.\n\nRien ne change sans votre intervention. Ouvrez Duskfall là où vous êtes et déplacez un curseur : cet endroit conservera cette apparence.\n\nRetrouvez ensuite Duskfall en cliquant sur l’indicateur jour/nuit de la minicarte, ou saisissez |cffffd100/dusk|r."
 L["WL_POINT"] = "Cliquez ici pour ouvrir Duskfall"
 L["WL_POINT_SUB"] = "La petite icône Duskfall dessus brille quand un réglage est actif. Cliquez pour en savoir plus."
 L["WL_POINT_HERE"] = "Le voici sur votre minicarte"
@@ -965,8 +964,6 @@ L["TRY_TITLE"] = "Essayer un rapport"
 L["TRY_BTN"] = "Essayer"
 L["TRY_STOP"] = "Arrêter"
 L["TRY_THEIRS"] = "Leurs préréglages"
-L["WL_TRY"] = "Essayer"
-L["WL_BASE_CHANGE"] = "Changer"
 
 -- Patch notes window and toast -----------------------------------------------------------------
 L["PN_NEW"] = "NOUVEAUTÉ"

@@ -953,7 +953,6 @@ L["CF_GFX_BACK"] = "%s también cambió ajustes gráficos (%s). Si lo desactivas
 
 -- Welcome --------------------------------------------------------------------------------------
 L["WL_TITLE"] = "Te damos la bienvenida a Duskfall"
-L["WL_BODY"] = "Duskfall ajusta la Gamma, el Brillo, el Contraste y el Resplandor según dónde estés: una cueva oscura, una ciudad de noche, una mazmorra.\n\nNada cambia hasta que tú lo decidas. Abre Duskfall donde estés, mueve un control deslizante y ese lugar conservará ese aspecto.\n\nDespués podrás abrirlo con el indicador de día/noche del minimapa o escribiendo |cffffd100/dusk|r."
 L["WL_POINT"] = "Haz clic aquí para abrir Duskfall"
 L["WL_POINT_SUB"] = "El pequeño icono de Duskfall que lleva brilla mientras un ajuste está activo. Haz clic para saber más."
 L["WL_POINT_HERE"] = "Aquí está en tu minimapa"
@@ -965,8 +964,6 @@ L["TRY_TITLE"] = "Probar un informe"
 L["TRY_BTN"] = "Probar"
 L["TRY_STOP"] = "Detener"
 L["TRY_THEIRS"] = "Sus ajustes"
-L["WL_TRY"] = "Probar"
-L["WL_BASE_CHANGE"] = "Cambiar"
 
 -- Patch notes window and toast -----------------------------------------------------------------
 L["PN_NEW"] = "NOVEDAD"

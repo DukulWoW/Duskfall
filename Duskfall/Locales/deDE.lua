@@ -953,7 +953,6 @@ L["CF_GFX_BACK"] = "%s hat auch Grafikeinstellungen geändert (%s). Schalte es h
 
 -- Welcome --------------------------------------------------------------------------------------
 L["WL_TITLE"] = "Willkommen bei Duskfall"
-L["WL_BODY"] = "Duskfall passt Gamma, Helligkeit, Kontrast und Bloom an deinen Aufenthaltsort an: eine dunkle Höhle, eine Stadt bei Nacht, einen Dungeon.\n\nNichts ändert sich, bis du es möchtest. Öffne Duskfall an deinem aktuellen Standort, verschiebe einen Regler, und dieser Ort behält die neue Ansicht.\n\nSpäter öffnest du Duskfall über die Tag-/Nacht-Anzeige der Minikarte oder über |cffffd100/dusk|r."
 L["WL_POINT"] = "Hier klicken, um Duskfall zu öffnen"
 L["WL_POINT_SUB"] = "Das kleine Duskfall-Symbol darauf leuchtet, solange eine Einstellung wirkt. Klicke für mehr."
 L["WL_POINT_HERE"] = "Hier ist sie auf deiner Minikarte"
@@ -965,8 +964,6 @@ L["TRY_TITLE"] = "Bericht ausprobieren"
 L["TRY_BTN"] = "Testen"
 L["TRY_STOP"] = "Stopp"
 L["TRY_THEIRS"] = "Ihre Voreinstellungen"
-L["WL_TRY"] = "Testen"
-L["WL_BASE_CHANGE"] = "Ändern"
 
 -- Patch notes window and toast -----------------------------------------------------------------
 L["PN_NEW"] = "NEU"
