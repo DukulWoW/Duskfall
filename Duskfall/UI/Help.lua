@@ -19,7 +19,8 @@ local ART = "Interface\\AddOns\\Duskfall\\Assets\\"
 local function PIC(file, size) return "|T" .. ART .. file .. ":" .. (size or 16) .. "|t" end
 -- Topic keys for ns.Help.Open (the "?" icons next to features)
 -- Order (1.3.2, Dukul): first steps, then everyday use, then extras, Commands last
-local KEYS = { start = 1, presets = 2,   -- presets: was "starter" (A head start) until 1.4.0 modes = 3, wins = 4, time = 5, own = 6, feel = 7, compare = 8, hdr = 9,
+-- (1.4.0: presets took the place of "starter", A head start)
+local KEYS = { start = 1, presets = 2, modes = 3, wins = 4, time = 5, own = 6, feel = 7, compare = 8, hdr = 9,
                indicator = 10, sounds = 11, sharing = 12, others = 13, commands = 14 }
 local PITCH, ROW_H = 32, 28   -- topic rows (14 topics fit the window: pages never scroll)
 
