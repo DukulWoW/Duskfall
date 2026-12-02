@@ -327,7 +327,21 @@ local function build()
     onClick = function() if ns.Help then ns.Help.Toggle() end end })
   help:SetPoint("RIGHT", close, "LEFT", -4, 0)
   f.helpBtn = help
-  adv:SetPoint("RIGHT", help, "LEFT", -8, 0)
+  -- Share my values (1.4.0, Dukul): Dukul's raven, left of Help; found from every tab. It glows with
+  -- an arrow once the player has values worth sharing (UI/ShareNudge.lua)
+  local share = UI.TitleButton(f, TB + 2, "raven", { tip = L["REP_BTN"], tipSub = L["REP_BTN_TIP"],
+    onClick = function() ns.OpenSettingsPage("report") end })
+  share:SetPoint("RIGHT", help, "LEFT", -4, 0)
+  f.shareBtn = share
+  f:HookScript("OnShow", function()
+    C_Timer.After(0.3, function()
+      if f:IsShown() and ns.ShareNudge then ns.Safe(ns.ShareNudge.WindowShown, "share arrow", share) end
+    end)
+  end)
+  f:HookScript("OnHide", function()
+    if ns.ShareNudge then ns.ShareNudge.HideArrow() ns.Safe(ns.ShareNudge.Check, "share nudge") end
+  end)
+  adv:SetPoint("RIGHT", share, "LEFT", -8, 0)
   adv:Refresh()   -- the picker makes its buttons in Refresh
   f.advCheck = adv
   pcall(ButtonFrameTemplate_HideButtonBar, f)

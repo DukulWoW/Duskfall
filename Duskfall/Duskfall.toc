@@ -67,5 +67,6 @@ UI\PatchNotes.lua
 UI\Calibrate.lua
 UI\Conflict.lua
 UI\Welcome.lua
+UI\ShareNudge.lua
 UI\SlugTest.lua
 Core\OptionsPanel.lua

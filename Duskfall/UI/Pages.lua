@@ -1052,6 +1052,7 @@ local function buildReport(p)
   s3:SetJustifyH("LEFT")
   s3:SetWordWrap(false)
   return function()
+    if ns.ShareNudge then ns.ShareNudge.Opened() end   -- no more nudges: the player found it
     lines = reportLines()
     box:SetDataProvider(CreateDataProvider(lines))
   end
