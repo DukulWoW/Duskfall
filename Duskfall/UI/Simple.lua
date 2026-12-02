@@ -450,28 +450,35 @@ function SP.Create(parent, hooks)
   end
   badge:Hide()
 
-  -- Strength here (D2, Siveon's idea; Dukul: option A): "Recommended  < +10% >" at the bottom right of
-  -- the place box while a preset is on. < > step 5 %; a click on the number turns it into a small
-  -- input box (only while typing: Enter takes it, Esc or clicking away keeps the old value);
-  -- right-click on the number = 0 %.
+  -- Strength here (D2, Siveon's idea; Dukul: option A): "Strength  < +10% >" at the right end of
+  -- the "In effect" line while a preset is on (the presets' names in the hover). < > (the sliders'
+  -- arrows, blue and gold) step 5 %; a click on the number turns it into a small input box (only
+  -- while typing: Enter takes it, Esc or clicking away keeps the old value); right-click = 0 %.
   local P = ns.Presets
   local str = CreateFrame("Frame", nil, card)
-  str:SetSize(190, 20)
-  str:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -12, 9)
-  local strUp = UI.Button(str, ">", 20, nil, 18)   --noloc
+  str:SetSize(190, 18)
+  -- Level with the "In effect" line: hung from the line above it (the "In effect" text ends at
+  -- this control, so it can't hang from that line itself); the offset is set in Refresh
+  local function placeStr()
+    local _, fh = nowText:GetFont()
+    str:ClearAllPoints()
+    str:SetPoint("TOPRIGHT", subText, "BOTTOMRIGHT", 2, -7 - math.floor(((fh or 10) - 18) / 2 + 0.5))
+  end
+  placeStr()
+  local strUp = UI.StepArrow(str, 1, UI.RING_GOLD)
   strUp:SetPoint("RIGHT", str, "RIGHT", 0, 0)
   local strNum = CreateFrame("Button", nil, str)
-  strNum:SetSize(48, 18)
-  strNum:SetPoint("RIGHT", strUp, "LEFT", -2, 0)
+  strNum:SetSize(40, 18)
+  strNum:SetPoint("RIGHT", strUp, "LEFT", -1, 0)
   strNum:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-  local strText = strNum:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  local strText = strNum:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   strText:SetAllPoints()
   strText:SetJustifyH("CENTER")
   local strHl = strNum:CreateTexture(nil, "HIGHLIGHT")
   strHl:SetAllPoints()
   strHl:SetColorTexture(1, 1, 1, 0.08)
-  local strDown = UI.Button(str, "<", 20, nil, 18)   --noloc
-  strDown:SetPoint("RIGHT", strNum, "LEFT", -2, 0)
+  local strDown = UI.StepArrow(str, -1, UI.RING_BLUE)
+  strDown:SetPoint("RIGHT", strNum, "LEFT", -1, 0)
   local strLbl = UI.Label(str, "", "GameFontNormalSmall")
   strLbl:SetPoint("RIGHT", strDown, "LEFT", -6, 0)
   strLbl:SetJustifyH("RIGHT")
@@ -510,9 +517,11 @@ function SP.Create(parent, hooks)
   end)
   strEdit:SetScript("OnEscapePressed", closeEdit)
   strEdit:SetScript("OnEditFocusLost", closeEdit)
+  local strOn = {}
   local strTip = function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine(L["PRE_SCALE"], 1, 1, 1)
+    if strOn[1] then GameTooltip:AddLine(L["TAB_PRESETS"] .. ": " .. table.concat(strOn, ", "), 1, 0.82, 0, true) end
     GameTooltip:AddLine(L["PRE_SCALE_TIP"], 0.8, 0.8, 0.8, true)
     GameTooltip:AddLine(L["SP_SCALE_CLICK"], 0.62, 0.71, 1, true)
     GameTooltip:Show()
@@ -524,13 +533,15 @@ function SP.Create(parent, hooks)
     for _, id in ipairs(ns.PRESET_ORDER or {}) do
       if P.AllOn() and P.IsOn(id) then on[#on + 1] = L[ns.PRESETS[id].nameKey] end
     end
+    strOn = on
     local show = #on > 0 and P.Here() ~= nil and ns.cfg.enabled
     str:SetShown(show)
+    placeStr()
     nowText:ClearAllPoints()
     nowText:SetPoint("TOPLEFT", subText, "BOTTOMLEFT", 0, -7)
     nowText:SetPoint("RIGHT", show and str or card, show and "LEFT" or "RIGHT", show and -8 or -14, 0)
     if not show then return end
-    strLbl:SetText(#on == 1 and on[1] or L["TAB_PRESETS"])
+    strLbl:SetText(L["SP_STRENGTH"])
     if not strEdit:IsShown() then strText:SetText(pctText(P.Scale())) end
     local s = P.Scale()
     if s > 0 then strText:SetTextColor(1, 0.82, 0.3) elseif s < 0 then strText:SetTextColor(0.55, 0.65, 1)

@@ -1439,6 +1439,35 @@ UI.CHANNEL_GRADIENT = {
 --       spacing joins stacked sliders' marks into one line), steppers = true for < > buttons at
 --       the ends (one step each; Advanced and Settings, Dukul) }. :Refresh(), :SetEnabled(on),
 --       :SetRange(min, max, mid), :SetValue(v, silent), :GetValue().
+-- A slider stepper arrow on its own (1.4.0, Dukul): the game's Minimal slider arrow, greyed and
+-- tinted (blue < and gold > on our sliders), a text < > where the atlas is missing; 1 px in while
+-- pressed. UI.LightSlider's steppers and Strength here on Simple Places. dir < 0 = left.
+-- The caller sets the point and OnClick.
+function UI.StepArrow(parent, dir, tint, w)
+  local b = CreateFrame("Button", nil, parent)
+  b:SetSize(w or 16, 18)
+  local atlas = dir < 0 and "Minimal_SliderBar_Button_Left" or "Minimal_SliderBar_Button_Right"
+  local has = C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(atlas)
+  local t = b:CreateTexture(nil, "ARTWORK")
+  t:SetPoint("CENTER")
+  if has then
+    t:SetAtlas(atlas, true)
+    if tint then t:SetDesaturated(true) t:SetVertexColor(tint[1], tint[2], tint[3]) end
+  else
+    t:Hide()
+    local fs = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    fs:SetPoint("CENTER")
+    fs:SetText(dir < 0 and "<" or ">")   --noloc
+    if tint then fs:SetTextColor(tint[1], tint[2], tint[3]) end
+  end
+  local hl = b:CreateTexture(nil, "HIGHLIGHT")
+  hl:SetAllPoints(t)
+  if has then hl:SetAtlas(atlas) hl:SetBlendMode("ADD") hl:SetAlpha(0.4) end
+  b:SetScript("OnMouseDown", function() t:SetPoint("CENTER", 1, -1) end)
+  b:SetScript("OnMouseUp", function() t:SetPoint("CENTER", 0, 0) end)
+  return b
+end
+
 function UI.LightSlider(parent, width, o)
   local LABEL_W, VALUE_W, H = o.labelW or 84, o.valueW or 96, 30
   local MID = o.mid or 0      -- the mark: "no change" (0) or, for fixed values, the game default
@@ -1628,30 +1657,9 @@ function UI.LightSlider(parent, width, o)
   local steppers = {}
   if o.steppers then
     local function stepper(dir)
-      local b = CreateFrame("Button", nil, h)
-      b:SetSize(STEP_W, 18)
-      if dir < 0 then b:SetPoint("RIGHT", sl, "LEFT", 1, 0) else b:SetPoint("LEFT", sl, "RIGHT", -1, 0) end
-      local atlas = dir < 0 and "Minimal_SliderBar_Button_Left" or "Minimal_SliderBar_Button_Right"
-      local has = C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(atlas)
-      local t = b:CreateTexture(nil, "ARTWORK")
-      t:SetPoint("CENTER")
       -- o.stepColors = { left, right }: the arrows greyed, then tinted (blue < and gold >)
-      local tint = o.stepColors and o.stepColors[dir < 0 and 1 or 2]
-      if has then
-        t:SetAtlas(atlas, true)
-        if tint then t:SetDesaturated(true) t:SetVertexColor(tint[1], tint[2], tint[3]) end
-      else
-        t:Hide()
-        local fs = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        fs:SetPoint("CENTER")
-        fs:SetText(dir < 0 and "<" or ">")
-        if tint then fs:SetTextColor(tint[1], tint[2], tint[3]) end
-      end
-      local hl = b:CreateTexture(nil, "HIGHLIGHT")
-      hl:SetAllPoints(t)
-      if has then hl:SetAtlas(atlas) hl:SetBlendMode("ADD") hl:SetAlpha(0.4) end
-      b:SetScript("OnMouseDown", function() t:SetPoint("CENTER", 1, -1) end)
-      b:SetScript("OnMouseUp", function() t:SetPoint("CENTER", 0, 0) end)
+      local b = UI.StepArrow(h, dir, o.stepColors and o.stepColors[dir < 0 and 1 or 2], STEP_W)
+      if dir < 0 then b:SetPoint("RIGHT", sl, "LEFT", 1, 0) else b:SetPoint("LEFT", sl, "RIGHT", -1, 0) end
       b:SetScript("OnClick", function()
         if not sl:IsEnabled() then return end
         local lo, hi = sl:GetMinMaxValues()
