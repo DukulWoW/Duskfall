@@ -2007,7 +2007,8 @@ local keyWait
 -- chat says what it did before (Dukul: no question). SetBinding is blocked in combat.
 local MOD_KEYS = { LSHIFT = true, RSHIFT = true, LCTRL = true, RCTRL = true, LALT = true, RALT = true,
   LMETA = true, RMETA = true }
-local MOD_NAME = { SHIFT = "Shift", CTRL = "Ctrl", ALT = "Alt", META = "Cmd" }   --noloc (the keys' own labels)
+-- The keys' own labels, as printed on keyboards (not translated)
+local MOD_NAME = { SHIFT = "Shift", CTRL = "Ctrl", ALT = "Alt", META = "Cmd" }   --noloc
 local capturing   -- the key button waiting for a key, if any
 local kbEvents = CreateFrame("Frame")
 kbEvents:RegisterEvent("PLAYER_REGEN_DISABLED")   -- still allowed to stop it here

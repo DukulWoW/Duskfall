@@ -52,13 +52,15 @@ local function build()
   body:SetSpacing(2)
   body:SetTextColor(0.9, 0.88, 0.84)
 
-  -- The starter Style (Dukul): off unless ticked; used when the welcome is closed either way
-  local starter = UI.Check(f, { label = L["WL_STARTER"], tip = L["WL_STARTER_TIP"] })
+  -- The Recommended preset (1.4.0, Dukul; was the starter Style): ticked, switched on when the welcome
+  -- is closed either way (Open or Later); untick to start without it
+  local starter = UI.Check(f, { label = L["WL_PRESET"], tip = L["WL_PRESET_TIP"] })
   starter:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 18, 50)
+  starter:SetChecked(true, true)
   local function takeStarter()
-    if starter:GetChecked() and ns.AddonImport then
+    if starter:GetChecked() and ns.Presets then
       starter:SetChecked(false, true)
-      ns.AddonImport.AddStarter(false)
+      ns.Presets.Set("recommended", true)
     end
   end
   local open = UI.Button(f, L["WL_OPEN"], 140, function()
