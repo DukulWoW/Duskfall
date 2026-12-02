@@ -131,6 +131,7 @@ L["PRE_OWN_Q"] = "\"%s\" in deine eigenen Einstellungen kopieren? Deine Kopie ge
 L["PRE_OWN_TIP"] = "Kopiert diese Einstellung mit den Werten, die du jetzt bekommst, in deine eigenen. Danach kannst du sie wie jede deiner Einstellungen ändern."
 L["PRE_ROW_OFF"] = "Ausschalten"
 L["PRE_ROW_ON"] = "Einschalten"
+L["PRE_ROW_YOURS"] = "durch deine ersetzt"
 L["SL_FROM_LOOK"] = "Ansicht „%s“"
 L["SL_HELD"] = "gehalten bei %s"
 L["SL_CHANNEL_LINE"] = "(Ziel %s, Ausgangswert %s, aus %s)"

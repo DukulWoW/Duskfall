@@ -131,6 +131,7 @@ L["PRE_OWN_Q"] = "把「%s」複製到你自己的設定中？從現在起你的
 L["PRE_OWN_TIP"] = "把這項設定連同你現在得到的數值複製到你自己的設定中，之後可以像其他設定一樣修改。"
 L["PRE_ROW_OFF"] = "關閉"
 L["PRE_ROW_ON"] = "開啟"
+L["PRE_ROW_YOURS"] = "已由你的設定取代"
 L["SL_FROM_LOOK"] = "效果「%s」"
 L["SL_HELD"] = "暫時維持為 %s"
 L["SL_CHANNEL_LINE"] = "（目標 %s，基準 %s，來源 %s）"

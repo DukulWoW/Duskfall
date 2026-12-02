@@ -816,7 +816,8 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
       row.name:SetText(GREY .. (look.name or "?") .. "|r")
       row.info:SetText(detailText(look, selKey))
       local ptag = GREY .. L["PL_TAG_PRESET"] .. "|r"
-      if e.active then ptag = "|cff40ff40" .. L["PL_TAG_ACTIVE"] .. "|r  " .. ptag end
+      if ns.Presets.OwnedBy(look) then ptag = GREY .. L["PRE_ROW_YOURS"] .. "|r"   -- your copy replaces it
+      elseif e.active then ptag = "|cff40ff40" .. L["PL_TAG_ACTIVE"] .. "|r  " .. ptag end
       row.tag:SetText(ptag)
       row.sel:Hide()
       row:SetScript("OnClick", function()

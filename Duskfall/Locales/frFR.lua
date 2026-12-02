@@ -131,6 +131,7 @@ L["PRE_OWN_Q"] = "Copier « %s » dans vos propres réglages ? Votre copie l'emp
 L["PRE_OWN_TIP"] = "Copie ce réglage dans les vôtres, avec les valeurs que vous avez maintenant. Vous pourrez ensuite le modifier comme les autres."
 L["PRE_ROW_OFF"] = "Désactiver"
 L["PRE_ROW_ON"] = "Activer"
+L["PRE_ROW_YOURS"] = "remplacé par le vôtre"
 L["SL_FROM_LOOK"] = "Ambiance « %s »"
 L["SL_HELD"] = "maintenu à %s"
 L["SL_CHANNEL_LINE"] = "(cible %s, référence %s, source %s)"

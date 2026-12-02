@@ -131,6 +131,7 @@ L["PRE_OWN_Q"] = "\"%s\"을(를) 내 설정으로 복사할까요? 이제부터 
 L["PRE_OWN_TIP"] = "지금 받는 값 그대로 이 설정을 내 설정으로 복사합니다. 그다음 다른 내 설정처럼 바꿀 수 있습니다."
 L["PRE_ROW_OFF"] = "끄기"
 L["PRE_ROW_ON"] = "켜기"
+L["PRE_ROW_YOURS"] = "내 설정으로 대체됨"
 L["SL_FROM_LOOK"] = "\"%s\" 화면 설정"
 L["SL_HELD"] = "%s로 유지 중"
 L["SL_CHANNEL_LINE"] = "(목표 %s, 기본 %s, 출처 %s)"

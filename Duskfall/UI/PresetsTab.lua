@@ -269,7 +269,7 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
         row.vals:SetPoint("RIGHT", row.own, "LEFT", -8, 0)
         row.vals:SetJustifyH("RIGHT")
         -- Hover: the row, or anything on it (the switch, the icon), shows the icon
-        local function hover() row.own:SetAlpha(row:IsMouseOver() and 1 or 0) end
+        local function hover() row.own:SetAlpha((row:IsMouseOver() and not row.owned) and 1 or 0) end
         row:EnableMouse(true)
         row:SetScript("OnEnter", hover)
         row:SetScript("OnLeave", hover)
@@ -291,11 +291,20 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
       end
       row.look = look
       local on = P.RowOn(id, look.key)
-      row.sw:SetLabel(on and look.label or ("|cff9d9d9d" .. look.label .. "|r"))
+      -- Made your own (Dukul): grey, "replaced by yours", no switch or copy icon while your copy exists
+      row.owned = P.OwnedBy(look) ~= nil
+      row.sw:SetLabel((on and not row.owned) and look.label or ("|cff9d9d9d" .. look.label .. "|r"))
       row.sw:SetChecked(on, true)
-      row.vals:SetText(valuesText(look))
-      if live[look] and on then row.vals:SetTextColor(0.25, 1, 0.25)
-      else row.vals:SetTextColor(0.6, 0.6, 0.6) end
+      row.sw:SetEnabled(not row.owned)
+      row.own:SetAlpha(0)
+      if row.owned then
+        row.vals:SetText(L["PRE_ROW_YOURS"])
+        row.vals:SetTextColor(0.5, 0.5, 0.5)
+      else
+        row.vals:SetText(valuesText(look))
+        if live[look] and on then row.vals:SetTextColor(0.25, 1, 0.25)
+        else row.vals:SetTextColor(0.6, 0.6, 0.6) end
+      end
     end)
     ScrollUtil.InitScrollBoxListWithScrollBar(box, bar, view)
     UI.AutoHideScroll(box, bar)

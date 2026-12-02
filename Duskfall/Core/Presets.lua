@@ -14,7 +14,7 @@
 --         P.Adjust(k, x) -> a preset change after headroom and strength, P.Lift(k) -> that share (0 - 1),
 --         P.LooksOf(id) -> one preset's settings (named), P.IsOn(id), P.Set(id, on), P.Changed(),
 --         P.AllOn(), P.SetAll(on) (the main switch), P.RowOn(id, key), P.SetRow(id, key, on) (one setting),
---         P.KeyOf(look) (shape string), P.MakeOwn(look) -> the player's copy; internal message PRESETS after a switch
+--         P.KeyOf(look) (shape string), P.MakeOwn(look) -> the player's copy, P.OwnedBy(look); internal message PRESETS after a switch
 local ADDON, ns = ...
 local L = ns.L
 local P = {}
@@ -165,6 +165,17 @@ function P.SetRow(id, key, on)
   P.Changed()
   if ns.Detect and ns.Detect.Evaluate then ns.Detect.Evaluate("edit") end
   ns.Fire("PRESETS")
+end
+
+-- The player's own setting with the same shape as preset setting `look` (on, changes, not fixed
+-- values), or nil: the Presets list greys the row then ("replaced by yours"; Dukul). Nothing is stored,
+-- so deleting the copy brings the preset back by itself.
+function P.OwnedBy(look)
+  local key = look.key or P.KeyOf(look)
+  for _, l in ipairs(ns.Resolver.ActiveStyle().looks) do
+    if l.on ~= false and not l.absolute and l.values and next(l.values) and P.KeyOf(l) == key then return l end
+  end
+  return nil
 end
 
 -- Make it my own (step D): copy a preset setting into the active Style as an ordinary setting, with

@@ -216,6 +216,7 @@ L["PRE_OWN_Q"] = "Copy \"%s\" into your own settings? Your copy wins from now on
 L["PRE_OWN_TIP"] = "Copies this setting into your own settings, with the values you get now. You can then change it like any of yours."
 L["PRE_ROW_OFF"] = "Switch off"
 L["PRE_ROW_ON"] = "Switch on"
+L["PRE_ROW_YOURS"] = "replaced by yours"
 L["SL_FROM_LOOK"] = "Look \"%s\""
 L["SL_HELD"] = "held at %s"
 L["SL_CHANNEL_LINE"] = "(target %s, base %s, from %s)"
