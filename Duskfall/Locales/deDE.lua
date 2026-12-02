@@ -873,6 +873,8 @@ L["AB_PATCH"] = "Patchnotes"
 L["AB_PATCH_TIP"] = "Was sich in den einzelnen Versionen geändert hat."
 L["AB_FOOT"] = "Ein kostenloses Fanprojekt ohne Verbindung zu Blizzard Entertainment. Alle Rechte vorbehalten."
 L["AB_THANKS"] = "Danke an %s"
+L["AB_THANKS_TITLE"] = "Vielen Dank"
+L["AB_THANKS_SIVEON"] = "Ideen für Voreinstellungen und Stärke hier, Testen"
 
 -- HDR tab --------------------------------------------------------------------------------------
 L["HDR_HELP_TIP"] = "Einstellungen für HDR-Bildschirme; die Hilfe erklärt, wie du sie einrichtest."
@@ -1053,7 +1055,7 @@ L["HELP_START_1"] = "Duskfall passt Gamma, Helligkeit, Kontrast und Bloom des Sp
 L["HELP_START_2"] = "Nichts ändert sich, bevor du etwas einstellst. Öffne [[tab:places|Orte]], verschiebe einen Regler und dein aktueller Ort erhält von da an seine eigene Ansicht. Überall sonst bleibt alles wie bisher."
 L["HELP_START_3"] = "Das Fenster öffnet sich für deinen aktuellen Standort. |cffffd100Deine Orte|r rechts listet alle deine Einstellungen auf; klicke auf eine, um sie anzupassen."
 L["HELP_START_4"] = "Möchtest du beim Einstellen den ganzen Bildschirm sehen? |cffffd100Minifenster|r ersetzt das Fenster durch ein kleines mit nur den Reglern."
-L["HELP_START_5"] = "Die Symbole: {pic:Icons\\gamma} Gamma hellt die Mitteltöne auf, ohne das Schwarz grau zu machen. {pic:Icons\\brightness} Helligkeit hellt alles auf, auch das Dunkle. {pic:Icons\\contrast} Kontrast zieht Dunkel und Hell auseinander. {pic:Icons\\bloom} Bloom ist das Leuchten um helle Dinge. Im einfachen Modus wählen {pic:Icons\\place} Ort, {pic:Icons\\time} Tageszeit, {pic:Icons\\weather} Wetter und {pic:Icons\\inside} drinnen oder draußen, welche Einstellung die Regler zeigen. Fahre über ein Symbol, um seinen Namen zu sehen."
+L["HELP_START_5"] = "Die Symbole:\n• {pic:Icons\\gamma}  Gamma: hellt die Mitteltöne auf, ohne das Schwarz grau zu machen\n• {pic:Icons\\brightness}  Helligkeit: hellt alles auf, auch das Dunkle\n• {pic:Icons\\contrast}  Kontrast: zieht Dunkel und Hell auseinander\n• {pic:Icons\\bloom}  Bloom: das Leuchten um helle Dinge\n• {pic:Icons\\place}  Ort (einfacher Modus)\n• {pic:Icons\\time}  Tageszeit (einfacher Modus)\n• {pic:Icons\\weather}  Wetter (einfacher Modus)\n• {pic:Icons\\inside}  Drinnen oder draußen (einfacher Modus)\nFahre über ein Symbol, um seinen Namen zu sehen."
 L["HELP_INDICATOR"] = "Tag-/Nacht-Anzeige"
 L["HELP_INDICATOR_1"] = "Die Sonne oder der Mond oben an der Minikarte ist die Tag-/Nacht-Anzeige des Spiels. Duskfall setzt sein eigenes kleines Symbol darauf, das wie der Stundenzeiger einer Uhr um den Rand wandert."
 L["HELP_INDICATOR_2"] = "|cffffd100Linksklick|r öffnet Duskfall, |cffffd100Rechtsklick|r schaltet es ein oder aus, |cffffd100Umschalt + Rechtsklick|r öffnet die Einstellungen. Fahre mit der Maus darüber, um zu sehen, was an deinem Standort wirkt. Umschalt + Linksklick öffnet das Minifenster für deinen Standort."

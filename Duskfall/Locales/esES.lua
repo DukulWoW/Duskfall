@@ -873,6 +873,8 @@ L["AB_PATCH"] = "Notas del parche"
 L["AB_PATCH_TIP"] = "Qué ha cambiado en cada versión."
 L["AB_FOOT"] = "Un proyecto gratuito creado por aficionados, sin relación con Blizzard Entertainment. Todos los derechos reservados."
 L["AB_THANKS"] = "Gracias a %s"
+L["AB_THANKS_TITLE"] = "Gracias"
+L["AB_THANKS_SIVEON"] = "ideas para los ajustes predefinidos y la intensidad aquí, pruebas"
 
 -- HDR tab --------------------------------------------------------------------------------------
 L["HDR_HELP_TIP"] = "Ajustes para pantallas HDR; la Ayuda explica cómo configurarlos."
@@ -1053,7 +1055,7 @@ L["HELP_START_1"] = "Duskfall cambia la Gamma, el Brillo, el Contraste y el Resp
 L["HELP_START_2"] = "Nada cambia hasta que configures algo. Abre [[tab:places|Lugares]], mueve un control deslizante y el lugar en el que estés tendrá desde entonces su propio aspecto. Los demás lugares seguirán como estaban."
 L["HELP_START_3"] = "La ventana se abre en el lugar donde estás. |cffffd100Tus lugares|r, a la derecha, muestra todos tus ajustes; haz clic en uno para modificarlo."
 L["HELP_START_4"] = "¿Quieres ver toda la pantalla mientras haces ajustes? |cffffd100Panel pequeño|r sustituye la ventana por un panel que solo contiene los controles deslizantes."
-L["HELP_START_5"] = "Los iconos: {pic:Icons\\gamma} la gamma aclara los tonos medios sin agrisar los negros. {pic:Icons\\brightness} El brillo lo aclara todo, también lo oscuro. {pic:Icons\\contrast} El contraste separa lo oscuro de lo claro. {pic:Icons\\bloom} El resplandor es el brillo alrededor de lo luminoso. En modo sencillo, {pic:Icons\\place} lugar, {pic:Icons\\time} hora del día, {pic:Icons\\weather} tiempo y {pic:Icons\\inside} interior o exterior eligen qué ajuste muestran los controles. Pasa el ratón sobre un icono para ver su nombre."
+L["HELP_START_5"] = "Los iconos:\n• {pic:Icons\\gamma}  Gamma: aclara los tonos medios sin agrisar los negros\n• {pic:Icons\\brightness}  Brillo: lo aclara todo, también lo oscuro\n• {pic:Icons\\contrast}  Contraste: separa lo oscuro de lo claro\n• {pic:Icons\\bloom}  Resplandor: el brillo alrededor de lo luminoso\n• {pic:Icons\\place}  Lugar (modo sencillo)\n• {pic:Icons\\time}  Hora del día (modo sencillo)\n• {pic:Icons\\weather}  Tiempo (modo sencillo)\n• {pic:Icons\\inside}  Interior o exterior (modo sencillo)\nPasa el ratón sobre un icono para ver su nombre."
 L["HELP_INDICATOR"] = "Indicador de día/noche"
 L["HELP_INDICATOR_1"] = "El sol o la luna en la parte superior del minimapa es el indicador de día/noche del juego. Duskfall le pone su propio icono pequeño, que da la vuelta al borde como la aguja de las horas de un reloj."
 L["HELP_INDICATOR_2"] = "|cffffd100Clic izquierdo|r abre Duskfall, |cffffd100clic derecho|r lo activa o desactiva y |cffffd100Mayús + clic derecho|r abre Ajustes. Pasa el ratón por encima para ver qué está activo donde estás. Mayús + clic izquierdo abre el panel pequeño para el lugar donde estás."

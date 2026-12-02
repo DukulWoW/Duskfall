@@ -958,6 +958,8 @@ L["AB_PATCH"] = "Patch Notes"
 L["AB_PATCH_TIP"] = "What changed in each version."
 L["AB_FOOT"] = "A free fan project, not affiliated with Blizzard Entertainment. All rights reserved."
 L["AB_THANKS"] = "Thanks to %s"
+L["AB_THANKS_TITLE"] = "Thank you"
+L["AB_THANKS_SIVEON"] = "ideas for presets and Strength here, testing"
 
 -- HDR tab --------------------------------------------------------------------------------------
 L["HDR_HELP_TIP"] = "Settings for HDR screens; Help explains how to set them."
@@ -1138,7 +1140,7 @@ L["HELP_START_1"] = "Duskfall changes the game's Gamma, Brightness, Contrast and
 L["HELP_START_2"] = "Nothing changes until you set something. Open [[tab:places|Places]], move a slider, and the place you stand in has its own look from then on. Everywhere else stays as you had it."
 L["HELP_START_3"] = "The window opens on where you are. |cffffd100Your places|r on the right lists everything you have set; click one to adjust it."
 L["HELP_START_4"] = "Want to see the whole screen while you adjust? |cffffd100Mini panel|r swaps the window for a small panel with only the sliders."
-L["HELP_START_5"] = "The icons: {pic:Icons\\gamma} Gamma lifts the middle tones without greying the blacks. {pic:Icons\\brightness} Brightness lifts everything, the dark parts too. {pic:Icons\\contrast} Contrast spreads dark and light apart. {pic:Icons\\bloom} Bloom is the glow around bright things. In Simple mode {pic:Icons\\place} place, {pic:Icons\\time} time of day, {pic:Icons\\weather} weather and {pic:Icons\\inside} indoors or outdoors choose which setting the sliders show. Hover any icon for its name."
+L["HELP_START_5"] = "The icons:\n• {pic:Icons\\gamma}  Gamma: lifts the middle tones without greying the blacks\n• {pic:Icons\\brightness}  Brightness: lifts everything, the dark parts too\n• {pic:Icons\\contrast}  Contrast: spreads dark and light apart\n• {pic:Icons\\bloom}  Bloom: the glow around bright things\n• {pic:Icons\\place}  Place (Simple mode)\n• {pic:Icons\\time}  Time of day (Simple mode)\n• {pic:Icons\\weather}  Weather (Simple mode)\n• {pic:Icons\\inside}  Indoors or outdoors (Simple mode)\nHover any icon for its name."
 L["HELP_INDICATOR"] = "Day/Night indicator"
 L["HELP_INDICATOR_1"] = "The sun or moon at the top of the minimap is the game's Day/Night indicator. Duskfall puts its own little icon on it, going round the rim like the hour hand of a clock."
 L["HELP_INDICATOR_2"] = "|cffffd100Left-click|r opens Duskfall, |cffffd100right-click|r switches it on or off, |cffffd100shift-right-click|r opens Settings. Hover it to see what is in effect where you stand. Shift-left-click opens the mini panel for where you stand."

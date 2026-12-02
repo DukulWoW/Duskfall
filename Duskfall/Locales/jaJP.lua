@@ -873,6 +873,8 @@ L["AB_PATCH"] = "更新履歴"
 L["AB_PATCH_TIP"] = "各バージョンの変更点。"
 L["AB_FOOT"] = "ファンによる無料のプロジェクトであり、Blizzard Entertainmentとは関係ありません。無断転載を禁じます。"
 L["AB_THANKS"] = "%s さんに感謝"
+L["AB_THANKS_TITLE"] = "ありがとう"
+L["AB_THANKS_SIVEON"] = "プリセットと「ここでの強さ」のアイデア、テスト"
 
 -- HDR tab --------------------------------------------------------------------------------------
 L["HDR_HELP_TIP"] = "HDR画面用の設定です。設定方法はヘルプを参照してください。"
@@ -1053,7 +1055,7 @@ L["HELP_START_1"] = "Duskfallは現在地に応じて、ゲームのガンマ、
 L["HELP_START_2"] = "自分で設定するまでは何も変わりません。[[tab:places|場所]]を開き、スライダーを動かすと、今いる場所に独自の見た目が設定されます。それ以外の場所は元のままです。"
 L["HELP_START_3"] = "ウィンドウには現在地の設定が表示されます。右側の|cffffd100設定した場所|rには設定済みの項目がすべて並び、クリックすると調整できます。"
 L["HELP_START_4"] = "画面全体を見ながら調整したい場合は、|cffffd100ミニパネル|rを使うと、ウィンドウをスライダーだけの小さなパネルに切り替えられます。"
-L["HELP_START_5"] = "アイコン：{pic:Icons\\gamma} ガンマは黒を灰色にせず中間の明るさを上げます。{pic:Icons\\brightness} 明るさは暗い部分も含めて全体を明るくします。{pic:Icons\\contrast} コントラストは暗いところと明るいところの差を広げます。{pic:Icons\\bloom} ブルームは明るいものの周りの光のにじみです。シンプルモードでは {pic:Icons\\place} 場所、{pic:Icons\\time} 時間帯、{pic:Icons\\weather} 天気、{pic:Icons\\inside} 屋内・屋外でスライダーが表示する設定を選びます。アイコンにカーソルを合わせると名前が出ます。"
+L["HELP_START_5"] = "アイコン：\n• {pic:Icons\\gamma}  ガンマ：黒を灰色にせず中間の明るさを上げる\n• {pic:Icons\\brightness}  明るさ：暗い部分も含めて全体を明るくする\n• {pic:Icons\\contrast}  コントラスト：暗いところと明るいところの差を広げる\n• {pic:Icons\\bloom}  ブルーム：明るいものの周りの光のにじみ\n• {pic:Icons\\place}  場所（シンプルモード）\n• {pic:Icons\\time}  時間帯（シンプルモード）\n• {pic:Icons\\weather}  天気（シンプルモード）\n• {pic:Icons\\inside}  屋内・屋外（シンプルモード）\nアイコンにカーソルを合わせると名前が出ます。"
 L["HELP_INDICATOR"] = "昼夜インジケーター"
 L["HELP_INDICATOR_1"] = "ミニマップ上部の太陽または月が、ゲームの昼夜インジケーターです。Duskfallはそこに小さなアイコンを置き、時計の短針のように縁を回ります。"
 L["HELP_INDICATOR_2"] = "|cffffd100左クリック|rでDuskfallを開き、|cffffd100右クリック|rでオン／オフを切り替え、|cffffd100Shift＋右クリック|rで設定を開きます。マウスを重ねると、現在地で適用中の設定が表示されます。Shift＋左クリックで、現在地のミニパネルを開きます。"

@@ -1293,11 +1293,26 @@ W.AddTab("about", L["TAB_ABOUT"], function(page)
   gap:SetPoint("BOTTOM", rule, "TOP", 0, 0)
   gap:SetWidth(700)
   gap:SetFrameLevel(page:GetFrameLevel() + 20)
+  -- The note as far above the rule as the flags line is below it (Dukul, 1.4.0)
   local foot = UI.Label(gap, L["AB_FOOT"], "GameFontDisableSmall")
-  foot:SetPoint("CENTER", gap, "CENTER", 0, 0)
-  -- Thanks (Dukul, 1.4.0): people who helped, names as they write them, in Duskfall blue
-  local THANKS = { "Siveon" }   --noloc
-  local thanks = UI.Label(gap, L["AB_THANKS"]:format("|cff5c80ff" .. table.concat(THANKS, ", ") .. "|r"), "GameFontHighlightSmall")
-  thanks:SetPoint("BOTTOM", foot, "TOP", 0, 8)
+  foot:SetPoint("BOTTOM", rule, "TOP", 0, 12)
+  -- Thanks (Dukul, 1.4.0): people who helped, names as they write them, in Duskfall blue; hover tells
+  -- what each helped with. More names later: maybe a page of its own.
+  local THANKS = { { "Siveon", "AB_THANKS_SIVEON" } }   --noloc
+  local names = {}
+  for _, t in ipairs(THANKS) do names[#names + 1] = t[1] end
+  local thanksF = CreateFrame("Frame", nil, gap)
+  local thanks = UI.Label(thanksF, L["AB_THANKS"]:format("|cff5c80ff" .. table.concat(names, ", ") .. "|r"), "GameFontHighlightSmall")
+  thanks:SetPoint("CENTER", thanksF, "CENTER", 0, 0)
   thanks:SetTextColor(0.6, 0.6, 0.6)
+  thanksF:SetSize(thanks:GetUnboundedStringWidth() + 8, 16)
+  thanksF:SetPoint("BOTTOM", foot, "TOP", 0, 6)
+  thanksF:EnableMouse(true)
+  thanksF:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:AddLine(L["AB_THANKS_TITLE"], 1, 1, 1)
+    for _, t in ipairs(THANKS) do GameTooltip:AddDoubleLine(t[1], L[t[2]], 0.36, 0.5, 1, 0.8, 0.8, 0.8) end
+    GameTooltip:Show()
+  end)
+  thanksF:SetScript("OnLeave", function() GameTooltip:Hide() end)
 end, "right")

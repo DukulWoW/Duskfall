@@ -873,6 +873,8 @@ L["AB_PATCH"] = "Notes de mise à jour"
 L["AB_PATCH_TIP"] = "Modifications apportées par chaque version."
 L["AB_FOOT"] = "Projet de fans gratuit, sans affiliation avec Blizzard Entertainment. Tous droits réservés."
 L["AB_THANKS"] = "Merci à %s"
+L["AB_THANKS_TITLE"] = "Merci"
+L["AB_THANKS_SIVEON"] = "idées pour les préréglages et l'intensité ici, tests"
 
 -- HDR tab --------------------------------------------------------------------------------------
 L["HDR_HELP_TIP"] = "Réglages pour les écrans HDR ; l’aide explique comment les configurer."
@@ -1053,7 +1055,7 @@ L["HELP_START_1"] = "Duskfall modifie le Gamma, la Luminosité, le Contraste et 
 L["HELP_START_2"] = "Rien ne change tant que vous ne définissez aucun réglage. Ouvrez [[tab:places|Lieux]], déplacez un curseur et l’endroit où vous êtes conservera désormais sa propre apparence. Ailleurs, rien ne change."
 L["HELP_START_3"] = "La fenêtre s’ouvre sur l’endroit où vous êtes. |cffffd100Vos endroits|r, à droite, répertorie tous vos réglages ; cliquez sur l’un d’eux pour le modifier."
 L["HELP_START_4"] = "Vous voulez voir tout l’écran pendant les réglages ? |cffffd100Mini-panneau|r remplace la fenêtre par un petit panneau ne contenant que les curseurs."
-L["HELP_START_5"] = "Les icônes : {pic:Icons\\gamma} le gamma éclaircit les tons moyens sans griser les noirs. {pic:Icons\\brightness} La luminosité éclaircit tout, les parties sombres aussi. {pic:Icons\\contrast} Le contraste écarte le sombre et le clair. {pic:Icons\\bloom} Le flou lumineux est la lueur autour des choses claires. En mode simple, {pic:Icons\\place} le lieu, {pic:Icons\\time} le moment, {pic:Icons\\weather} la météo et {pic:Icons\\inside} intérieur ou extérieur choisissent le réglage que montrent les curseurs. Survolez une icône pour voir son nom."
+L["HELP_START_5"] = "Les icônes :\n• {pic:Icons\\gamma}  Gamma : éclaircit les tons moyens sans griser les noirs\n• {pic:Icons\\brightness}  Luminosité : éclaircit tout, les parties sombres aussi\n• {pic:Icons\\contrast}  Contraste : écarte le sombre et le clair\n• {pic:Icons\\bloom}  Flou lumineux : la lueur autour des choses claires\n• {pic:Icons\\place}  Lieu (mode simple)\n• {pic:Icons\\time}  Moment de la journée (mode simple)\n• {pic:Icons\\weather}  Météo (mode simple)\n• {pic:Icons\\inside}  Intérieur ou extérieur (mode simple)\nSurvolez une icône pour voir son nom."
 L["HELP_INDICATOR"] = "Indicateur jour/nuit"
 L["HELP_INDICATOR_1"] = "Le soleil ou la lune en haut de la minicarte est l’indicateur jour/nuit du jeu. Duskfall y place sa propre petite icône, qui fait le tour du bord comme l’aiguille des heures d’une horloge."
 L["HELP_INDICATOR_2"] = "|cffffd100Clic gauche|r : ouvrir Duskfall ; |cffffd100clic droit|r : l’activer ou le désactiver ; |cffffd100Maj + clic droit|r : ouvrir les Paramètres. Survolez-le pour voir ce qui est actif là où vous êtes. Maj + clic gauche ouvre le mini-panneau pour l’endroit où vous êtes."

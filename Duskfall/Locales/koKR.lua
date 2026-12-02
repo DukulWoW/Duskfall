@@ -873,6 +873,8 @@ L["AB_PATCH"] = "패치 노트"
 L["AB_PATCH_TIP"] = "버전별 변경 사항입니다."
 L["AB_FOOT"] = "Blizzard Entertainment와 관련 없는 무료 팬 프로젝트입니다. 모든 권리 보유."
 L["AB_THANKS"] = "%s 님께 감사드립니다"
+L["AB_THANKS_TITLE"] = "감사합니다"
+L["AB_THANKS_SIVEON"] = "프리셋과 이곳의 강도 아이디어, 테스트"
 
 -- HDR tab --------------------------------------------------------------------------------------
 L["HDR_HELP_TIP"] = "HDR 화면용 설정입니다. 설정 방법은 도움말을 참고하세요."
@@ -1053,7 +1055,7 @@ L["HELP_START_1"] = "Duskfall은 현재 위치에 맞춰 게임의 감마, 밝�
 L["HELP_START_2"] = "직접 설정하기 전에는 아무것도 바뀌지 않습니다. [[tab:places|장소]]를 열고 슬라이더를 움직이면 현재 위치에 그 화면 설정이 저장됩니다. 다른 장소는 원래대로 유지됩니다."
 L["HELP_START_3"] = "창을 열면 현재 위치가 표시됩니다. 오른쪽의 |cffffd100내 장소|r에 설정한 모든 장소가 나열됩니다. 클릭하여 조정하세요."
 L["HELP_START_4"] = "조정하면서 화면 전체를 보고 싶으신가요? |cffffd100미니 패널|r을 누르면 창 대신 슬라이더만 있는 작은 패널이 표시됩니다."
-L["HELP_START_5"] = "아이콘: {pic:Icons\\gamma} 감마는 검정을 회색으로 만들지 않고 중간 톤을 밝힙니다. {pic:Icons\\brightness} 밝기는 어두운 부분을 포함해 전체를 밝힙니다. {pic:Icons\\contrast} 대비는 어두운 곳과 밝은 곳의 차이를 벌립니다. {pic:Icons\\bloom} 블룸은 밝은 것 주변의 빛 번짐입니다. 간단 모드에서는 {pic:Icons\\place} 장소, {pic:Icons\\time} 시간대, {pic:Icons\\weather} 날씨, {pic:Icons\\inside} 실내/실외로 슬라이더가 보여 줄 설정을 고릅니다. 아이콘에 마우스를 올리면 이름이 보입니다."
+L["HELP_START_5"] = "아이콘:\n• {pic:Icons\\gamma}  감마: 검정을 회색으로 만들지 않고 중간 톤을 밝힙니다\n• {pic:Icons\\brightness}  밝기: 어두운 부분을 포함해 전체를 밝힙니다\n• {pic:Icons\\contrast}  대비: 어두운 곳과 밝은 곳의 차이를 벌립니다\n• {pic:Icons\\bloom}  블룸: 밝은 것 주변의 빛 번짐\n• {pic:Icons\\place}  장소 (간단 모드)\n• {pic:Icons\\time}  시간대 (간단 모드)\n• {pic:Icons\\weather}  날씨 (간단 모드)\n• {pic:Icons\\inside}  실내 또는 실외 (간단 모드)\n아이콘에 마우스를 올리면 이름이 보입니다."
 L["HELP_INDICATOR"] = "낮/밤 표시기"
 L["HELP_INDICATOR_1"] = "미니맵 위쪽의 해 또는 달이 게임의 낮/밤 표시기입니다. Duskfall은 그 위에 작은 아이콘을 올려 두며, 이 아이콘은 시계의 시침처럼 테두리를 따라 돕니다."
 L["HELP_INDICATOR_2"] = "|cffffd100왼쪽 클릭|r으로 Duskfall을 열고, |cffffd100오른쪽 클릭|r으로 켜거나 끄고, |cffffd100Shift+오른쪽 클릭|r으로 설정을 엽니다. 마우스를 올리면 현재 위치에 적용 중인 설정을 볼 수 있습니다. Shift+왼쪽 클릭으로 현재 위치의 미니 패널을 엽니다."

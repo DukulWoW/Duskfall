@@ -873,6 +873,8 @@ L["AB_PATCH"] = "更新說明"
 L["AB_PATCH_TIP"] = "查看各版本的更新內容。"
 L["AB_FOOT"] = "免費的粉絲創作，與 Blizzard Entertainment 無關聯。保留所有權利。"
 L["AB_THANKS"] = "感謝 %s"
+L["AB_THANKS_TITLE"] = "感謝"
+L["AB_THANKS_SIVEON"] = "預設和此處強度的點子、測試"
 
 -- HDR tab --------------------------------------------------------------------------------------
 L["HDR_HELP_TIP"] = "HDR 畫面設定；說明中有設定指引。"
@@ -1053,7 +1055,7 @@ L["HELP_START_1"] = "Duskfall 會根據你所在的位置調整遊戲的伽瑪�
 L["HELP_START_2"] = "在你主動設定之前，畫面不會改變。開啟 [[tab:places|地點]]，移動滑桿，你所在的地點從此就有了自己的畫面效果。其他地點仍保持原樣。"
 L["HELP_START_3"] = "視窗開啟時會顯示目前位置。右側的 |cffffd100我的地點|r 列出你設定過的所有地點；點擊任意一項即可調整。"
 L["HELP_START_4"] = "想在調整時看到整個畫面？|cffffd100迷你面板|r 可以將視窗切換為只有滑桿的小面板。"
-L["HELP_START_5"] = "圖示說明：{pic:Icons\\gamma} 伽瑪提亮中間調，不會讓黑色發灰。{pic:Icons\\brightness} 亮度提亮全部，包括暗部。{pic:Icons\\contrast} 對比拉開明暗差距。{pic:Icons\\bloom} 泛光是明亮物體周圍的光暈。在簡易模式中，{pic:Icons\\place} 地點、{pic:Icons\\time} 時段、{pic:Icons\\weather} 天氣和 {pic:Icons\\inside} 室內或室外決定滑桿顯示哪項設定。滑鼠停在圖示上可查看名稱。"
+L["HELP_START_5"] = "圖示說明：\n• {pic:Icons\\gamma}  伽瑪：提亮中間調，不會讓黑色發灰\n• {pic:Icons\\brightness}  亮度：提亮全部，包括暗部\n• {pic:Icons\\contrast}  對比：拉開明暗差距\n• {pic:Icons\\bloom}  泛光：明亮物體周圍的光暈\n• {pic:Icons\\place}  地點（簡易模式）\n• {pic:Icons\\time}  時段（簡易模式）\n• {pic:Icons\\weather}  天氣（簡易模式）\n• {pic:Icons\\inside}  室內或室外（簡易模式）\n滑鼠停在圖示上可查看名稱。"
 L["HELP_INDICATOR"] = "晝夜指示器"
 L["HELP_INDICATOR_1"] = "小地圖頂端的太陽或月亮就是遊戲的晝夜指示器。Duskfall 會在上面放一個自己的小圖示，像時鐘的時針一樣沿邊緣轉動。"
 L["HELP_INDICATOR_2"] = "|cffffd100點擊左鍵|r開啟 Duskfall，|cffffd100點擊右鍵|r開啟或關閉，|cffffd100Shift + 點擊右鍵|r開啟設定。將滑鼠停在上面，可以查看你所在位置正在生效的設定。Shift + 點擊左鍵可開啟目前位置的迷你面板。"

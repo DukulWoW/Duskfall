@@ -1799,42 +1799,12 @@ function UI.IconLabel(parent, key, size, title, tip, topic)
   return b
 end
 
--- Right-click menus (1.4.0, Dukul): the game's menu (MenuUtil) with our rounded border, gold at the
--- top left to Duskfall blue at the bottom right, as the window. The game reuses menu frames for
--- every addon and its own menus, so the border is one frame of ours laid over the menu (not a child
--- of it) and taken off the moment that menu hides. No border if the client gives no menu back.
-local menuEdge
+-- Right-click menus (1.4.0): every Duskfall menu opens here, the game's own (MenuUtil). A rounded
+-- gold-to-blue border laid over it was tried and dropped (Dukul: the game's square background showed
+-- around it); a menu of our own (BigNoteBox's) may come later, and then only this changes.
 function UI.ContextMenu(owner, gen)
   if not (MenuUtil and MenuUtil.CreateContextMenu) then return nil end
-  local menu = MenuUtil.CreateContextMenu(owner, gen)
-  if type(menu) ~= "table" or not menu.GetFrameLevel or not menu.HookScript then return menu end
-  if not menuEdge then
-    menuEdge = CreateFrame("Frame", nil, UIParent)
-    UI.RoundBox(menuEdge, { radius = 8, bottom = { 0, 0, 0, 0 }, top = { 0, 0, 0, 0 },
-      border = { 1, 0.82, 0, 0.9 }, sweep = true })
-    menuEdge:EnableMouse(false)
-  end
-  local e = menuEdge
-  e.menu = menu
-  e:ClearAllPoints()
-  e:SetPoint("TOPLEFT", menu, "TOPLEFT", 1, -1)
-  e:SetPoint("BOTTOMRIGHT", menu, "BOTTOMRIGHT", -1, 1)
-  e:SetFrameStrata(menu:GetFrameStrata())
-  e:SetFrameLevel(menu:GetFrameLevel() + 30)
-  e:Show()
-  if not menu.duskEdgeHooked then
-    menu.duskEdgeHooked = true
-    -- Fires for every later use of this frame too: it only ever hides our border, and only when the
-    -- border sits on this frame
-    menu:HookScript("OnHide", function(self)
-      if menuEdge and menuEdge.menu == self then
-        menuEdge.menu = nil
-        menuEdge:Hide()
-        menuEdge:ClearAllPoints()
-      end
-    end)
-  end
-  return menu
+  return MenuUtil.CreateContextMenu(owner, gen)
 end
 
 function UI.HelpIcon(parent, topic, title, text)
