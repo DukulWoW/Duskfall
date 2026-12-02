@@ -363,9 +363,18 @@ function P.Lift(k)
   return s
 end
 
+-- Rounded to the value's own step here, once (Dukul, 1.4.0: +0.10 at 75 % headroom is +0.075; the
+-- screen took 1.175 and showed 1.18 while the sliders rounded the change first and showed 1.17)
+local function round(k, x)
+  local ch = ns.Channels.byKey[k]
+  local m = 10 ^ ((ch and ch.decimals) or 0)
+  local n = math.floor(math.abs(x) * m + 0.5 + 1e-9) / m
+  return x < 0 and -n or n
+end
+
 function P.Adjust(k, x)
   if not x then return x end
   x = x * (1 + P.Scale())   -- strength here (D2): every value, lifts and lowering alike
-  if x <= 0 or not HEAD[k] then return x end
-  return x * P.Lift(k)
+  if x > 0 and HEAD[k] then x = x * P.Lift(k) end
+  return round(k, x)
 end
