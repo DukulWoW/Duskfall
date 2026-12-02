@@ -904,13 +904,17 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
 
   -- The Everywhere page has its own four (1.3.2, Dukul): bad weather, rain, snow, night; named as
   -- simple mode names them ("Everywhere in rain"), so rain / snow / night also show there
-  local everyAdd = {}
+  local everyAdd, EVERY_ADD_KEYS = {}, {}
   for i, a in ipairs({
+    -- 1.4.0 (Dukul): Always, no conditions; adds on top like the others (a plain Everywhere that
+    -- competed would lose to every place and stop presets for its values everywhere)
+    { {}, "PL_EVERY_ALWAYS", "PL_EVERY_ALWAYS_TIP", nil },
     { { "weather" }, "PL_EVERY_BAD", "PL_EVERY_BAD_TIP", "PL_EVERY_NAME_BAD" },
     { { "weather:rain" }, "PL_EVERY_RAIN", "PL_EVERY_RAIN_TIP", "SP_WX_RAIN" },
     { { "weather:snow" }, "PL_EVERY_SNOW", "PL_EVERY_SNOW_TIP", "SP_WX_SNOW" },
     { { "time:night" }, "PL_EVERY_NIGHT", "PL_EVERY_NIGHT_TIP", "SP_AT_NIGHT" },
   }) do
+    EVERY_ADD_KEYS[i] = a[2]
     local b = UI.Button(detail, L[a[2]], 90, function() quickAdd(a[1], a[4], true) end)
     if i == 1 then b:SetPoint("BOTTOMLEFT", detail, "BOTTOMLEFT", 0, 10)
     else b:SetPoint("LEFT", everyAdd[i - 1], "RIGHT", 8, 0) end
@@ -925,8 +929,24 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
     if w <= 0 then return end
     local each = math.floor((w - 2 * 8) / 3)
     for _, b in ipairs({ addAny, addIn, addNight }) do b:SetWidth(each) end
-    local each4 = math.floor((w - 3 * 8) / 4)
-    for _, b in ipairs(everyAdd) do b:SetWidth(each4) end
+    -- Five buttons (1.4.0): each as wide as its label needs, the room left shared out evenly, so
+    -- "+ Schlechtes Wetter" fits beside "+ Regen" (Dukul: worried it would not fit)
+    local need, total = {}, 0
+    for i, b in ipairs(everyAdd) do
+      -- measured at full size: wide first, so the label is not shrunk from an earlier fit
+      b:SetWidth(400)
+      b:SetText(L[EVERY_ADD_KEYS[i]])
+      local fs = b:GetFontString()
+      need[i] = math.ceil((fs and fs:GetUnboundedStringWidth() or 60) + 24)
+      total = total + need[i]
+    end
+    local spare = math.max(0, (w - (#everyAdd - 1) * 8) - total)
+    for i, b in ipairs(everyAdd) do
+      local bw = need[i] + math.floor(spare / #everyAdd)
+      if total > w - (#everyAdd - 1) * 8 then bw = math.floor((w - (#everyAdd - 1) * 8) * need[i] / total) end
+      b:SetWidth(bw)
+      b:SetText(L[EVERY_ADD_KEYS[i]])   -- fitted again to its final width
+    end
   end
   detail:HookScript("OnSizeChanged", sizeAdd)
   sizeAdd()
