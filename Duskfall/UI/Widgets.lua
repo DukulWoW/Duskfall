@@ -1729,11 +1729,20 @@ function UI.LightSlider(parent, width, o)
   trackHot:SetAllPoints(track)
   trackHot:SetColorTexture(1, 0.9, 0.6, 0.14)
   trackHot:SetBlendMode("ADD")
+  -- and over the rounded ends (Dukul's screenshot: the caps stayed dark)
+  local hotCaps = {}
+  for _, side in ipairs({ "LEFT", "RIGHT" }) do
+    local c = cap(trackHot, side, 4, 8, "ARTWORK", 4)
+    c:SetVertexColor(1, 0.9, 0.6, 0.14)
+    c:SetBlendMode("ADD")
+    hotCaps[#hotCaps + 1] = c
+  end
   local dragging = false
   local function hot()
     local on = sl:IsEnabled() and (dragging or sl:IsMouseOver())
     thumbHot:SetShown(on)
     trackHot:SetShown(on)
+    for _, c in ipairs(hotCaps) do c:SetShown(on) end
   end
   hot()
   sl:SetScript("OnEnter", hot)
