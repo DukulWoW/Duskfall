@@ -280,7 +280,8 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
         local parts, yours, names, totals = hereInfo(id)
         if #parts > 0 then
           -- "Recommended: Silverpine Forest * Night" (a bullet between the names)
-          lines[#lines + 1] = "|cffffd100" .. L[ns.PRESETS[id].nameKey] .. ":|r   |cffffffff"
+          -- the preset's icon in place of its name (Dukul, 1.4.0: Assets/Icons/<id>; the name is in the hover)
+          lines[#lines + 1] = UI.IconText(id, 1, 0.82, 0, 16) .. "  |cffffffff"
             .. table.concat(names, "  \226\128\162  ") .. "|r"
           breakdown[#breakdown + 1] = L[ns.PRESETS[id].nameKey]
           for _, part in ipairs(parts) do breakdown[#breakdown + 1] = "   " .. part end
