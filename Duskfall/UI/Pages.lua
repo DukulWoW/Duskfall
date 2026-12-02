@@ -1123,7 +1123,8 @@ local function buildReport(p)
   local s2 = step("REP_STEP2", 170)
   s2:SetPoint("LEFT", d1, "RIGHT", 12, 0)
   local copy = UI.Button(p, L["REP_COPY"], 96, function(self)
-    UI.Copy(L["REP_BTN"], table.concat(lines, "\n"), self)
+    -- In a code block (Dukul, 1.4.0): Discord and GitHub show it as plain lines, nothing to add by hand
+    UI.Copy(L["REP_BTN"], "```\n" .. table.concat(lines, "\n") .. "\n```", self)   --noloc
   end, 26)
   copy:SetKind("main")
   copy:SetPoint("LEFT", s2, "RIGHT", 8, 0)
