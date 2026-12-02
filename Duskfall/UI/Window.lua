@@ -263,6 +263,7 @@ local function build()
     local top = f:GetFrameLevel()
     for _, child in ipairs({ f:GetChildren() }) do
       if child ~= badge and child ~= f.advCheck and child ~= f.helpBtn and child ~= f.closeBtn
+        and child ~= f.shareBtn
         and child ~= f.snowLayer
         and child:GetFrameLevel() > top then
         top = child:GetFrameLevel()
@@ -272,6 +273,7 @@ local function build()
     if f.snowLayer then f.snowLayer:SetFrameLevel(top + 4) end   -- winter: over the border, under the badge
     if f.advCheck then raise(f.advCheck, top + 5) end
     if f.helpBtn then f.helpBtn:SetFrameLevel(top + 5) end
+    if f.shareBtn then f.shareBtn:SetFrameLevel(top + 5) end
     if f.closeBtn then f.closeBtn:SetFrameLevel(top + 5) end
   end
   badge.Lift = liftBadge
