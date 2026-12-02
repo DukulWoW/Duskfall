@@ -228,7 +228,7 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
   controls[#controls + 1] = scale
   local hIcon = hcard:CreateTexture(nil, "ARTWORK")
   hIcon:SetSize(22, 22)
-  hIcon:SetPoint("TOPLEFT", hcard, "TOPLEFT", 14, -14)
+  hIcon:SetPoint("TOPLEFT", hcard, "TOPLEFT", 14, -10)   -- content centred top to bottom (Dukul)
   hIcon:SetTexture(UI.ICONS .. "here")
   hIcon:SetVertexColor(1, 0.82, 0)
   local hPlace = UI.Label(hcard, "", "GameFontNormalHuge")
