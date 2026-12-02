@@ -54,6 +54,7 @@ UI\Simple.lua
 UI\Places.lua
 UI\SimpleStyles.lua
 UI\Styles.lua
+UI\PresetsTab.lua
 UI\HDR.lua
 UI\Broker.lua
 UI\StatusDisplay.lua

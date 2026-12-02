@@ -1,0 +1,236 @@
+-- Duskfall UI/PresetsTab.lua: the Presets tab, between Styles and HDR (C-09 step C, 1.4.0, Dukul).
+-- One card per preset (switch, what it holds, what it changes where you stand), a notice when one of
+-- the player's own settings stops presets for a value everywhere ("Make it add on top"), and the
+-- headroom switch with what it lets through for this baseline. The presets themselves:
+-- Core/Presets.lua; the layer: Core/Resolver.lua.
+local ADDON, ns = ...
+local L = ns.L
+local UI, W, C, D = ns.UI, ns.Window, ns.Channels, ns.Detect
+local P = ns.Presets
+
+-- "G +0.08  B +2" for a preset setting, after headroom (what it really adds)
+local function valuesText(look)
+  local out = {}
+  for _, ch in ipairs(C.list) do
+    local x = look.values and tonumber(look.values[ch.key])
+    if x then
+      local d = tonumber(C.Format(ch.key, P.Adjust(ch.key, x))) or 0
+      if d ~= 0 then out[#out + 1] = ch.short .. " " .. (d > 0 and "+" or "") .. C.Format(ch.key, d) end
+    end
+  end
+  return table.concat(out, "  ")
+end
+
+-- A player setting's name as the places list gives it
+local function lookName(look)
+  local SP = ns.SimplePlaces
+  return (SP and SP.LookLabel and SP.LookLabel(look)) or look.name or "?"
+end
+
+-- The player's own settings that stop presets for a value everywhere: on, for this character, not
+-- adding on top, no active Where and no active When. Returns { look, channels = { labels } } or nil.
+local function blocker()
+  local style = ns.Resolver.ActiveStyle()
+  for _, look in ipairs(style.looks) do
+    if look.on ~= false and not look.stack and ns.ScopeOf(look.scope, ns.charKey) then
+      local scoped = false
+      for _, s in ipairs(look.where or {}) do if s:sub(1, 1) ~= "~" then scoped = true end end
+      for _, s in ipairs(look.when or {}) do if s:sub(1, 1) ~= "~" then scoped = true end end
+      if not scoped then
+        local chans = {}
+        for _, ch in ipairs(C.list) do
+          if look.values and look.values[ch.key] ~= nil then chans[#chans + 1] = ch.label end
+        end
+        if #chans > 0 then return { look = look, channels = chans } end
+      end
+    end
+  end
+  return nil
+end
+
+-- Turn a setting into one that adds on top (fixed values become changes, the screen stays the same
+-- where it wins), as the Look editor's switch does.
+local function makeStack(look)
+  if look.absolute then
+    local base = ns.db.baseline or {}
+    for _, ch in ipairs(C.list) do
+      local x = look.values and tonumber(look.values[ch.key])
+      if x ~= nil then look.values[ch.key] = tonumber(C.Format(ch.key, x - (base[ch.key] or 0))) end
+    end
+    look.absolute = false
+  end
+  look.stack = true
+  D.Evaluate("edit")
+end
+
+-- Where you stand: what preset `id` changes, and which of its values your own settings decide
+local function hereText(id)
+  local st = D.state
+  local src, parts, yours = st.source or {}, {}, {}
+  for _, c in ipairs(st.cands or {}) do
+    local look = c.look
+    if c.preset and look.preset == id then
+      local counts = false
+      if c.stack then
+        counts = (c.share or 1) > 0
+      else
+        for _, ch in ipairs(C.list) do
+          local k = ch.key
+          if look.values[k] ~= nil then
+            if src[k] == look then counts = true
+            elseif src[k] and not src[k].preset then yours[src[k]] = yours[src[k]] or {} table.insert(yours[src[k]], ch.label) end
+          end
+        end
+      end
+      if counts then
+        local v = valuesText(look)
+        if v ~= "" then parts[#parts + 1] = look.label .. ": " .. v end
+      end
+    end
+  end
+  local s = #parts > 0 and L["PRE_HERE"]:format(table.concat(parts, "   ")) or ("|cff9d9d9d" .. L["PRE_NOTHING"] .. "|r")
+  for look, chans in pairs(yours) do
+    s = s .. "   |cffff9f40" .. L["PRE_YOURS_HERE"]:format(lookName(look), table.concat(chans, ", ")) .. "|r"
+  end
+  return s
+end
+
+-- "37 zones, Night, Dusk, Dawn, Indoors, Dungeons and raids" and the full list for the hover
+local function contents(id)
+  local zones, other, seen, all = {}, {}, {}, {}
+  for _, look in ipairs(P.LooksOf(id)) do
+    all[#all + 1] = look.label .. "  |cff9d9d9d" .. valuesText(look) .. "|r"
+    local z = look.where and look.where[1] and look.where[1]:match("^zone:(%d+)$")
+    if z then zones[z] = true
+    elseif not seen[look.label] then
+      seen[look.label] = true
+      other[#other + 1] = look.label
+    end
+  end
+  local n = 0
+  for _ in pairs(zones) do n = n + 1 end
+  local line = {}
+  if n > 0 then line[1] = L["PRE_N_ZONES"]:format(n) end
+  for _, o in ipairs(other) do line[#line + 1] = o end
+  return table.concat(line, ", "), all
+end
+
+W.AddTab("presets", L["TAB_PRESETS"], function(page)
+  UI.Glow(page, nil, 0.8)
+  local FULL_W = 728
+  local controls = {}
+  local function refresh() for _, c in ipairs(controls) do if c.Refresh then c:Refresh() end end end
+
+  local title = UI.Label(page, L["TAB_PRESETS"], "GameFontNormalHuge")
+  title:SetPoint("TOPLEFT", page, "TOPLEFT", 14, -14)
+  local intro = UI.Label(page, L["PRE_INTRO"])
+  intro:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
+  intro:SetWidth(FULL_W)
+  intro:SetTextColor(0.7, 0.7, 0.7)
+
+  -- The notice (only when one of your settings stops presets for a value everywhere)
+  local notice = CreateFrame("Frame", nil, page)
+  notice:SetPoint("TOPLEFT", page, "TOPLEFT", 12, -72)
+  notice:SetSize(FULL_W, 40)
+  notice:SetFrameLevel(page:GetFrameLevel())
+  UI.RoundBox(notice, { radius = 8, bottom = { 0.12, 0.05, 0.01, 0.55 }, top = { 0.3, 0.14, 0.04, 0.45 },
+    border = { 1, 0.6, 0.25, 0.5 } })
+  local nText = UI.Label(notice, "", "GameFontHighlight")
+  nText:SetPoint("LEFT", notice, "LEFT", 14, 0)
+  nText:SetPoint("RIGHT", notice, "RIGHT", -190, 0)
+  nText:SetWordWrap(true)
+  nText:SetTextColor(1, 0.8, 0.6)
+  local current
+  local nBtn = UI.Button(notice, L["PRE_MAKE_STACK"], 168, function()
+    local look = current and current.look
+    if not look then return end
+    UI.Confirm(L["PRE_STACK_Q"]:format(lookName(look)), function() makeStack(look) refresh() end)
+  end, 24)
+  nBtn:SetPoint("RIGHT", notice, "RIGHT", -12, 0)
+  UI.Tooltip(nBtn, L["PRE_MAKE_STACK"], L["PRE_MAKE_STACK_TIP"])
+  notice.Refresh = function()
+    current = blocker()
+    notice:SetShown(current ~= nil)
+    if current then
+      nText:SetText(L["PRE_BLOCKED"]:format(lookName(current.look), table.concat(current.channels, ", ")))
+    end
+  end
+  controls[#controls + 1] = notice
+
+  -- One card per preset
+  local y = -124
+  for _, id in ipairs(ns.PRESET_ORDER) do
+    local pre = ns.PRESETS[id]
+    local card = UI.Card(page, 12, y, FULL_W, 128)
+    local name = UI.Label(card, L[pre.nameKey], "GameFontNormalLarge")
+    name:SetPoint("TOPLEFT", card, "TOPLEFT", 16, -14)
+    local tip = UI.Label(card, L[pre.tipKey])
+    tip:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -6)
+    tip:SetPoint("RIGHT", card, "RIGHT", -150, 0)
+    tip:SetTextColor(0.82, 0.82, 0.82)
+    local note = UI.Label(card, pre.noteKey and L[pre.noteKey] or "")
+    note:SetPoint("TOPLEFT", tip, "BOTTOMLEFT", 0, -3)
+    note:SetTextColor(0.6, 0.6, 0.6)
+    -- What it holds; hover for every setting with its values
+    local holds = CreateFrame("Frame", nil, card)
+    holds:SetPoint("TOPLEFT", note, "BOTTOMLEFT", 0, -6)
+    holds:SetSize(FULL_W - 180, 16)
+    local hText = UI.Label(holds, "", "GameFontHighlightSmall")
+    hText:SetAllPoints()
+    hText:SetWordWrap(false)
+    hText:SetTextColor(0.85, 0.75, 0.5)
+    holds:EnableMouse(true)
+    holds:SetScript("OnEnter", function(self)
+      local _, all = contents(id)
+      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+      GameTooltip:AddLine(L["PRE_CONTENTS_TIP"], 1, 1, 1)
+      for _, line in ipairs(all) do GameTooltip:AddLine(line, 0.85, 0.85, 0.85) end
+      GameTooltip:Show()
+    end)
+    holds:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    local here = UI.Label(card, "", "GameFontHighlightSmall")
+    here:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 16, 14)
+    here:SetPoint("RIGHT", card, "RIGHT", -16, 0)
+    here:SetWordWrap(false)
+    local sw = UI.Switch(page, { label = L[pre.nameKey], big = true, tip = L["PRE_SWITCH_TIP"],
+      get = function() return P.IsOn(id) end,
+      set = function(v) P.Set(id, v) refresh() end })
+    sw:SetPoint("TOPRIGHT", card, "TOPRIGHT", -24, -16)
+    controls[#controls + 1] = sw
+    card.Refresh = function()
+      hText:SetText((contents(id)))
+      here:SetText(P.IsOn(id) and hereText(id) or "")
+    end
+    controls[#controls + 1] = card
+    y = y - 128 - 12
+  end
+
+  -- Headroom
+  local hc = UI.Card(page, 12, y, FULL_W, 80)
+  local hT = UI.Label(hc, L["PRE_HEADROOM"], "GameFontNormalLarge")
+  hT:SetPoint("TOPLEFT", hc, "TOPLEFT", 16, -14)
+  local hD = UI.Label(hc, L["PRE_HEAD_DESC"])
+  hD:SetPoint("LEFT", hT, "RIGHT", 12, -1)
+  hD:SetTextColor(0.68, 0.68, 0.68)
+  local hLine = UI.Label(hc, "", "GameFontHighlightSmall")
+  hLine:SetPoint("TOPLEFT", hT, "BOTTOMLEFT", 0, -10)
+  hLine:SetTextColor(0.85, 0.75, 0.5)
+  local hsw = UI.Switch(page, { label = L["HDR_USE"], tipTitle = L["PRE_HEADROOM"], tip = L["PRE_HEADROOM_TIP"],
+    get = function() return ns.cfg.presetHeadroom ~= false end,
+    set = function(v) ns.cfg.presetHeadroom = v and true or false D.Evaluate("edit") refresh() end })
+  hsw:SetPoint("TOPRIGHT", hc, "TOPRIGHT", -24, -16)
+  controls[#controls + 1] = hsw
+  hc.Refresh = function()
+    local base, parts = ns.db.baseline or {}, {}
+    for _, k in ipairs({ "gamma", "brightness" }) do
+      local ch = C.byKey[k]
+      parts[#parts + 1] = L["PRE_HEAD_ONE"]:format(ch.label, C.Format(k, base[k] or 0), math.floor(P.Lift(k) * 100 + 0.5))
+    end
+    hLine:SetText(L["PRE_HEAD_BASE"] .. "  " .. table.concat(parts, "     "))
+  end
+  controls[#controls + 1] = hc
+
+  page:HookScript("OnShow", refresh)
+  ns.Listen("EVALUATED", function() if page:IsVisible() then refresh() end end)
+  refresh()
+end)
