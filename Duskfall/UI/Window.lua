@@ -90,6 +90,7 @@ local function statusText()
   if not ns.cfg.enabled then onoff = "|cffff4040" .. L["WIN_OFF"] .. "|r   " end
   return onoff .. L["PL_STYLE"]:format("|cffc0c0c0" .. (style.name or "?") .. "|r") .. "     "
     .. L["WIN_HERE"]:format("|cffc0c0c0" .. place .. "|r") .. "     " .. table.concat(vals, "  ")
+    .. (UI.HDROn() and ("   " .. UI.HDRText(12)) or "")   -- HDR on (1.4.0, Dukul)
 end
 
 function W.UpdateTitle()

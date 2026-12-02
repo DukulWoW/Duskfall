@@ -1779,6 +1779,16 @@ function UI.IconText(key, r, g, b)
   return string.format("|T%s%s:0:0:0:0:64:64:0:64:0:64:%d:%d:%d|t", UI.ICONS, key,
     math.floor((r or 0.85) * 255), math.floor((g or 0.85) * 255), math.floor((b or 0.85) * 255))
 end
+-- HDR (1.4.0, Dukul's badge Assets/Icons/hdr: gold on dark, 2:1, drawn as it is). UI.HDROn(): the
+-- game's HDR output is on. UI.HDRText(h): the badge in text, h px high.
+function UI.HDROn()
+  local ok, v = pcall(C_CVar.GetCVar, "HDROutput")   --noloc
+  return ok and tonumber(v) ~= nil and tonumber(v) ~= 0
+end
+function UI.HDRText(h)
+  h = h or 12
+  return string.format("|T%shdr:%d:%d:0:0:64:64:0:64:16:48|t", UI.ICONS, h, h * 2)
+end
 -- A value's short name for value text: its icon (ch.short stays for chat and broker bars)
 function UI.ShortIcon(key, r, g, b) return UI.IconText(key, r, g, b) end
 

@@ -215,6 +215,24 @@ local function buildAdvanced(p)
   -- its settings where you stand. Only in memory: Stop or a reload ends it.
   local TRY_H = 176   -- the description takes two lines
   local tc = card(p, 12, -138, FULL_W, TRY_H, L["TRY_TITLE"], nil, controls)
+  -- The HDR badge beside the title when the pasted report was made with HDR on (Dukul, 1.4.0)
+  local hdrMark = CreateFrame("Frame", nil, p)
+  hdrMark:SetSize(36, 18)
+  hdrMark:SetPoint("TOPLEFT", tc, "TOPLEFT", 16, -14)
+  local hdrTex = hdrMark:CreateTexture(nil, "ARTWORK")
+  hdrTex:SetAllPoints()
+  hdrTex:SetTexture(UI.ICONS .. "hdr")
+  hdrTex:SetTexCoord(0, 1, 16 / 64, 48 / 64)
+  hdrMark:EnableMouse(true)
+  hdrMark:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(L["TRY_HDR"], 1, 1, 1)
+    GameTooltip:AddLine(L["TRY_HDR_TIP"], 0.8, 0.8, 0.8, true)
+    if not UI.HDROn() then GameTooltip:AddLine(L["TRY_HDR_YOURS_OFF"], 1, 0.62, 0.25, true) end
+    GameTooltip:Show()
+  end)
+  hdrMark:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  hdrMark:Hide()
   local tDesc = UI.Label(tc, L["TRY_DESC"], "GameFontHighlightSmall")
   tDesc:SetPoint("TOPLEFT", tc, "TOPLEFT", 16, -40)
   tDesc:SetWidth(FULL_W - 32)
@@ -239,13 +257,34 @@ local function buildAdvanced(p)
   local hint = UI.Label(field, L["TRY_PASTE"], "GameFontHighlightSmall")
   hint:SetPoint("TOPLEFT", field, "TOPLEFT", 8, -6)
   hint:SetTextColor(0.45, 0.45, 0.45)
-  edit:SetScript("OnTextChanged", function(self) hint:SetShown(self:GetText() == "") end)
+  local function placeMark(on)
+    hdrMark:SetShown(on)
+    if on then
+      -- after the title's text
+      local regions = { tc:GetRegions() }
+      for _, r in ipairs(regions) do
+        if r.GetText and r:GetText() == L["TRY_TITLE"] then
+          hdrMark:ClearAllPoints()
+          hdrMark:SetPoint("LEFT", r, "RIGHT", 10, 0)
+        end
+      end
+    end
+  end
+  edit:SetScript("OnTextChanged", function(self)
+    local t = self:GetText() or ""
+    hint:SetShown(t == "")
+    local a = ns.TryReport.Active()
+    placeMark((a and a.hdr) or t:find("HDROutput=1", 1, true) ~= nil)   --noloc
+  end)
   field:EnableMouse(true)
   field:SetScript("OnMouseDown", function() edit:SetFocus() end)
   local TR = ns.TryReport
   local status = UI.Label(tc, "", "GameFontHighlightSmall")
-  status:SetPoint("TOPLEFT", field, "BOTTOMLEFT", 2, -6)
+  -- in the middle between the field and the card's bottom edge (Dukul)
+  status:SetPoint("TOPLEFT", field, "BOTTOMLEFT", 2, 0)
+  status:SetPoint("BOTTOM", tc, "BOTTOM", 0, 2)
   status:SetWidth(BOX_W)
+  status:SetJustifyV("MIDDLE")
   status:SetWordWrap(false)
   local tryBtn, stopBtn, theirs
   tryBtn = UI.Button(p, L["TRY_BTN"], 84, function()
@@ -1123,8 +1162,13 @@ local function buildReport(p)
   local s2 = step("REP_STEP2", 170)
   s2:SetPoint("LEFT", d1, "RIGHT", 12, 0)
   local copy = UI.Button(p, L["REP_COPY"], 96, function(self)
-    -- In a code block (Dukul, 1.4.0): Discord and GitHub show it as plain lines, nothing to add by hand
-    UI.Copy(L["REP_BTN"], "```\n" .. table.concat(lines, "\n") .. "\n```", self)   --noloc
+    -- In a code block (Dukul, 1.4.0): Discord and GitHub show it as plain lines, nothing to add by hand.
+    -- Above it, only in the copied text, a few lines to fill in (English: the posts are read in English)
+    local head = "**Monitor:** OLED / LED / other\n"   --noloc
+      .. "**HDR:** " .. (UI.HDROn() and "On" or "Off") .. "\n"   --noloc
+      .. "**Room:** dark / dim / bright\n"   --noloc
+      .. "**What looked wrong without Duskfall:** \n\n"   --noloc
+    UI.Copy(L["REP_BTN"], head .. "```\n" .. table.concat(lines, "\n") .. "\n```", self)   --noloc
   end, 26)
   copy:SetKind("main")
   copy:SetPoint("LEFT", s2, "RIGHT", 8, 0)

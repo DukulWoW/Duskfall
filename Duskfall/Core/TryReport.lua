@@ -83,6 +83,8 @@ function TR.Parse(text)
     elseif line:find("^strength here:") then
       local key, pct = line:match("^strength here:%s+(%S+)%s+([%+%-]?%d+)%%")
       if key and tonumber(pct) then r.scale[key] = tonumber(pct) / 100 end
+    elseif line:find("^cvars:") then
+      r.hdr = (tonumber(line:match("HDROutput=(%d+)")) or 0) ~= 0   --noloc
     elseif line:find("^style:") then
       r.clarity = tonumber(line:match("clarity=([%d%.]+)"))
       r.between = line:match("between=(%a+)")
