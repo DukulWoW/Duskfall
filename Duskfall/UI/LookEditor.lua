@@ -660,7 +660,7 @@ function E.Create(parent, hooks)
 
   local addHere = UI.Button(col1, L["LE_ADD_HERE"], 150, function(self)
     if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
-    MenuUtil.CreateContextMenu(self, function(_, root)
+    UI.ContextMenu(self, function(_, root)
       local env = S.Snapshot()
       local any = false
       for _, kind in ipairs({ "sub", "zone", "instance" }) do
@@ -676,7 +676,7 @@ function E.Create(parent, hooks)
   addHere:SetPoint("TOPLEFT", wArea, "BOTTOMLEFT", 0, -6)
   local addType = UI.Button(col1, L["LE_ADD_TYPE"], 150, function(self)
     if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
-    MenuUtil.CreateContextMenu(self, function(_, root)
+    UI.ContextMenu(self, function(_, root)
       for _, key in ipairs(ITYPES) do
         root:CreateButton(ns.PlaceUI.placeName(key), function() addWhere(key) end)
       end

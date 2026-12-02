@@ -281,7 +281,7 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
         row:SetScript("OnMouseUp", function(self, button)
           if button ~= "RightButton" or not row.look or not (MenuUtil and MenuUtil.CreateContextMenu) then return end
           local look = row.look
-          MenuUtil.CreateContextMenu(self, function(_, root)
+          UI.ContextMenu(self, function(_, root)
             root:CreateTitle(look.label or "?")
             root:CreateButton(L["PRE_OWN"], makeOwn)
             local on = P.RowOn(id, look.key)

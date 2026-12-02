@@ -399,7 +399,7 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
   -- values, delete; on a preset's grey row: Make it my own, switch it off in the preset
   local function lookMenu(owner, look, isPreset)
     if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
-    MenuUtil.CreateContextMenu(owner, function(_, root)
+    UI.ContextMenu(owner, function(_, root)
       root:CreateTitle(look.name or "?")
       if isPreset then
         root:CreateButton(L["PRE_OWN"], function()
@@ -476,7 +476,7 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
         if subParts(k) == id then used = used + n end
       end
     end
-    MenuUtil.CreateContextMenu(owner, function(_, root)
+    UI.ContextMenu(owner, function(_, root)
       root:CreateTitle(e.name)
       root:CreateButton(L["PL_M_SIMPLE"], function()
         W.SetAdvanced(false)

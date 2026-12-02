@@ -950,7 +950,7 @@ function SP.Create(parent, hooks)
 
   local function removeMenu(owner, look)
     if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
-    MenuUtil.CreateContextMenu(owner, function(_, root)
+    UI.ContextMenu(owner, function(_, root)
       root:CreateTitle(lookLabel(look))
       -- The same clipboard as the Look editor's Copy / Paste values (ns.valueClip)
       root:CreateButton(L["COPY_VALUES"], function() copyValues(look) end)

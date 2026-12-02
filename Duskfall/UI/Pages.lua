@@ -706,7 +706,7 @@ local function buildCharacters(p)
   end
   local function targetMenu(owner, copy)
     if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
-    MenuUtil.CreateContextMenu(owner, function(_, root)
+    UI.ContextMenu(owner, function(_, root)
       if not copy then root:CreateButton(L["SCOPE_GLOBAL"], function() apply("global") end) end
       local list = {}
       for guid, c in pairs(ns.db.chars) do

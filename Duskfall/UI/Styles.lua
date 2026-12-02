@@ -176,7 +176,7 @@ W.AddTab("styles", L["TAB_STYLES"], function(tab)
   -- Right-click on a Style (1.4.0, Dukul): use it, duplicate, rename, export, delete
   styleMenu = function(owner, st)
     if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
-    MenuUtil.CreateContextMenu(owner, function(_, root)
+    UI.ContextMenu(owner, function(_, root)
       root:CreateTitle(st.name or "?")
       if st ~= R.ActiveStyle() and ns.UseStyle then
         root:CreateButton(L["ST_M_USE"], function() ns.UseStyle(st) changed("style") refresh(true) end)
