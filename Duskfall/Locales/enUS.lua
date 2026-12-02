@@ -1087,6 +1087,7 @@ L["PN_140_09"] = "The welcome offers the Recommended preset instead of the start
 L["PN_140_10"] = "Right-click menus: on places in Advanced Places (Open in Simple mode, new settings, paste values, forget), on their settings (on / off, open, duplicate, copy and paste values, delete), on presets' settings and on Styles (use, duplicate, rename, export, delete)."
 L["PN_140_11"] = "Switching between Simple and Advanced keeps the tab you are on (it jumped to Places)."
 L["PN_140_12"] = "Icons for Gamma, Brightness, Contrast and Bloom instead of their letters in Duskfall's own windows, and for place, time, weather and indoors in Simple mode; hover one for its name, Help > Getting started explains them."
+L["PN_140_13"] = "Strength here showed -6%, -11% ... when lowered (and -101% at the end); the quick Light slider could set Brightness one point too low when lowered."
 L["PN_133_03"] = "Settings > Baseline shows the new values as soon as you save them in Calibrate, or change your baseline any other way."
 L["PN_130_04"] = "Duskfall speaks Spanish, Korean, Japanese and Ukrainian too. Japanese and Ukrainian (the game has no client for them) are picked in Settings."
 L["PN_130_06"] = "Clarity: Contrast rises with the light, so a brighter screen stays crisp instead of grey. One slider per Style (Styles tab); new Styles start at half."

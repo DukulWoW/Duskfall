@@ -483,11 +483,11 @@ function SP.Create(parent, hooks)
   strEdit:SetJustifyH("CENTER")
   strEdit:Hide()
   local function pctText(s)
-    local n = math.floor(s * 100 + (s >= 0 and 0.5 or -0.5))
+    local n = P.Pct(s)
     return (n > 0 and "+" or "") .. n .. "%"
   end
   local function setStrength(s) P.SetScale(nil, s) end
-  local function stepBy(d) setStrength(math.floor((P.Scale() + d) * 20 + 0.5) / 20) end
+  local function stepBy(d) setStrength((P.Pct(P.Scale()) + d * 100) / 100) end
   strUp:SetScript("OnClick", function() stepBy(0.05) end)
   strDown:SetScript("OnClick", function() stepBy(-0.05) end)
   local function closeEdit()
@@ -498,7 +498,7 @@ function SP.Create(parent, hooks)
   strNum:SetScript("OnClick", function(_, button)
     if button == "RightButton" then setStrength(0) return end
     strText:Hide()
-    strEdit:SetText(tostring(math.floor(P.Scale() * 100 + (P.Scale() >= 0 and 0.5 or -0.5))))
+    strEdit:SetText(tostring(P.Pct(P.Scale())))
     strEdit:Show()
     strEdit:SetFocus()
     strEdit:HighlightText()

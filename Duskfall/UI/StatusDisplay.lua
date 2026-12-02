@@ -83,7 +83,9 @@ local function lightSet(x)
     look = look or SP.NewLook(sh)
     look.values = look.values or {}
     look.values.gamma = tonumber(string.format("%.2f", LIGHT.gamma * x))
-    look.values.brightness = math.floor(LIGHT.brightness * x + (x > 0 and 0.5 or -0.5))
+    -- rounded by size, then signed (1.4.0: -8.0000001 rounded down to -9)
+    local bv = LIGHT.brightness * x
+    look.values.brightness = (bv < 0 and -1 or 1) * math.floor(math.abs(bv) + 0.5)
   end
   D.ClearHolds()
   D.state.target = nil

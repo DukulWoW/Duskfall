@@ -1002,6 +1002,7 @@ L["PN_140_09"] = "L'accueil propose le préréglage recommandé au lieu du style
 L["PN_140_10"] = "Menus du clic droit : sur les lieux en mode avancé (ouvrir en mode simple, nouveaux réglages, coller des valeurs, oublier), sur leurs réglages (activer / désactiver, ouvrir, dupliquer, copier et coller des valeurs, supprimer), sur les réglages des préréglages et sur les styles (utiliser, dupliquer, renommer, exporter, supprimer)."
 L["PN_140_11"] = "Passer de simple à avancé garde l'onglet ouvert (il sautait vers Lieux)."
 L["PN_140_12"] = "Des icônes pour le gamma, la luminosité, le contraste et le flou lumineux au lieu de leurs lettres dans les fenêtres de Duskfall, et pour le lieu, le moment, la météo et l'intérieur en mode simple ; survolez-en une pour son nom, Aide > Premiers pas les explique."
+L["PN_140_13"] = "L'intensité ici affichait -6%, -11% ... en baissant (et -101% au bout) ; le curseur rapide Lumière pouvait mettre la luminosité un point trop bas en baissant."
 L["PN_133_03"] = "Paramètres > Référence affiche les nouvelles valeurs dès que vous les enregistrez dans l’étalonnage, ou que vous changez votre référence d’une autre façon."
 L["PN_130_04"] = "Duskfall parle aussi espagnol, coréen, japonais et ukrainien. Le japonais et l’ukrainien (le jeu n’a pas de client dans ces langues) se choisissent dans les Paramètres."
 L["PN_130_06"] = "Clarté : le contraste monte avec la lumière, pour qu’une image plus claire reste nette au lieu de grise. Un curseur par style (onglet Styles) ; les nouveaux styles commencent à la moitié."

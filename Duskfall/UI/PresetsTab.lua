@@ -234,7 +234,7 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
     end)
     holds:SetScript("OnLeave", function() GameTooltip:Hide() end)
     -- Strength here (D2; Siveon's idea): how much of the presets you get in this zone or instance
-    local pct = function(v) local n = math.floor(v * 100 + (v >= 0 and 0.5 or -0.5)) return (n > 0 and "+" or "") .. n .. "%" end
+    local pct = function(v) local n = P.Pct(v) return (n > 0 and "+" or "") .. n .. "%" end
     local scale = UI.Slider(page, 300, { label = L["PRE_SCALE"], min = -1, max = 1, step = 0.05, default = 0,
       fmt = pct, tip = L["PRE_SCALE_TIP"],
       get = function() return P.Scale() end,

@@ -227,10 +227,17 @@ function P.Scale(key)
   local t = key and ns.db and ns.db.presetScale
   return t and tonumber(t[key]) or 0
 end
+-- Whole percent, rounded by size then signed (-0.05 is -0.0500000001: rounding down gave -6 %)
+function P.Pct(s)
+  s = tonumber(s) or 0
+  local n = math.floor(math.abs(s) * 100 + 0.5)
+  return s < 0 and -n or n
+end
+
 function P.SetScale(key, s)
   key = key or hereKey
   if not key then return end
-  s = math.max(-1, math.min(1, tonumber(s) or 0))
+  s = math.max(-100, math.min(100, P.Pct(s))) / 100
   if math.abs(s) < 0.001 then s = nil end
   ns.db.presetScale = ns.db.presetScale or {}
   ns.db.presetScale[key] = s

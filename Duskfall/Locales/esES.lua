@@ -1002,6 +1002,7 @@ L["PN_140_09"] = "La bienvenida ofrece el ajuste predefinido recomendado en luga
 L["PN_140_10"] = "Menús con clic derecho: en los lugares en modo avanzado (abrir en modo sencillo, nuevos ajustes, pegar valores, olvidar), en sus ajustes (activar / desactivar, abrir, duplicar, copiar y pegar valores, borrar), en los ajustes de los predefinidos y en los estilos (usar, duplicar, renombrar, exportar, borrar)."
 L["PN_140_11"] = "Cambiar entre sencillo y avanzado mantiene la pestaña abierta (saltaba a Lugares)."
 L["PN_140_12"] = "Iconos para gamma, brillo, contraste y resplandor en lugar de sus letras en las ventanas de Duskfall, y para lugar, hora, tiempo e interior en modo sencillo; pasa el ratón para ver el nombre, Ayuda > Primeros pasos los explica."
+L["PN_140_13"] = "La intensidad aquí mostraba -6%, -11% ... al bajarla (y -101% al final); el control rápido de Luz podía dejar el brillo un punto demasiado bajo al bajarlo."
 L["PN_133_03"] = "Ajustes > Valores de referencia muestra los nuevos valores en cuanto los guardas en la calibración o cambias tus valores de referencia de otra forma."
 L["PN_130_04"] = "Duskfall también está disponible en español, coreano, japonés y ucraniano. El japonés y el ucraniano (el juego no tiene cliente en esos idiomas) se eligen en los Ajustes."
 L["PN_130_06"] = "Claridad: el contraste sube con la luz, para que una pantalla más clara siga nítida en lugar de gris. Un control por estilo (pestaña Estilos); los estilos nuevos empiezan en la mitad."
