@@ -73,8 +73,24 @@ local function makeStack(look)
   D.Evaluate("edit")
 end
 
--- Where you stand: what preset `id` changes, and which of its values your own settings decide
-local function hereText(id)
+-- "+0.08" values in green with their icons (the Here now card: what is in effect, as the live rows)
+local function greenValues(look)
+  local out = {}
+  for _, ch in ipairs(C.list) do
+    local x = look.values and tonumber(look.values[ch.key])
+    if x then
+      local d = tonumber(C.Format(ch.key, P.Adjust(ch.key, x))) or 0
+      if d ~= 0 then
+        out[#out + 1] = UI.ShortIcon(ch.key, 0.25, 1, 0.25) .. " |cff40ff40" .. (d > 0 and "+" or "") .. C.Format(ch.key, d) .. "|r"
+      end
+    end
+  end
+  return table.concat(out, "  ")
+end
+
+-- Where you stand: what preset `id` changes (its settings, as "Name +0.08"), and which of its values
+-- your own settings decide ({ [your look] = { value labels } })
+local function hereInfo(id)
   local st = D.state
   local src, parts, yours = st.source or {}, {}, {}
   for _, c in ipairs(st.cands or {}) do
@@ -93,18 +109,12 @@ local function hereText(id)
         end
       end
       if counts then
-        local v = valuesText(look)
-        if v ~= "" then parts[#parts + 1] = look.label .. ": " .. v end
+        local v = greenValues(look)
+        if v ~= "" then parts[#parts + 1] = "|cffffffff" .. look.label .. "|r  " .. v end
       end
     end
   end
-  -- Dukul's here icon in place of "Here:" (1.4.0; the line's hover names it)
-  local s = #parts > 0 and (UI.IconText("here", 0.75, 0.75, 0.75) .. " " .. table.concat(parts, "   "))   --noloc
-    or ("|cff9d9d9d" .. L["PRE_NOTHING"] .. "|r")
-  for look, chans in pairs(yours) do
-    s = s .. "   |cffff9f40" .. L["PRE_YOURS_HERE"]:format(lookName(look), table.concat(chans, ", ")) .. "|r"
-  end
-  return s
+  return parts, yours
 end
 
 -- Preset id's settings that change something where you stand (the Advanced list shows them green)
@@ -138,6 +148,7 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
   intro:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
   intro:SetWidth(FULL_W)
   intro:SetTextColor(0.7, 0.7, 0.7)
+  local function top() return ns.cfg.advanced and -50 or -72 end   -- under the title (and the intro)
   -- The main switch, top right as on Settings (Dukul): every preset on / off, each keeps its own
   local all = UI.Switch(page, { label = L["TAB_PRESETS"], big = true, labelLeft = true, tip = L["PRE_ALL_TIP"],
     get = function() return P.AllOn() end,
@@ -175,9 +186,83 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
   end
   controls[#controls + 1] = notice
 
+  -- Here now (1.4.0, Siveon: the presets felt hidden): where you stand, what the presets give you
+  -- here in green, and Strength here for this zone or instance. The Places box's look.
+  local HERE_H = 80
+  local hcard = CreateFrame("Frame", nil, page)
+  hcard:SetSize(FULL_W, HERE_H)
+  hcard:SetFrameLevel(page:GetFrameLevel())
+  UI.RoundBox(hcard, { radius = 10, bottom = { 0, 0, 0, 0.5 }, top = { 0.22, 0.17, 0.1, 0.4 },
+    border = { 1, 0.82, 0, 0.12 } })
+  local pct = function(v) local n = P.Pct(v) return (n > 0 and "+" or "") .. n .. "%" end
+  local scale = UI.Slider(page, 300, { label = L["PRE_SCALE"], min = -1, max = 1, step = 0.05, default = 0,
+    fmt = pct, tip = L["PRE_SCALE_TIP"],
+    get = function() return P.Scale() end,
+    onChange = function(v) P.SetScale(nil, v) end })
+  scale:SetPoint("RIGHT", hcard, "RIGHT", -16, -2)
+  controls[#controls + 1] = scale
+  local hIcon = hcard:CreateTexture(nil, "ARTWORK")
+  hIcon:SetSize(22, 22)
+  hIcon:SetPoint("TOPLEFT", hcard, "TOPLEFT", 14, -14)
+  hIcon:SetTexture(UI.ICONS .. "here")
+  hIcon:SetVertexColor(1, 0.82, 0)
+  local hPlace = UI.Label(hcard, "", "GameFontNormalHuge")
+  hPlace:SetPoint("LEFT", hIcon, "RIGHT", 8, 0)
+  hPlace:SetPoint("RIGHT", scale, "LEFT", -16, 0)
+  hPlace:SetWordWrap(false)
+  local hGives = UI.Label(hcard, "", "GameFontHighlight")
+  hGives:SetPoint("TOPLEFT", hIcon, "BOTTOMLEFT", 2, -8)
+  hGives:SetPoint("RIGHT", scale, "LEFT", -16, 0)
+  hGives:SetWordWrap(false)
+  local hYours = UI.Label(hcard, "", "GameFontHighlightSmall")
+  hYours:SetPoint("TOPLEFT", hGives, "BOTTOMLEFT", 0, -4)
+  hYours:SetPoint("RIGHT", scale, "LEFT", -16, 0)
+  hYours:SetWordWrap(false)
+  hYours:SetTextColor(1, 0.62, 0.25)
+  local hHover = CreateFrame("Frame", nil, hcard)
+  hHover:SetPoint("TOPLEFT", hcard, "TOPLEFT", 0, 0)
+  hHover:SetPoint("BOTTOMRIGHT", scale, "BOTTOMLEFT", -8, 0)
+  hHover:EnableMouse(true)
+  hHover:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:AddLine(hPlace:GetText() or "", 1, 1, 1)   -- in full, when the card cuts it off
+    GameTooltip:AddLine(L["PRE_HERE_TIP"], 0.8, 0.8, 0.8, true)
+    GameTooltip:Show()
+  end)
+  hHover:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  hcard.Refresh = function()
+    local env = D.state.env
+    local place = "?"
+    if env then
+      if env.instance then place = env.instanceName or "?"
+      elseif env.sub then place = (env.zoneName or "?") .. " > " .. env.sub
+      elseif env.zoneName then place = env.zoneName end
+    end
+    hPlace:SetText(place)
+    local anyOn, lines, yoursAll = false, {}, {}
+    for _, id in ipairs(ns.PRESET_ORDER) do
+      if P.IsOn(id) then
+        anyOn = true
+        local parts, yours = hereInfo(id)
+        if #parts > 0 then
+          lines[#lines + 1] = "|cffffd100" .. L[ns.PRESETS[id].nameKey] .. ":|r   " .. table.concat(parts, "     ")
+        end
+        for look, chans in pairs(yours) do
+          yoursAll[#yoursAll + 1] = L["PRE_YOURS_HERE"]:format(lookName(look), table.concat(chans, ", "))
+        end
+      end
+    end
+    if not P.AllOn() or not anyOn then hGives:SetText("|cff9d9d9d" .. L["PRE_OFF_HERE"] .. "|r")
+    elseif #lines == 0 then hGives:SetText("|cff9d9d9d" .. L["PRE_NOTHING_HERE"] .. "|r")
+    else hGives:SetText(table.concat(lines, "     ")) end
+    hYours:SetText((P.AllOn() and anyOn) and table.concat(yoursAll, "   ") or "")
+    scale:SetEnabled(P.AllOn() and anyOn and P.Here() ~= nil)
+  end
+  controls[#controls + 1] = hcard
+
   -- One card per preset. Advanced mode (C2, Dukul): the card grows and lists every setting of the
   -- preset with its own switch; the list scrolls inside the card, the page does not.
-  local SIMPLE_H = 168   -- 1.4.0 D2: room for the Strength here slider (+ the parts' switches); Advanced stretches
+  local SIMPLE_H = 124   -- the parts' switches (Strength here is on the Here now card); Advanced stretches
   local cards, lastCard = {}, nil
   local y = -124
   for _, id in ipairs(ns.PRESET_ORDER) do
@@ -227,22 +312,6 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
       controls[#controls + 1] = sw
       prev = sw
     end
-    -- Strength here (D2; Siveon's idea): how much of the presets you get in this zone or instance
-    local pct = function(v) local n = P.Pct(v) return (n > 0 and "+" or "") .. n .. "%" end
-    local scale = UI.Slider(page, 300, { label = L["PRE_SCALE"], min = -1, max = 1, step = 0.05, default = 0,
-      fmt = pct, tip = L["PRE_SCALE_TIP"],
-      get = function() return P.Scale() end,
-      onChange = function(v) P.SetScale(nil, v) end })
-    scale:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -16, 6)
-    controls[#controls + 1] = scale
-    local here = UI.Label(card, "", "GameFontHighlightSmall")
-    here:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 16, 14)
-    here:SetPoint("RIGHT", scale, "LEFT", -16, 0)
-    here:SetWordWrap(false)
-    local hereHover = CreateFrame("Frame", nil, card)
-    hereHover:SetAllPoints(here)
-    hereHover:EnableMouse(true)
-    UI.Tooltip(hereHover, L["WIN_STRIP_HERE"], L["PRE_HERE_TIP"])
     -- "Use it", not the name again (Dukul: the name showed twice); greyed while the main switch is off
     local sw = UI.Switch(page, { label = L["HDR_USE"], big = true, labelLeft = true, tip = L["PRE_SWITCH_TIP"],
       get = function() return P.IsOn(id) end,
@@ -254,7 +323,7 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
     -- green while it changes something here)
     local box = CreateFrame("Frame", nil, page, "WowScrollBoxList")
     box:SetPoint("TOPLEFT", holds, "BOTTOMLEFT", -4, -8)
-    box:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -30, 52)
+    box:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -30, 12)
     -- On the card, not the list: the list clips its children, which cut the bar off (Dukul's screenshot)
     local bar = CreateFrame("EventFrame", nil, card, "MinimalScrollBar")
     bar:SetPoint("TOPLEFT", box, "TOPRIGHT", 8, 0)
@@ -431,10 +500,8 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
       if not adv then bar:Hide() end
     end
     card.Refresh = function()
-      scale:SetEnabled(P.AllOn() and P.IsOn(id) and P.Here() ~= nil)
       sw:SetEnabled(P.AllOn())
       for _, g in ipairs(gsw) do g:SetEnabled(P.AllOn() and P.IsOn(id)) end
-      here:SetText((P.AllOn() and P.IsOn(id)) and hereText(id) or "")
       if box:IsShown() then
         live = (P.AllOn() and P.IsOn(id)) and liveSet(id) or {}
         fill()
@@ -452,8 +519,12 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
   local function place()
     local first = cards[1]
     if not first or not hc then return end
+    notice:ClearAllPoints()
+    notice:SetPoint("TOPLEFT", page, "TOPLEFT", 12, top())
+    hcard:ClearAllPoints()
+    hcard:SetPoint("TOPLEFT", page, "TOPLEFT", 12, top() - (notice:IsShown() and 52 or 0))
     first:ClearAllPoints()
-    first:SetPoint("TOPLEFT", page, "TOPLEFT", 12, notice:IsShown() and -124 or -72)
+    first:SetPoint("TOPLEFT", hcard, "BOTTOMLEFT", 0, -12)
     first:SetWidth(FULL_W)
     hc:ClearAllPoints()
     if ns.cfg.advanced then
@@ -483,6 +554,16 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
     set = function(v) ns.cfg.presetHeadroom = v and true or false D.Evaluate("edit") refresh() end })
   hsw:SetPoint("TOPRIGHT", hc, "TOPRIGHT", -24, -16)
   controls[#controls + 1] = hsw
+  -- Advanced: one line (title, what it lets through, switch), the description in the switch's hover
+  hc.Layout = function(adv)
+    hc:SetHeight(adv and 48 or 80)
+    hD:SetShown(not adv)
+    hLine:ClearAllPoints()
+    if adv then hLine:SetPoint("LEFT", hT, "RIGHT", 14, -1)
+    else hLine:SetPoint("TOPLEFT", hT, "BOTTOMLEFT", 0, -10) end
+    hsw:ClearAllPoints()
+    hsw:SetPoint("TOPRIGHT", hc, "TOPRIGHT", -24, adv and -11 or -16)
+  end
   hc.Refresh = function()
     local base, parts = ns.db.baseline or {}, {}
     for _, k in ipairs({ "gamma", "brightness" }) do
@@ -494,7 +575,10 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
   controls[#controls + 1] = hc
 
   local function layout()
-    for _, c in ipairs(cards) do c.Layout(ns.cfg.advanced and true or false) end
+    local adv = ns.cfg.advanced and true or false
+    for _, c in ipairs(cards) do c.Layout(adv) end
+    hc.Layout(adv)
+    intro:SetShown(not adv)
     refresh()
   end
   ns.Listen("MODE", function() layout() end)
