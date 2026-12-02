@@ -388,6 +388,12 @@ local function buildBaseline(p)
     local big = UI.Label(card, "", "GameFontHighlightHuge")
     big:SetPoint("TOPRIGHT", card, "TOPRIGHT", -16, -14)
     big:SetJustifyH("RIGHT")
+    -- The game's Gamma slider shows one decimal (Dukul, 1.4.0: 1.06 read "1.1" there): say so when
+    -- the baseline has more
+    local shows = UI.Label(card, "", "GameFontHighlightSmall")
+    shows:SetPoint("TOPRIGHT", big, "BOTTOMRIGHT", 0, -2)
+    shows:SetJustifyH("RIGHT")
+    shows:SetTextColor(1, 0.62, 0.25)
     local sl = UI.LightSlider(card, cardW - 24, { label = ch.label, labelW = 0, valueW = 0,
       min = ch.min, max = ch.max, step = BASE_STEP[k], mid = GAME_DEFAULT[k], from = g.from, to = g.to,
       get = function() return ns.db.baseline and ns.db.baseline[k] or GAME_DEFAULT[k] end,
@@ -398,7 +404,7 @@ local function buildBaseline(p)
         apply()
       end })
     sl:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 12, 10)
-    cards[i] = { big = big, slider = sl, key = k }
+    cards[i] = { big = big, slider = sl, key = k, shows = shows }
     if k == "gamma" then
       -- Black-lift tint (1.3.0, Dukul): for screens where Gamma does nothing (UI/BlackLift.lua)
       local lift = UI.Switch(card, { label = L["BL_LIFT"], tip = L["BL_LIFT_TIP"],
@@ -421,6 +427,8 @@ local function buildBaseline(p)
       if c.lift then c.lift:Refresh() end
       local v = ns.db.baseline and ns.db.baseline[c.key]
       c.big:SetText(v and C.Format(c.key, v) or "-")
+      local one = v and c.key == "gamma" and string.format("%.1f", v)
+      c.shows:SetText((one and math.abs(tonumber(one) - v) > 0.004) and L["BL_GAME_SHOWS"]:format(one) or "")
     end
   end
 
