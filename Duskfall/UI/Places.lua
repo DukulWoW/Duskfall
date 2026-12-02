@@ -809,6 +809,25 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
       row.info:SetTextColor(0.75, 0.75, 0.75)
     end
     local look = e.look
+    row.on:SetShown(not e.preset)
+    row.del:SetShown(not e.preset)
+    if e.preset then
+      -- A preset's setting: grey, no switch / Delete; a click copies it into your settings
+      row.name:SetText(GREY .. (look.name or "?") .. "|r")
+      row.info:SetText(detailText(look, selKey))
+      local ptag = GREY .. L["PL_TAG_PRESET"] .. "|r"
+      if e.active then ptag = "|cff40ff40" .. L["PL_TAG_ACTIVE"] .. "|r  " .. ptag end
+      row.tag:SetText(ptag)
+      row.sel:Hide()
+      row:SetScript("OnClick", function()
+        UI.Confirm(L["PRE_OWN_Q"]:format(look.name or "?"), function()
+          local mine = ns.Presets.MakeOwn(look)
+          changed("places")
+          openEditor(mine)
+        end)
+      end)
+      return
+    end
     local name = look.name or "?"
     if e.placeOff then name = name .. GREY .. "  " .. L["PL_PLACE_OFF"] .. "|r" end
     row.name:SetText(name)
@@ -944,6 +963,13 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
       if uses then
         rows[#rows + 1] = { look = look, placeOff = off, active = activeL[look], matching = matching[look] }
         if look == selLook then stillThere = true end
+      end
+    end
+    -- The presets' settings for this place, grey, after yours (C-09 step D): click = Make it my own
+    for _, look in ipairs(ns.Presets and ns.Presets.Looks() or {}) do
+      local uses, off = usesPlace(look, selKey)
+      if uses and not off then
+        rows[#rows + 1] = { look = look, preset = true, active = activeL[look], matching = matching[look] }
       end
     end
     if selLook and not stillThere then selLook = nil end

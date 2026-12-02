@@ -133,10 +133,20 @@ local function gapCands(style, env, guid)
 end
 
 function R.Adds(cands, k)
-  local sum = 0
+  local sum, mine = 0, nil
   for _, c in ipairs(cands or {}) do
     local x = c.stack and c.look.values and tonumber(c.look.values[k])
-    if x and c.preset then x = ns.Presets.Adjust(k, x) end
+    if x and c.preset then
+      -- A setting of the player's with the same shape that sets k wins over the preset's (step D: the
+      -- Simple Everywhere at night page; otherwise both would add on top)
+      if not mine then
+        mine = {}
+        for _, o in ipairs(cands) do
+          if not o.preset and o.look.values and o.look.values[k] ~= nil then mine[ns.Presets.KeyOf(o.look)] = true end
+        end
+      end
+      if mine[c.look.key] then x = nil else x = ns.Presets.Adjust(k, x) end
+    end
     if x then sum = sum + x * (c.share or 1) end
   end
   return sum

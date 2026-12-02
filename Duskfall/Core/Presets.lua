@@ -13,7 +13,8 @@
 -- Public: ns.PRESETS, ns.PRESET_ORDER, P.Looks() -> the settings of the presets that are on,
 --         P.Adjust(k, x) -> a preset change after headroom and strength, P.Lift(k) -> that share (0 - 1),
 --         P.LooksOf(id) -> one preset's settings (named), P.IsOn(id), P.Set(id, on), P.Changed(),
---         P.AllOn(), P.SetAll(on) (the main switch), P.RowOn(id, key), P.SetRow(id, key, on) (one setting); internal message PRESETS after a switch
+--         P.AllOn(), P.SetAll(on) (the main switch), P.RowOn(id, key), P.SetRow(id, key, on) (one setting),
+--         P.KeyOf(look) (shape string), P.MakeOwn(look) -> the player's copy; internal message PRESETS after a switch
 local ADDON, ns = ...
 local L = ns.L
 local P = {}
@@ -36,7 +37,9 @@ local function recommended()
     { when = { "time:dusk" }, stack = true, values = { gamma = 0.08, bloom = -0.10 } },
     { when = { "time:dawn" }, stack = true, values = { gamma = 0.08, bloom = -0.10 } },
     { when = { "indoors" }, stack = true, values = { gamma = 0.10, brightness = 2 } },
-    { where = { "itype:party", "itype:raid" }, stack = true, values = { gamma = 0.15, brightness = 2 } },
+    -- one per instance type, so Simple shows each under All dungeons / All raids (step D)
+    { where = { "itype:party" }, stack = true, values = { gamma = 0.15, brightness = 2 } },
+    { where = { "itype:raid" }, stack = true, values = { gamma = 0.15, brightness = 2 } },
   }
   local function add(list) for _, l in ipairs(list) do looks[#looks + 1] = l end end
   -- Gloomy zones, by day and night (night adds on top)
@@ -86,6 +89,17 @@ local function label(look)
   return L["EVERYWHERE"]
 end
 
+-- A setting's shape as one string: its active Where and When entries, sorted ("zone:1421|time:night").
+-- The same for a preset setting and a player's one of the same place and conditions.
+function P.KeyOf(look)
+  local w, n = {}, {}
+  for _, s in ipairs(look.where or {}) do if s:sub(1, 1) ~= "~" then w[#w + 1] = s end end
+  for _, s in ipairs(look.when or {}) do if s:sub(1, 1) ~= "~" then n[#n + 1] = s end end
+  table.sort(w)
+  table.sort(n)
+  return table.concat(w, ",") .. "|" .. table.concat(n, ",")
+end
+
 -- The list ----------------------------------------------------------------------------------------
 local cache          -- the settings of the presets that are on, in PRESET_ORDER
 local named = {}     -- id -> that preset's settings with names (built once; the tab lists them when off)
@@ -100,7 +114,7 @@ function P.LooksOf(id)
   local pname, list = L[pre.nameKey], pre.build()
   for _, look in ipairs(list) do
     look.preset = id
-    look.key = table.concat(look.where or {}, ",") .. "|" .. table.concat(look.when or {}, ",")   -- C2: row switch
+    look.key = P.KeyOf(look)   -- C2: the row switch; D: the player's setting of the same shape
     look.label = label(look)
     look.name = pname .. ": " .. look.label
   end
@@ -151,6 +165,30 @@ function P.SetRow(id, key, on)
   P.Changed()
   if ns.Detect and ns.Detect.Evaluate then ns.Detect.Evaluate("edit") end
   ns.Fire("PRESETS")
+end
+
+-- Make it my own (step D): copy a preset setting into the active Style as an ordinary setting, with
+-- the values the player gets now (after headroom). A setting of theirs with the same shape (Global,
+-- not fixed values) gets only the values it lacks. Returns the player's setting.
+function P.MakeOwn(look)
+  local style = ns.Resolver.ActiveStyle()
+  local key, mine = P.KeyOf(look), nil
+  for _, l in ipairs(style.looks) do
+    if not l.absolute and ns.ScopeOf(l.scope) == "global" and P.KeyOf(l) == key then mine = l break end
+  end
+  if not mine then
+    local copy = function(t) local o = {} for i, v in ipairs(t or {}) do o[i] = v end return o end
+    mine = { id = ns.NewID("l"), name = look.label or look.name, on = true, scope = { global = true },
+             absolute = false, where = copy(look.where), when = copy(look.when), values = {},
+             stack = look.stack or nil }
+    style.looks[#style.looks + 1] = mine
+  end
+  mine.values = mine.values or {}
+  for k, x in pairs(look.values or {}) do
+    if mine.values[k] == nil then mine.values[k] = tonumber(ns.Channels.Format(k, P.Adjust(k, x))) end
+  end
+  if ns.Detect and ns.Detect.Evaluate then ns.Detect.Evaluate("edit") end
+  return mine
 end
 
 -- The main switch: every preset on or off in one go; each keeps its own switch underneath

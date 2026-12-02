@@ -248,8 +248,16 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
           get = function() return row.look and P.RowOn(id, row.look.key) or false end,
           set = function(v) if row.look then P.SetRow(id, row.look.key, v) end end })
         row.sw:SetPoint("LEFT", row, "LEFT", 4, 0)
+        -- Make it my own (step D): copies the setting into yours, which then wins and stops following updates
+        row.own = UI.Button(row, L["PRE_OWN"], 128, function()
+          local look = row.look
+          if not look then return end
+          UI.Confirm(L["PRE_OWN_Q"]:format(look.name or "?"), function() ns.Presets.MakeOwn(look) end)
+        end, 20)
+        row.own:SetPoint("RIGHT", row, "RIGHT", -4, 0)
+        UI.Tooltip(row.own, L["PRE_OWN"], L["PRE_OWN_TIP"])
         row.vals = UI.Label(row, "", "GameFontHighlightSmall")
-        row.vals:SetPoint("RIGHT", row, "RIGHT", -6, 0)
+        row.vals:SetPoint("RIGHT", row.own, "LEFT", -10, 0)
         row.vals:SetJustifyH("RIGHT")
       end
       row.look = look

@@ -27,6 +27,7 @@ local EVERYWHERE = "*"
 local GREY = "|cff9d9d9d"
 local ORANGE = "|cffff9f40"
 local GREEN = "|cff40ff40"
+local PRESET_C = "|cff8fb0ff"   -- values that come from a preset (step D)
 
 local SLIDERS = {
   { key = "gamma", min = -1, max = 1, step = 0.05,
@@ -106,6 +107,19 @@ local function findLook(sh)
   end
   return nil
 end
+
+-- The preset setting with this shape (C-09 step D), from the presets that are on, or nil. The sliders
+-- show its values (blue) where the player has none of their own.
+local function presetLook(sh)
+  local P = ns.Presets
+  if not P then return nil end
+  for _, look in ipairs(P.Looks()) do
+    local s = shapeOf(look)
+    if s and sameShape(s, sh) then return look end
+  end
+  return nil
+end
+local function presetName(look) return look and ns.PRESETS[look.preset] and L[ns.PRESETS[look.preset].nameKey] or "?" end
 
 -- For the status display's Light slider (UI/StatusDisplay.lua): the same settings simple mode makes
 SP.FindLook = findLook
@@ -333,6 +347,17 @@ function SP.Create(parent, hooks)
     v = tonumber(C.Format(k, v)) or 0
     remember()
     local look = current()
+    local pl = presetLook(sel)
+    if math.abs(v) < 1e-6 and pl and pl.values and pl.values[k] ~= nil then
+      -- 0 over a preset value is a choice (step D): kept, so the preset does not count for it here
+      local made = not look
+      look = look or newLook(sel)
+      look.values = look.values or {}
+      look.values[k] = 0
+      if made and refreshRows then refreshRows() end
+      show()
+      return
+    end
     if math.abs(v) < 1e-6 then
       if not look then return end
       look.values[k] = nil
@@ -570,6 +595,12 @@ function SP.Create(parent, hooks)
         if cap then return ORANGE .. L[cap == "max" and "SP_CAP_MAX" or "SP_CAP_MIN"] .. "|r" end
         local t = C.Format(def.key, v)
         if v > 0 then t = "+" .. t end
+        -- A preset's value where you have none of your own: blue (step D; the hint line says whose)
+        local look = current()
+        if not (look and look.values and look.values[def.key] ~= nil) then
+          local pl = presetLook(sel)
+          if pl and pl.values and pl.values[def.key] ~= nil then return PRESET_C .. "(" .. t .. ")|r" end
+        end
         return "(" .. t .. ")"
       end,
       zero = function()
@@ -579,7 +610,11 @@ function SP.Create(parent, hooks)
       lineH = lineH or SLIDER_GAP,
       get = function()
         local look = current()
-        return look and look.values and tonumber(look.values[def.key]) or 0
+        local v = look and look.values and tonumber(look.values[def.key])
+        if v ~= nil then return v end
+        local pl = presetLook(sel)   -- else the preset's, as you get it (after headroom)
+        local x = pl and pl.values and tonumber(pl.values[def.key])
+        return x and tonumber(C.Format(def.key, ns.Presets.Adjust(def.key, x))) or 0
       end,
       set = function(v) setValue(def.key, v) end }
   end
@@ -640,7 +675,21 @@ function SP.Create(parent, hooks)
   end)
   reset:SetKind("danger")
   reset:SetPoint("LEFT", actions, "LEFT", 10, 0)
-  UI.Tooltip(reset, L["BTN_RESET"], L["SP_RESET_TIP"])
+  -- Where a preset covers this setting, Reset is "Back to Recommended" (step D): removing yours lets it count
+  reset.hasTip = true
+  reset:HookScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    local pl = presetLook(sel)
+    if pl then
+      GameTooltip:AddLine(L["SP_BACK_PRESET"]:format(presetName(pl)), 1, 1, 1)
+      GameTooltip:AddLine(L["SP_BACK_PRESET_TIP"]:format(presetName(pl)), 0.8, 0.8, 0.8, true)
+    else
+      GameTooltip:AddLine(L["BTN_RESET"], 1, 1, 1)
+      GameTooltip:AddLine(L["SP_RESET_TIP"], 0.8, 0.8, 0.8, true)
+    end
+    GameTooltip:Show()
+  end)
+  reset:HookScript("OnLeave", function() GameTooltip:Hide() end)
   -- Mini panel (Dukul): the window steps aside for a small panel with only the sliders, so the
   -- whole screen shows the change. Back (or closing it) brings the window back.
   local mini, miniSliders, miniTitle, miniHint = nil, {}, nil, nil
@@ -652,7 +701,9 @@ function SP.Create(parent, hooks)
     for _, sl in ipairs(miniSliders) do sl:Refresh() end
     local look = current()
     local env = S.Snapshot()
-    if not look then miniHint:SetText(GREY .. L["SP_MINI_NOTHING"] .. "|r")
+    local pl = presetLook(sel)
+    if not look and pl then miniHint:SetText(PRESET_C .. L["SP_HINT_PRESET"]:format(presetName(pl)) .. "|r")
+    elseif not look then miniHint:SetText(GREY .. L["SP_MINI_NOTHING"] .. "|r")
     elseif wins(look, env) then miniHint:SetText(GREEN .. L["SP_IN_EFFECT_HERE"] .. "|r")
     else miniHint:SetText(GREY .. L["SP_MINI_NOT"] .. "|r") end
   end
@@ -1076,7 +1127,9 @@ function SP.Create(parent, hooks)
   local function refreshHint(env)
     local look = current()
     if not look then
-      hint:SetText(GREY .. L["SP_HINT_NOTHING"] .. "|r")
+      local pl = presetLook(sel)
+      if pl then hint:SetText(PRESET_C .. L["SP_HINT_PRESET"]:format(presetName(pl)) .. "|r")
+      else hint:SetText(GREY .. L["SP_HINT_NOTHING"] .. "|r") end
       return
     end
     local won, matches = wins(look, env)
@@ -1153,6 +1206,7 @@ function SP.Create(parent, hooks)
     refresh(true)
   end)
   ns.Listen("MODE", function() if f:IsVisible() then refresh(true) end end)
+  ns.Listen("PRESETS", function() if f:IsVisible() then refresh(true) end end)   -- the sliders' preset values
 
   return f
 end
