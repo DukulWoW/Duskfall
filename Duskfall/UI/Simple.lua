@@ -203,6 +203,12 @@ function ns.OpenMiniHere()
   if SP.OpenMiniHere then SP.OpenMiniHere() end
 end
 
+-- Its key binding (1.4.0): open it for here, or close it when it is open
+function ns.ToggleMiniHere()
+  if SP.MiniShown and SP.MiniShown() then SP.CloseMini() return end
+  ns.OpenMiniHere()
+end
+
 -- Does the Look set every one of its values where the player is now?
 local function wins(look, env)
   if S.LookWhere(look, env) == nil or S.LookWhen(look, env) == nil then return false, false end
@@ -762,6 +768,8 @@ function SP.Create(parent, hooks)
     refreshMini()
   end
   SP.OpenMiniHere = function() openMini(true) end
+  SP.MiniShown = function() return mini and mini:IsShown() end
+  SP.CloseMini = function() if mini then mini:FadeHide() end end
   local miniBtn = UI.Button(actions, L["SP_MINI"], 104, function() openMini(false) end)
   miniBtn:SetPoint("LEFT", reset, "RIGHT", 8, 0)
   UI.Tooltip(miniBtn, L["SP_MINI"], L["SP_MINI_TIP"])

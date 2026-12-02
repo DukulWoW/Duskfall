@@ -1980,6 +1980,96 @@ end
 -- protected in combat (ADDON_ACTION_BLOCKED even inside pcall; Dukul 2026-11-27: the window first
 -- opened while the pet fought): in combat it waits for combat to end.
 local keyWait
+-- A key binding button (Dukul, 1.4.0; BigNoteBox's capture): click, then press a key (Shift, Ctrl and
+-- Alt count) to bind it; Esc or a second click cancels; right-click clears. Saved in the game's own key
+-- bindings, so Options > Key Bindings shows the same key. A key bound to something else moves here and
+-- chat says what it did before (Dukul: no question). SetBinding is blocked in combat.
+local MOD_KEYS = { LSHIFT = true, RSHIFT = true, LCTRL = true, RCTRL = true, LALT = true, RALT = true,
+  LMETA = true, RMETA = true }
+local MOD_NAME = { SHIFT = "Shift", CTRL = "Ctrl", ALT = "Alt", META = "Cmd" }   --noloc (the keys' own labels)
+local capturing   -- the key button waiting for a key, if any
+local kbEvents = CreateFrame("Frame")
+kbEvents:RegisterEvent("PLAYER_REGEN_DISABLED")   -- still allowed to stop it here
+kbEvents:SetScript("OnEvent", function() if capturing then capturing:StopCapture() end end)
+
+function UI.KeyBind(parent, w, action, tipTitle)
+  local b = UI.Button(parent, "", w, nil, 22)
+  b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  function b:Refresh()
+    if capturing == b then return end
+    local k = GetBindingKey(action)
+    local t = k and GetBindingText(k)
+    -- Modifiers written out: "SHIFT--" -> "Shift + -" (Dukul: the minus vanished in the dashes)
+    local mods = {}
+    while t do
+      local m, rest = t:match("^(%u+)%-(.+)$")
+      if not (m and MOD_NAME[m]) then break end
+      mods[#mods + 1] = MOD_NAME[m]
+      t = rest
+    end
+    if t and #mods > 0 then t = table.concat(mods, " + ") .. " + " .. t end
+    b:SetText(t or ("|cff9d9d9d" .. ns.L["KEY_NONE"] .. "|r"))
+    -- A key that is one character on its own ("." or "-") is a speck at the normal size: 1.8 x.
+    -- SetText fits the label at its base size again, so this only lasts until the next text.
+    if t and #t == 1 then
+      local fs = b:GetFontString()
+      local font, size, flags = fs:GetFont()
+      if font then fs:SetFont(font, size * 1.8, flags) end
+    end
+  end
+  function b:StopCapture()
+    if capturing == b then capturing = nil end
+    b:SetScript("OnKeyDown", nil)
+    if not InCombatLockdown() then b:EnableKeyboard(false) end
+    b:Refresh()
+  end
+  local function unbind()
+    local k1, k2 = GetBindingKey(action)
+    if k1 then SetBinding(k1, nil) end
+    if k2 then SetBinding(k2, nil) end
+    return k1 or k2
+  end
+  local function apply(key)
+    local was = GetBindingAction(key)
+    unbind()
+    SetBinding(key, action)
+    SaveBindings(GetCurrentBindingSet())
+    if was and was ~= "" and was ~= action then
+      ns.Print(ns.L["KEY_MOVED"], GetBindingText(key), GetBindingName(was) or was)
+    end
+  end
+  b:SetScript("OnClick", function(_, button)
+    if InCombatLockdown() then ns.Print(ns.L["KEY_COMBAT"]) return end
+    if capturing and capturing ~= b then capturing:StopCapture() end
+    if button == "RightButton" then
+      if capturing == b then b:StopCapture() end
+      if unbind() then SaveBindings(GetCurrentBindingSet()) end
+      b:Refresh()
+      return
+    end
+    if capturing == b then b:StopCapture() return end
+    capturing = b
+    b:SetText(ns.L["KEY_PRESS"])
+    b:EnableKeyboard(true)
+    b:SetPropagateKeyboardInput(false)
+    b:SetScript("OnKeyDown", function(_, key)
+      if MOD_KEYS[key] or InCombatLockdown() then return end
+      if key == "ESCAPE" then b:StopCapture() return end
+      local full = key
+      if IsShiftKeyDown() then full = "SHIFT-" .. full end
+      if IsControlKeyDown() then full = "CTRL-" .. full end
+      if IsAltKeyDown() then full = "ALT-" .. full end
+      b:StopCapture()
+      ns.Safe(apply, "key binding", full)
+      b:Refresh()
+    end)
+  end)
+  b:HookScript("OnHide", function() if capturing == b then b:StopCapture() end end)
+  tooltip(b, tipTitle, ns.L["KEY_TIP"])
+  b:Refresh()
+  return b
+end
+
 function UI.KeyboardOn(f)
   if not InCombatLockdown() then
     f:EnableKeyboard(true)

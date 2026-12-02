@@ -1,4 +1,10 @@
 <Bindings>
+  <Binding name="DUSKFALL_OPEN" category="Duskfall" runOnUp="false">
+    Duskfall_Open()
+  </Binding>
+  <Binding name="DUSKFALL_MINI" category="Duskfall" runOnUp="false">
+    Duskfall_Mini()
+  </Binding>
   <Binding name="DUSKFALL_TOGGLE" category="Duskfall" runOnUp="false">
     Duskfall_ToggleEnabled()
   </Binding>

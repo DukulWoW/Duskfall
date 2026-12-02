@@ -97,17 +97,11 @@ local function buildGeneral(p)
     sw:SetLabel(sw.Text:GetText())
     return sw
   end
-  -- On and Debug share the first row; "Keep this for here?" (1.3.2) has the second to itself
+  -- On, then "Keep this for here?" (1.3.2); Debug is on Advanced since 1.4.0
   local INNER = HALF - 32
-  local DEBUG_X = math.floor(INNER / 2)
   top(fit(UI.Check(p, { label = L["GEN_ON"], tip = L["SET_ON_TIP"],
     get = function() return ns.cfg.enabled end,
-    set = function(v) D.SetEnabled(v) W.UpdateStatus() end }), DEBUG_X - 50), 26, 4)
-  local dbg = fit(UI.Check(p, { label = L["GEN_DEBUG"], tip = L["GEN_DEBUG_TIP"],
-    get = function() return ns.cfg.debug end,
-    set = function(v) ns.cfg.debug = v end }), INNER - DEBUG_X - 42)
-  dbg:SetPoint("TOPLEFT", topCard, "TOPLEFT", 16 + DEBUG_X, -42)
-  controls[#controls + 1] = dbg
+    set = function(v) D.SetEnabled(v) W.UpdateStatus() end }), INNER - 42), 26, 4)
   top(fit(UI.Check(p, { label = L["KH_SET"], tip = L["KH_SET_TIP"],
     get = function() return ns.cfg.keepAsk ~= false end,
     set = function(v) ns.cfg.keepAsk = v end }), INNER - 42), 26, 4)
@@ -176,10 +170,50 @@ local function buildGeneral(p)
     get = function() return ns.cfg.peekLift end,
     onChange = function(v) ns.cfg.peekLift = v end }), UI.SLIDER_H, 10)
 
+  -- Key bindings (Dukul, 1.4.0): set here or in the game's Key Bindings, the same bindings. Two
+  -- columns where Factory reset was (it moved to Advanced).
+  local kc = card(p, 12, -348, FULL_W, 136, L["GEN_KEYS"], nil, controls)
+  local kDesc = UI.Label(kc, L["GEN_KEYS_DESC"])
+  kDesc:SetPoint("TOPLEFT", kc, "TOPLEFT", 200, -17)   -- on the title's line, right of it
+  kDesc:SetPoint("RIGHT", kc, "RIGHT", -16, 0)
+  kDesc:SetWordWrap(false)
+  kDesc:SetJustifyH("RIGHT")
+  kDesc:SetTextColor(0.68, 0.68, 0.68)
+  local BINDS = {
+    { "DUSKFALL_OPEN", L["BIND_OPEN"] }, { "DUSKFALL_MINI", L["BIND_MINI"] }, { "DUSKFALL_TOGGLE", L["BIND_TOGGLE"] },
+    { "DUSKFALL_COMPARE", L["BIND_COMPARE"] }, { "DUSKFALL_PEEK", L["BIND_PEEK"] },
+  }
+  local COL_W, KEY_W = math.floor((FULL_W - 32 - 24) / 2), 130
+  for i, bd in ipairs(BINDS) do
+    local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
+    local x, y = 16 + col * (COL_W + 24), -44 - row * 30
+    local kb = UI.KeyBind(p, KEY_W, bd[1], bd[2])
+    kb:SetPoint("TOPRIGHT", kc, "TOPLEFT", x + COL_W, y)
+    controls[#controls + 1] = kb
+    local lab = UI.Label(kc, bd[2], "GameFontHighlight")
+    -- Both ends on the key button: one on the card's LEFT pinned every label to the card's middle
+    lab:SetPoint("RIGHT", kb, "LEFT", -10, 0)
+    lab:SetPoint("LEFT", kb, "LEFT", -(COL_W - KEY_W), 0)
+    lab:SetWordWrap(false)
+    local _, size = lab:GetFont()
+    UI.FitText(lab, COL_W - KEY_W - 10, size)
+  end
+  return refresher(controls)
+end
+
+-- Advanced (Dukul, 1.4.0): Debug output, and Factory reset (moved from General)
+local function buildAdvanced(p)
+  local controls = {}
+  local _, tools = card(p, 12, -50, FULL_W, 76, L["ADV_TROUBLE"], nil, controls)
+  local dbg = UI.Check(p, { label = L["GEN_DEBUG"], tip = L["GEN_DEBUG_TIP"],
+    get = function() return ns.cfg.debug end,
+    set = function(v) ns.cfg.debug = v end })
+  tools(dbg, 26, 4)
+
   -- Factory reset (Dukul, 2026-11-26): a red box at the bottom, one button per kind of reset, each
   -- asks first. None of them can be undone.
   local danger = CreateFrame("Frame", nil, p)
-  danger:SetPoint("TOPLEFT", p, "TOPLEFT", 12, -348)
+  danger:SetPoint("TOPLEFT", p, "TOPLEFT", 12, -138)
   danger:SetSize(FULL_W, 136)
   danger:SetFrameLevel(p:GetFrameLevel())
   UI.RoundBox(danger, { radius = 10, bottom = { 0.12, 0.02, 0.01, 0.55 }, top = { 0.3, 0.06, 0.04, 0.45 },
@@ -897,6 +931,11 @@ local SUBPAGES = {
       end
       return table.concat(parts, "  ")
     end },
+  { key = "advanced", title = L["SET_ADVANCED"], build = buildAdvanced, icon = "Interface\\Icons\\INV_Misc_Wrench_01",
+    desc = L["SET_ADVANCED_DESC"],
+    summary = function()
+      return L["SET_ADVANCED_SUM"]:format(ns.cfg.debug and L["SL_ON"] or L["SL_OFF"])
+    end },
   { key = "chars", title = L["SET_CHARS"], build = buildCharacters, icon = "Interface\\Icons\\INV_Misc_Head_Human_01",
     portrait = true,   -- the character you play (race and gender), as on the unit frame (Dukul)
     desc = L["SET_CHARS_DESC"],
@@ -907,7 +946,7 @@ local SUBPAGES = {
     end },
 }
 
--- Open the window on a Settings page (key: general, time, display, baseline, chars; nil = the overview).
+-- Open the window on a Settings page (key: general, time, display, baseline, chars, advanced; nil = the overview).
 function ns.OpenSettingsPage(key)
   if not ns.OpenWindow then return end
   W.CloseOverlays(true)
@@ -984,11 +1023,12 @@ W.AddTab("settings", L["TAB_SETTINGS"], function(page)
   lang._dd:ClearAllPoints()
   lang._dd:SetPoint("RIGHT", refresh, "LEFT", -10, 0)
   local tiles = {}
-  -- Layout (Dukul): General across the top, then Time of day | Baseline, then Display | Characters,
-  -- tall enough to fill the page. TILE_SPOT = key -> { column (0, 1 or "full"), row }.
+  -- Layout (Dukul, 1.4.0): General | Time of day, Baseline | Display, Characters | Advanced, tall
+  -- enough to fill the page. TILE_SPOT = key -> { column (0, 1 or "full"), row }.
   local TILE_GAP, TILE_H = 12, 128
   local tileW = math.floor((FULL_W - TILE_GAP) / 2)
-  local TILE_SPOT = { general = { "full", 0 }, time = { 0, 1 }, baseline = { 1, 1 }, display = { 0, 2 }, chars = { 1, 2 } }
+  local TILE_SPOT = { general = { 0, 0 }, time = { 1, 0 }, baseline = { 0, 1 }, display = { 1, 1 }, chars = { 0, 2 },
+    advanced = { 1, 2 } }
   local subs = {}
   for _, def in ipairs(SUBPAGES) do
     local sub = CreateFrame("Frame", nil, page)

@@ -7,6 +7,8 @@ local L = ns.L
 
 -- Key bindings need globals: the header, the label and the function Bindings.xml calls.
 BINDING_HEADER_DUSKFALL = "Duskfall"   --noloc
+BINDING_NAME_DUSKFALL_OPEN = L["BIND_OPEN"]   -- 1.4.0: open / close the window, the mini panel for here
+BINDING_NAME_DUSKFALL_MINI = L["BIND_MINI"]
 BINDING_NAME_DUSKFALL_TOGGLE = L["BIND_TOGGLE"]
 BINDING_NAME_DUSKFALL_COMPARE = L["BIND_COMPARE"]
 BINDING_NAME_DUSKFALL_PEEK = L["BIND_PEEK"]
@@ -17,6 +19,13 @@ function Duskfall_Compare(keystate)
 end
 function Duskfall_Peek(keystate)
   if ns.Detect then ns.Detect.Peek(keystate == "down") end
+end
+
+function Duskfall_Open()
+  if ns.OpenWindow then ns.Safe(ns.OpenWindow, "bind open") end
+end
+function Duskfall_Mini()
+  if ns.ToggleMiniHere then ns.Safe(ns.ToggleMiniHere, "bind mini") end
 end
 
 function Duskfall_ToggleEnabled()

@@ -11,6 +11,8 @@ local L = ns.L
 ns.PATCH_NOTES = {
   { version = "1.4.0", notes = {
     { "new", L["PN_140_01"] },
+    { "new", L["PN_140_02"] },
+    { "change", L["PN_140_03"] },
   } },
   { version = "1.3.4", date = "2026-12-01", notes = {
     { "new", L["PN_134_01"] },
