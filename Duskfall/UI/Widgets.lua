@@ -1886,8 +1886,8 @@ local HELP_REST = 0.35
 -- brightness, contrast, bloom, place, time, inside, weather; white, tinted here).
 UI.ICONS = UI.ART .. "Icons\\"
 -- Inline in text, as tall as the line: "|T...|t", tinted r, g, b (0-1; default light grey)
-function UI.IconText(key, r, g, b)
-  return string.format("|T%s%s:0:0:0:0:64:64:0:64:0:64:%d:%d:%d|t", UI.ICONS, key,
+function UI.IconText(key, r, g, b, size)   -- size: px, or 0 / nil = the text's height
+  return string.format("|T%s%s:%d:%d:0:0:64:64:0:64:0:64:%d:%d:%d|t", UI.ICONS, key, size or 0, size or 0,
     math.floor((r or 0.85) * 255), math.floor((g or 0.85) * 255), math.floor((b or 0.85) * 255))
 end
 -- HDR (1.4.0, Dukul's badge Assets/Icons/hdr: gold on dark, 2:1, drawn as it is). UI.HDROn(): the

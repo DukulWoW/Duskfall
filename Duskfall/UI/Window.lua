@@ -421,7 +421,7 @@ local function build()
     -- in one row, which stretched Settings between Styles and About (Dukul's screenshots)
     local b = CreateFrame("Button", "DuskfallTabButton" .. i, f, "PanelTabButtonTemplate")
     local icon = TAB_ICON[t.id]
-    b:SetText(icon and (UI.IconText(icon, 1, 0.82, 0) .. " " .. t.title) or t.title)
+    b:SetText(icon and (UI.IconText(icon, 1, 0.82, 0, 15) .. " " .. t.title) or t.title)
     b:SetID(i)
     b:SetScript("OnClick", function() W.Select(t.id) end)
     pcall(PanelTemplates_TabResize, b, 12)
