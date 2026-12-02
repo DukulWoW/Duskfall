@@ -15,6 +15,8 @@ ns.PATCH_NOTES = {
     { "new", L["PN_140_06"] },
     { "new", L["PN_140_07"] },
     { "new", L["PN_140_10"] },
+    { "new", L["PN_140_14"] },
+    { "new", L["PN_140_15"] },
     { "change", L["PN_140_03"] },
     { "change", L["PN_140_04"] },
     { "change", L["PN_140_05"] },
@@ -23,6 +25,7 @@ ns.PATCH_NOTES = {
     { "change", L["PN_140_12"] },
     { "fix", L["PN_140_11"] },
     { "fix", L["PN_140_13"] },
+    { "fix", L["PN_140_16"] },
   } },
   { version = "1.3.4", date = "2026-12-01", notes = {
     { "new", L["PN_134_01"] },
