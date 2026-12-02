@@ -1001,27 +1001,56 @@ local function buildReport(p)
   ScrollUtil.InitScrollBoxListWithScrollBar(box, bar, view)
   UI.AutoHideScroll(box, bar)
   local lines = {}
-  -- Copy, then where to send it: each link in the copy box (addons cannot open a browser)
-  local copy = UI.Button(p, L["REP_COPY"], 120, function(self)
+  -- Three numbered steps (Dukul, 1.4.0): the links first, Copy second. The links use the same copy
+  -- box (addons cannot open a browser), so a link copied after the report would replace it.
+  --   1. Go to: [GitHub] [Discord] | 2. Copy your values: [Copy] | 3. Paste them in a new post there.
+  local function step(key)
+    local fs = UI.Label(p, L[key], "GameFontNormal")
+    local _, size = fs:GetFont()
+    UI.FitText(fs, 170, size)
+    return fs
+  end
+  local function divider(after)
+    local t = p:CreateTexture(nil, "ARTWORK")
+    t:SetColorTexture(1, 0.82, 0, 0.28)
+    t:SetSize(1, 22)
+    t:SetPoint("LEFT", after, "RIGHT", 14, 0)
+    return t
+  end
+  local s1 = step("REP_STEP1")
+  s1:SetPoint("LEFT", p, "BOTTOMLEFT", 14, 27)
+  local inviteURL
+  for _, l in ipairs(ns.LINKS) do if l.key == "discord" then inviteURL = l.url end end
+  -- GitHub: straight to a new post in the Preset data category
+  local gh = UI.Button(p, "GitHub", 96, function(self)   --noloc
+    UI.Copy("GitHub", "https://github.com/DukulWoW/Duskfall/discussions/new?category=preset-data", self)   --noloc
+  end, 26)
+  gh:SetPoint("LEFT", s1, "RIGHT", 8, 0)
+  UI.Tooltip(gh, "GitHub", L["REP_LINK_TIP"])   --noloc
+  -- Discord: the #duskfall-presets thread channel (opens for members); right-click = the invite
+  local dc = UI.Button(p, "Discord", 96, nil, 26)   --noloc
+  dc:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  dc:SetScript("OnClick", function(self, mb)
+    if mb == "RightButton" then UI.Copy("Discord", inviteURL or "", self) return end   --noloc
+    UI.Copy("#duskfall-presets", "https://discord.com/channels/1575861430367027392/1577672778834780361", self)   --noloc
+  end)
+  dc:SetPoint("LEFT", gh, "RIGHT", 8, 0)
+  UI.Tooltip(dc, "Discord", L["REP_DISCORD_TIP"])   --noloc
+  local d1 = divider(dc)
+  local s2 = step("REP_STEP2")
+  s2:SetPoint("LEFT", d1, "RIGHT", 14, 0)
+  local copy = UI.Button(p, L["REP_COPY"], 110, function(self)
     UI.Copy(L["REP_BTN"], table.concat(lines, "\n"), self)
   end, 26)
   copy:SetKind("main")
-  copy:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 12, 14)
+  copy:SetPoint("LEFT", s2, "RIGHT", 8, 0)
   UI.Tooltip(copy, L["REP_COPY"], L["REP_COPY_TIP"])
-  local discordURL
-  for _, l in ipairs(ns.LINKS) do if l.key == "discord" then discordURL = l.url end end
-  local gh = UI.Button(p, "GitHub", 110, function(self)   --noloc
-    UI.Copy("GitHub", "https://github.com/DukulWoW/Duskfall/discussions/categories/preset-data", self)   --noloc
-  end, 26)
-  gh:SetPoint("LEFT", copy, "RIGHT", 10, 0)
-  UI.Tooltip(gh, "GitHub", L["REP_LINK_TIP"])   --noloc
-  local dc = UI.Button(p, "Discord", 110, function(self) UI.Copy("Discord", discordURL or "", self) end, 26)   --noloc
-  dc:SetPoint("LEFT", gh, "RIGHT", 10, 0)
-  UI.Tooltip(dc, "Discord", L["REP_LINK_TIP"])   --noloc
-  local how = UI.Label(p, L["REP_HOW"], "GameFontHighlightSmall")
-  how:SetPoint("LEFT", dc, "RIGHT", 14, 0)
-  how:SetPoint("RIGHT", p, "RIGHT", -14, 0)
-  how:SetTextColor(0.65, 0.65, 0.65)
+  local d2 = divider(copy)
+  local s3 = step("REP_STEP3")
+  s3:SetPoint("LEFT", d2, "RIGHT", 14, 0)
+  s3:SetPoint("RIGHT", p, "RIGHT", -14, 0)
+  s3:SetJustifyH("LEFT")
+  s3:SetWordWrap(false)
   return function()
     lines = reportLines()
     box:SetDataProvider(CreateDataProvider(lines))
