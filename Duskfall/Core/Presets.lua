@@ -59,8 +59,63 @@ local function recommended()
   return looks
 end
 
+-- Caves (step E, Dukul 2026-12-02): extra light in caves and mines, on top of whatever counts there
+-- (Recommended's indoors included: a cave then gets about Gamma +0.25, Brightness +4, Contrast -2).
+-- Forever reports a cave as a subzone of its zone, and Where matches the subzone by its name, which
+-- differs per language: so { zone map ID, area ID } here, and the name from C_Map.GetAreaInfo in the
+-- player's language when the list is built. An area the client does not know is left out.
+-- Not in it: Alterac Valley's caves (a battleground: an instance, no subzones there) and Blackrock
+-- Mountain (a lit hub, not a dark cave). Zephras Isle (Nightclaw Cavern 16720, Thendal Cave 16673)
+-- and Ruins of Gilneas (Emberstone Mine 16762) wait for their map IDs (Dukul probes them).
+local CAVES = {
+  { 1416, 1683 }, { 1416, 277 },                    -- Alterac Mountains: Growless Cave, The Foothill Caverns
+  { 1417, 1837 },                                   -- Arathi Highlands: Witherbark Caverns
+  { 1440, 432 },                                    -- Ashenvale: The Dor'Danil Barrow Den
+  { 1447, 3140 },                                   -- Azshara: Scalebeard's Cave
+  { 1418, 347 },                                    -- Badlands: Dustbelch Grotto
+  { 1426, 135 }, { 1426, 136 },                     -- Dun Morogh: Frostmane Hold, The Grizzled Den
+  { 1411, 365 }, { 1411, 371 }, { 1411, 817 },      -- Durotar: Burning Blade Coven, Dustwind Cave, Skull Rock
+  { 1445, 499 }, { 1445, 2158 }, { 1445, 509 },     -- Dustwallow Marsh: Darkmist Cavern, Emberstrife's Den, The Den of Flame
+  { 1423, 2626 }, { 1423, 2261 },                   -- Eastern Plaguelands: Terrorweb Tunnel, The Undercroft
+  { 1429, 34 }, { 1429, 57 }, { 1429, 54 },         -- Elwynn Forest: Echo Ridge, Fargodeep, Jasperlode Mine
+  { 1448, 1768 }, { 1448, 1770 }, { 1448, 1769 },   -- Felwood: Irontree Cavern, Shadow Hold, Timbermaw Hold
+  { 1444, 3117 },                                   -- Feralas: Shalzaru's Lair
+  { 1424, 288 },                                    -- Hillsbrad Foothills: Azurelode Mine
+  { 1432, 149 },                                    -- Loch Modan: Silver Stream Mine
+  { 1450, 2363 },                                   -- Moonglade: Stormrage Barrow Dens
+  { 1412, 360 },                                    -- Mulgore: The Venture Co. Mine
+  { 1433, 98 },                                     -- Redridge Mountains: Rethban Caverns
+  { 1427, 1957 },                                   -- Searing Gorge: Blackchar Cave
+  { 1421, 213 }, { 1421, 928 },                     -- Silverpine Forest: Deep Elem Mine, North Tide's Hollow
+  { 1442, 3157 }, { 1442, 2160 },                   -- Stonetalon Mountains: Boulderslide Cavern, Windshear Mine
+  { 1434, 310 },                                    -- Stranglethorn Vale: Crystalvein Mine
+  { 1435, 1777 }, { 1435, 1817 },                   -- Swamp of Sorrows: Itharius's Cave, Stagalbog Cave
+  { 1446, 982 }, { 1446, 986 },                     -- Tanaris: The Noxious Lair, Zalashji's Den
+  { 1438, 262 }, { 1438, 257 },                     -- Teldrassil: Ban'ethil Barrow Den, Shadowthread Cave
+  { 1413, 381 },                                    -- The Barrens: Boulder Lode Mine
+  { 1420, 158 }, { 1420, 155 },                     -- Tirisfal Glades: Agamand Family Crypt, Night Web's Hollow
+  { 1422, 198 },                                    -- Western Plaguelands: The Weeping Cave
+  { 1436, 111 },                                    -- Westfall: Jangolode Mine
+  { 1452, 2254 },                                   -- Winterspring: Ban'Thallow Barrow Den
+}
+local CAVE_VALUES = { gamma = 0.15, brightness = 2, contrast = -2 }
+
+local function caves()
+  local looks = {}
+  for _, c in ipairs(CAVES) do
+    local info = C_Map.GetAreaInfo and C_Map.GetAreaInfo(c[2])
+    local name = type(info) == "table" and info.name or info   -- a name string (or a table on some builds)
+    if type(name) == "string" and name ~= "" then
+      looks[#looks + 1] = { where = { "sub:" .. c[1] .. ":" .. name }, values = CAVE_VALUES, stack = true, area = c[2] }
+    end
+  end
+  return looks
+end
+
 ns.PRESETS = {
   recommended = { nameKey = "PRE_RECOMMENDED", tipKey = "PRE_RECOMMENDED_TIP", noteKey = "PRE_REC_NOTE", build = recommended },
+  -- not in PRESET_ORDER until the Presets tab lists more than one preset (step E2)
+  caves = { nameKey = "PRE_CAVES", tipKey = "PRE_CAVES_TIP", noteKey = "PRE_REC_NOTE", build = caves },
 }
 ns.PRESET_ORDER = { "recommended" }
 
@@ -72,6 +127,8 @@ local function zoneName(id)
 end
 
 local function label(look)
+  local sub = look.where and look.where[1] and look.where[1]:match("^sub:%d+:(.+)$")
+  if sub then return sub end   -- a cave: its name in the player's language
   local zone = look.where and look.where[1] and look.where[1]:match("^zone:(%d+)$")
   local itype = look.where and look.where[1] and look.where[1]:match("^itype:(%a+)$")
   local time, indoors
