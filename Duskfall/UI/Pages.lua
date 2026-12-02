@@ -1012,13 +1012,24 @@ local function buildReport(p)
     end
     return fs
   end
+  -- One screen pixel wide at any UI scale (1 UI unit came out as 1 or 2 pixels: Dukul's screenshot)
+  local dividers = {}
+  local function pixelWide()
+    local u = 1
+    if PixelUtil and PixelUtil.GetPixelToUIUnitFactor then
+      u = PixelUtil.GetPixelToUIUnitFactor() / math.max(0.01, p:GetEffectiveScale())   -- UI units per pixel
+    end
+    for _, t in ipairs(dividers) do t:SetWidth(u) end
+  end
   local function divider(after)
     local t = p:CreateTexture(nil, "ARTWORK")
     t:SetColorTexture(1, 0.82, 0, 0.28)
     t:SetSize(1, 22)
     t:SetPoint("LEFT", after, "RIGHT", 12, 0)
+    dividers[#dividers + 1] = t
     return t
   end
+  p:HookScript("OnShow", pixelWide)
   local s1 = step("REP_STEP1", 150)
   s1:SetPoint("LEFT", p, "BOTTOMLEFT", 14, 27)
   local inviteURL
@@ -1057,6 +1068,7 @@ local function buildReport(p)
   s3:SetMaxLines(2)
   return function()
     if ns.ShareNudge then ns.ShareNudge.Opened() end   -- no more nudges: the player found it
+    pixelWide()
     lines = reportLines()
     box:SetDataProvider(CreateDataProvider(lines))
   end
