@@ -5,8 +5,8 @@
 --   * its values are changes from a baseline, so they go onto YOUR baseline (what a preset made from
 --     them would do); its own baseline describes the reporter's screen and is left out
 --   * presets: yours by default; "theirs" reads the report's preset choices instead (P.override)
--- Only "set:", "presets:", "preset off:", "strength here:" and "style:" lines are read; anything
--- else is skipped. Subzone names are in the reporter's language.
+-- Only "set:", "presets:", "preset off:", "strength here:", "style:", "time:" and "cvars:" (HDR) lines
+-- are read; anything else is skipped. Subzone names are in the reporter's language.
 -- Public: ns.TryReport.Parse(text) -> report or nil, err; .Start(report), .Stop(), .Active() -> report,
 --         .UseTheirs(on), .Theirs()
 local ADDON, ns = ...
@@ -85,9 +85,21 @@ function TR.Parse(text)
       if key and tonumber(pct) then r.scale[key] = tonumber(pct) / 100 end
     elseif line:find("^cvars:") then
       r.hdr = (tonumber(line:match("HDROutput=(%d+)")) or 0) ~= 0   --noloc
-    elseif line:find("^style:") then
-      r.clarity = tonumber(line:match("clarity=([%d%.]+)"))
-      r.between = line:match("between=(%a+)")
+    elseif line:find("^style:") or line:find("^time:") then
+      if line:find("^style:") then
+        r.clarity = tonumber(line:match("clarity=([%d%.]+)"))
+        r.between = line:match("between=(%a+)")
+      end
+      -- The hours each part of the day starts: shown on the card only, the trial keeps yours. Reports
+      -- before 1.4.0's "time:" line had them at the end of "style:".
+      r.clock = line:match("clock=(%a+)") or r.clock
+      for _, p in ipairs({ "dawn", "day", "dusk", "night" }) do   --noloc
+        local h = tonumber(line:match("%f[%a]" .. p .. "=([%d%.]+)"))
+        if h then
+          r.hours = r.hours or {}
+          r.hours[p] = h
+        end
+      end
     end
   end
   return r

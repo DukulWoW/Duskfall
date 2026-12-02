@@ -242,7 +242,7 @@ local function buildAdvanced(p)
   local BOX_W = FULL_W - 32 - 200
   local field = CreateFrame("Frame", nil, p)
   field:SetPoint("TOPLEFT", tDesc, "BOTTOMLEFT", 0, -8)
-  field:SetSize(BOX_W, 70)
+  field:SetSize(BOX_W, 56)
   field:SetClipsChildren(true)
   UI.RoundBox(field, { radius = 6, bottom = { 0, 0, 0, 0.6 }, top = { 0.05, 0.05, 0.05, 0.6 },
     border = { 1, 0.82, 0, 0.25 } })
@@ -274,6 +274,56 @@ local function buildAdvanced(p)
   local hint = UI.Label(field, L["TRY_PASTE"], "GameFontHighlightSmall")
   hint:SetPoint("TOPLEFT", field, "TOPLEFT", 8, -6)
   hint:SetTextColor(0.45, 0.45, 0.45)
+  -- What the pasted report holds at a glance (Dukul, 1.4.0): settings by kind with our icons, how many
+  -- add on top, and the reporter's day hours. The details are in Places (Show in Places).
+  local summary = UI.Label(tc, "", "GameFontHighlightSmall")
+  summary:SetPoint("TOPLEFT", field, "BOTTOMLEFT", 2, -6)
+  summary:SetWidth(BOX_W)
+  summary:SetJustifyH("LEFT")
+  summary:SetWordWrap(false)
+  local function summaryText(r)
+    if not r then return "" end
+    local nPlace, nTime, nInside, nWeather, nTop = 0, 0, 0, 0, 0
+    for _, look in ipairs(r.looks) do
+      if #(look.where or {}) > 0 then nPlace = nPlace + 1 end
+      local t, i, w = false, false, false
+      for _, s in ipairs(look.when or {}) do
+        s = s:gsub("^[~!]+", "")
+        if s:find("^time:") then t = true
+        elseif s == "indoors" or s == "outdoors" then i = true   --noloc
+        elseif s == "weather" or s:find("^weather:") then w = true end   --noloc
+      end
+      if t then nTime = nTime + 1 end
+      if i then nInside = nInside + 1 end
+      if w then nWeather = nWeather + 1 end
+      if look.stack then nTop = nTop + 1 end
+    end
+    local gold = function(key) return UI.IconText(key, 1, 0.82, 0) end
+    local parts = { L["TRY_SUM"]:format(#r.looks) }
+    local kinds = {}
+    if nPlace > 0 then kinds[#kinds + 1] = gold("place") .. " " .. nPlace end   --noloc
+    if nTime > 0 then kinds[#kinds + 1] = gold("time") .. " " .. nTime end   --noloc
+    if nInside > 0 then kinds[#kinds + 1] = gold("inside") .. " " .. nInside end   --noloc
+    if nWeather > 0 then kinds[#kinds + 1] = gold("weather") .. " " .. nWeather end   --noloc
+    if #kinds > 0 then parts[#parts + 1] = table.concat(kinds, "  ") end
+    if nTop > 0 then parts[#parts + 1] = L["TRY_SUM_ONTOP"]:format(nTop) end
+    if r.hours then
+      local hrs = {}
+      for _, p in ipairs({ "dawn", "day", "dusk", "night" }) do   --noloc
+        local v = r.hours[p]
+        if v then
+          local h = math.floor(v)
+          local m = math.floor((v - h) * 60 + 0.5)
+          hrs[#hrs + 1] = "|T" .. UI.ART .. "Day\\ui-" .. p .. "-small:14|t " .. ns.FormatHour(h % 24, m)
+        end
+      end
+      local s = table.concat(hrs, "  ")
+      if r.clock == "local" then s = s .. " " .. L["TRY_SUM_LOCAL"] end   --noloc
+      parts[#parts + 1] = s
+    end
+    return table.concat(parts, "   |cff666666\194\183|r   ")   -- a middle dot between the parts
+  end
+  summary:SetTextColor(0.73, 0.73, 0.73)
   local function placeMark(on)
     hdrMark:SetShown(on)
     if on then
@@ -291,6 +341,8 @@ local function buildAdvanced(p)
     local t = self:GetText() or ""
     hint:SetShown(t == "")
     local a = ns.TryReport.Active()
+    -- the summary follows the field; while a report is on and the field is empty, the one on
+    summary:SetText(summaryText((t ~= "" and ns.TryReport.Parse(t)) or (t == "" and a) or nil))
     placeMark((a and a.hdr) or t:find("HDROutput=1", 1, true) ~= nil)   --noloc
   end)
   field:EnableMouse(true)
@@ -298,8 +350,8 @@ local function buildAdvanced(p)
   scroller:SetScript("OnMouseDown", function() edit:SetFocus() end)
   local TR = ns.TryReport
   local status = UI.Label(tc, "", "GameFontHighlightSmall")
-  -- in the middle between the field and the card's bottom edge (Dukul)
-  status:SetPoint("TOPLEFT", field, "BOTTOMLEFT", 2, 0)
+  -- in the middle between the summary and the card's bottom edge (Dukul)
+  status:SetPoint("TOPLEFT", summary, "BOTTOMLEFT", 0, 0)
   status:SetPoint("BOTTOM", tc, "BOTTOM", 0, 2)
   status:SetWidth(BOX_W)
   status:SetJustifyV("MIDDLE")
@@ -320,9 +372,18 @@ local function buildAdvanced(p)
     set = function(v) TR.UseTheirs(v) end })
   theirs:SetPoint("TOPLEFT", tryBtn, "BOTTOMLEFT", 0, -12)
   controls[#controls + 1] = theirs
+  -- Show in Places (Dukul, 1.4.0): the tried settings are rows in Advanced Places, with all details
+  local showBtn = UI.Button(p, L["TRY_SHOW"], 176, function()
+    ns.Window.SetAdvanced(true)
+    ns.OpenWindow("places", true)
+  end, 22)
+  showBtn:SetPoint("TOPLEFT", theirs, "BOTTOMLEFT", 0, -8)
+  UI.Tooltip(showBtn, L["TRY_SHOW"], L["TRY_SHOW_TIP"])
   local function showState()
     local r = TR.Active()
     stopBtn:SetEnabled(r ~= nil)
+    showBtn:SetEnabled(r ~= nil)
+    if r and (edit:GetText() or "") == "" then summary:SetText(summaryText(r)) end
     if r then status:SetText("|cffff6060" .. L["TRY_ON"]:format(#r.looks) .. "|r")
     elseif not (status:GetText() or ""):find("|cffff6060", 1, true) or not edit:HasFocus() then status:SetText("") end
   end
@@ -1071,7 +1132,9 @@ local function reportLines()
   local tr = style.transition or {}
   local bk = ns.cfg.buckets or {}
   add("style: mode=" .. tostring(tr.mode) .. " clarity=" .. tostring(style.clarity or 0)   --noloc
-    .. " between=" .. tostring(style.between or "blend") .. " clock=" .. tostring(ns.cfg.clock)   --noloc
+    .. " between=" .. tostring(style.between or "blend"))   --noloc
+  -- The hours each part of the day starts, on their own line so a reader sees them (Dukul, 1.4.0)
+  add("time: clock=" .. tostring(ns.cfg.clock)   --noloc
     .. " dawn=" .. tostring(bk.dawn) .. " day=" .. tostring(bk.day)   --noloc
     .. " dusk=" .. tostring(bk.dusk) .. " night=" .. tostring(bk.night))   --noloc
   for _, look in ipairs(style.looks or {}) do
