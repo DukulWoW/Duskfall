@@ -99,6 +99,7 @@ local function evaluate()
   D.Evaluate("edit")
   ns.Fire("PRESETS")
   ns.Fire("TRYREPORT", active ~= nil)
+  if ns.Window and ns.Window.UpdateTitle then ns.Window.UpdateTitle() end
 end
 
 local function applyPresets()

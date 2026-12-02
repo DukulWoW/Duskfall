@@ -213,7 +213,7 @@ local function buildAdvanced(p)
 
   -- Try a report (1.4.0, Siveon's idea; Core/TryReport.lua): paste a Share my values report and see
   -- its settings where you stand. Only in memory: Stop or a reload ends it.
-  local TRY_H = 150
+  local TRY_H = 176   -- the description takes two lines
   local tc = card(p, 12, -138, FULL_W, TRY_H, L["TRY_TITLE"], nil, controls)
   local tDesc = UI.Label(tc, L["TRY_DESC"], "GameFontHighlightSmall")
   tDesc:SetPoint("TOPLEFT", tc, "TOPLEFT", 16, -40)
@@ -222,7 +222,7 @@ local function buildAdvanced(p)
   -- The paste box: a dark field, the text clipped to it (only pasted into, never read here)
   local BOX_W = FULL_W - 32 - 200
   local field = CreateFrame("Frame", nil, p)
-  field:SetPoint("TOPLEFT", tc, "TOPLEFT", 16, -64)
+  field:SetPoint("TOPLEFT", tDesc, "BOTTOMLEFT", 0, -8)
   field:SetSize(BOX_W, 70)
   field:SetClipsChildren(true)
   UI.RoundBox(field, { radius = 6, bottom = { 0, 0, 0, 0.6 }, top = { 0.05, 0.05, 0.05, 0.6 },

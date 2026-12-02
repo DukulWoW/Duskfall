@@ -95,7 +95,10 @@ end
 function W.UpdateTitle()
   if not frame then return end
   local t = "Duskfall"   --noloc
-  if not ns.cfg.enabled then t = "Duskfall  |cffff6060" .. L["WIN_TITLE_OFF"] .. "|r" end   --noloc
+  if not ns.cfg.enabled then t = "Duskfall  |cffff6060" .. L["WIN_TITLE_OFF"] .. "|r"   --noloc
+  elseif ns.TryReport and ns.TryReport.Active() then
+    t = "Duskfall  |cffff6060" .. L["WIN_TITLE_TRY"] .. "|r"   --noloc   (1.4.0, Dukul: so a test is not forgotten)
+  end
   if frame.SetTitle then frame:SetTitle(t)
   elseif frame.TitleContainer and frame.TitleContainer.TitleText then frame.TitleContainer.TitleText:SetText(t) end
   local tt = frame.TitleContainer and frame.TitleContainer.TitleText or frame.TitleText
