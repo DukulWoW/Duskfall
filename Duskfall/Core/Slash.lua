@@ -111,7 +111,8 @@ local function status()
   for _, f in ipairs({ "indoors", "resting", "combat", "mounted", "swimming", "underwater", "ghost", "torch" }) do
     if env[f] then flags[#flags + 1] = f end
   end
-  if env.weather then flags[#flags + 1] = "weather:" .. env.weather end   --noloc
+  -- with its intensity, 0 - 1 (Dukul, 1.4.0: a thunderstorm is rain at 0.92, so "rain" alone hid it)
+  if env.weather then flags[#flags + 1] = "weather:" .. env.weather .. string.format(" %.2f", env.wxIntensity or 0) end   --noloc
   if not env.indoors then table.insert(flags, 1, "outdoors") end
   flags[#flags + 1] = string.format("%s %02d:%02d", env.period, env.hour, env.min)
   print("  " .. table.concat(place, " > ") .. "  " .. G .. "[" .. table.concat(flags, ", ") .. "]|r")
