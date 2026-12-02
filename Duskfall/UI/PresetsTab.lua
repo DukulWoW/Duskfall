@@ -148,7 +148,9 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
   intro:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
   intro:SetWidth(FULL_W)
   intro:SetTextColor(0.7, 0.7, 0.7)
-  local function top() return ns.cfg.advanced and -50 or -72 end   -- under the title (and the intro)
+  -- under the title (and the intro); Advanced has no intro, but the main switch's "On" reaches down
+  -- to about -60 (Dukul's screenshot: the Here now card ran into it at -50)
+  local function top() return ns.cfg.advanced and -64 or -72 end
   -- The main switch, top right as on Settings (Dukul): every preset on / off, each keeps its own
   local all = UI.Switch(page, { label = L["TAB_PRESETS"], big = true, labelLeft = true, tip = L["PRE_ALL_TIP"],
     get = function() return P.AllOn() end,
@@ -213,7 +215,10 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
   local hGives = UI.Label(hcard, "", "GameFontHighlight")
   hGives:SetPoint("TOPLEFT", hIcon, "BOTTOMLEFT", 2, -8)
   hGives:SetPoint("RIGHT", scale, "LEFT", -16, 0)
-  hGives:SetWordWrap(false)
+  -- up to two lines (Dukul's screenshot: one line cut the values off); the card grows to fit
+  hGives:SetWordWrap(true)
+  hGives:SetJustifyH("LEFT")
+  if hGives.SetMaxLines then hGives:SetMaxLines(2) end
   local hYours = UI.Label(hcard, "", "GameFontHighlightSmall")
   hYours:SetPoint("TOPLEFT", hGives, "BOTTOMLEFT", 0, -4)
   hYours:SetPoint("RIGHT", scale, "LEFT", -16, 0)
@@ -256,6 +261,8 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
     elseif #lines == 0 then hGives:SetText("|cff9d9d9d" .. L["PRE_NOTHING_HERE"] .. "|r")
     else hGives:SetText(table.concat(lines, "     ")) end
     hYours:SetText((P.AllOn() and anyOn) and table.concat(yoursAll, "   ") or "")
+    local yh = (hYours:GetText() or "") ~= "" and (hYours:GetStringHeight() + 4) or 0
+    hcard:SetHeight(math.max(HERE_H, math.ceil(14 + 22 + 8 + hGives:GetStringHeight() + yh + 14)))
     scale:SetEnabled(P.AllOn() and anyOn and P.Here() ~= nil)
   end
   controls[#controls + 1] = hcard
@@ -331,23 +338,32 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
     local view = CreateScrollBoxListLinearView()
     view:SetElementExtent(24)
     local live = {}
-    -- Sections (Dukul, 2026-12-02): one per group, broad to narrow; closed ones show only their header.
-    -- Open for the session; on each visit the sections with something live here open by themselves.
+    -- The settings live here first, then a divider, then the sections (Dukul, 1.4.0: as Places lists
+    -- the places in effect first); a live setting is not repeated in its section. Sections (Dukul,
+    -- 2026-12-02): one per group, broad to narrow; closed ones show only their header; open for the session.
     local open = {}
     local function entries()
-      local out, byGroup = {}, {}
+      local out, byGroup, top = {}, {}, {}
       for _, look in ipairs(P.LooksOf(id)) do
-        local g = look.group or "zones"
-        byGroup[g] = byGroup[g] or {}
-        table.insert(byGroup[g], look)
+        if live[look] then
+          top[#top + 1] = look
+        else
+          local g = look.group or "zones"
+          byGroup[g] = byGroup[g] or {}
+          table.insert(byGroup[g], look)
+        end
       end
+      for _, look in ipairs(top) do out[#out + 1] = { look = look, top = true } end
+      local rest = {}
       for _, g in ipairs(P.GROUPS) do
         local list = byGroup[g.id]
         if list then
-          out[#out + 1] = { header = g, n = #list }
-          if open[g.id] then for _, look in ipairs(list) do out[#out + 1] = { look = look } end end
+          rest[#rest + 1] = { header = g, n = #list }
+          if open[g.id] then for _, look in ipairs(list) do rest[#rest + 1] = { look = look } end end
         end
       end
+      if #top > 0 and #rest > 0 then out[#out + 1] = { divider = true } end
+      for _, e in ipairs(rest) do out[#out + 1] = e end
       return out
     end
     local fill
@@ -375,6 +391,38 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
           open[row.group.id] = not open[row.group.id] or nil
           fill()
         end)
+      end
+      -- The divider under the live settings: blue at both ends, gold in the middle (as in Places)
+      if not row.div then
+        row.div = CreateFrame("Frame", nil, row)
+        row.div:SetHeight(1)
+        row.div:SetPoint("LEFT", row, "LEFT", 10, 0)
+        row.div:SetPoint("RIGHT", row, "RIGHT", -10, 0)
+        local B = { UI.RING_BLUE[1], UI.RING_BLUE[2], UI.RING_BLUE[3], 0.7 }
+        local G = { UI.RING_GOLD[1], UI.RING_GOLD[2], UI.RING_GOLD[3], 0.7 }
+        local l = row.div:CreateTexture(nil, "ARTWORK")
+        l:SetPoint("TOPLEFT")
+        l:SetPoint("BOTTOMRIGHT", row.div, "BOTTOM")
+        UI.Gradient(l, "HORIZONTAL", B, G)
+        local r = row.div:CreateTexture(nil, "ARTWORK")
+        r:SetPoint("TOPLEFT", row.div, "TOP")
+        r:SetPoint("BOTTOMRIGHT")
+        UI.Gradient(r, "HORIZONTAL", G, B)
+      end
+      local isDiv = e.divider == true
+      row.div:SetShown(isDiv)
+      if isDiv then
+        row.group, row.look = nil, nil
+        row.head:Hide()
+        row:EnableMouse(false)
+        if row.sw then
+          row.sw:Hide()
+          row.vals:Hide()
+          for _, c in ipairs(row.cols) do c:Hide() end
+          row.own:SetAlpha(0)
+          row.own:Hide()
+        end
+        return
       end
       local isHead = e.header ~= nil
       row.head:SetShown(isHead)
@@ -450,6 +498,10 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
         end)
       end
       row.look = look
+      row:EnableMouse(true)
+      -- live rows at the top line up with the section switches; rows in a section sit under its name
+      row.sw:ClearAllPoints()
+      row.sw:SetPoint("LEFT", row, "LEFT", e.top and 24 or 44, 0)
       local gOn = P.GroupOn(look.group)
       local on = P.RowOn(id, look.key) and gOn
       -- Made your own (Dukul): grey, "replaced by yours", no switch or copy icon while your copy exists
@@ -485,11 +537,6 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
       local dp = CreateDataProvider(entries())
       if not filled then box:SetDataProvider(dp) filled = true
       else box:SetDataProvider(dp, ScrollBoxConstants and ScrollBoxConstants.RetainScrollPosition) end
-    end
-    card.OpenLive = function()
-      wipe(open)
-      if not (P.AllOn() and P.IsOn(id)) then return end
-      for look in pairs(liveSet(id)) do open[look.group or "zones"] = true end
     end
 
     card.Layout = function(adv)
@@ -583,7 +630,6 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
   end
   ns.Listen("MODE", function() layout() end)
   page:HookScript("OnShow", function()
-    for _, c in ipairs(cards) do if c.OpenLive then c.OpenLive() end end   -- the sections live here open
     refresh()
   end)
   ns.Listen("EVALUATED", function() if page:IsVisible() then refresh() end end)
