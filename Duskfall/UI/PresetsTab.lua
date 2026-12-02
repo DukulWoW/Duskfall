@@ -344,6 +344,10 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
     end)
     ScrollUtil.InitScrollBoxListWithScrollBar(box, bar, view)
     UI.AutoHideScroll(box, bar)
+    -- The bar is on the card (not the list), so the game's auto-show could bring it back in Simple
+    -- mode (Dukul's screenshot): never shown while the list is hidden
+    bar:HookScript("OnShow", function(self) if not box:IsShown() then self:Hide() end end)
+    box:HookScript("OnHide", function() bar:Hide() end)
     local filled = false
 
     card.Layout = function(adv)
