@@ -1004,31 +1004,33 @@ local function buildReport(p)
   -- Three numbered steps (Dukul, 1.4.0): the links first, Copy second. The links use the same copy
   -- box (addons cannot open a browser), so a link copied after the report would replace it.
   --   1. Go to: [GitHub] [Discord] | 2. Copy your values: [Copy] | 3. Paste them in a new post there.
-  local function step(key)
+  local function step(key, fitW)
     local fs = UI.Label(p, L[key], "GameFontNormal")
-    local _, size = fs:GetFont()
-    UI.FitText(fs, 170, size)
+    if fitW then
+      local _, size = fs:GetFont()
+      UI.FitText(fs, fitW, size)
+    end
     return fs
   end
   local function divider(after)
     local t = p:CreateTexture(nil, "ARTWORK")
     t:SetColorTexture(1, 0.82, 0, 0.28)
     t:SetSize(1, 22)
-    t:SetPoint("LEFT", after, "RIGHT", 14, 0)
+    t:SetPoint("LEFT", after, "RIGHT", 12, 0)
     return t
   end
-  local s1 = step("REP_STEP1")
+  local s1 = step("REP_STEP1", 150)
   s1:SetPoint("LEFT", p, "BOTTOMLEFT", 14, 27)
   local inviteURL
   for _, l in ipairs(ns.LINKS) do if l.key == "discord" then inviteURL = l.url end end
   -- GitHub: straight to a new post in the Preset data category
-  local gh = UI.Button(p, "GitHub", 96, function(self)   --noloc
+  local gh = UI.Button(p, "GitHub", 88, function(self)   --noloc
     UI.Copy("GitHub", "https://github.com/DukulWoW/Duskfall/discussions/new?category=preset-data", self)   --noloc
   end, 26)
   gh:SetPoint("LEFT", s1, "RIGHT", 8, 0)
   UI.Tooltip(gh, "GitHub", L["REP_LINK_TIP"])   --noloc
   -- Discord: the #duskfall-presets thread channel (opens for members); right-click = the invite
-  local dc = UI.Button(p, "Discord", 96, nil, 26)   --noloc
+  local dc = UI.Button(p, "Discord", 88, nil, 26)   --noloc
   dc:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   dc:SetScript("OnClick", function(self, mb)
     if mb == "RightButton" then UI.Copy("Discord", inviteURL or "", self) return end   --noloc
@@ -1037,20 +1039,22 @@ local function buildReport(p)
   dc:SetPoint("LEFT", gh, "RIGHT", 8, 0)
   UI.Tooltip(dc, "Discord", L["REP_DISCORD_TIP"])   --noloc
   local d1 = divider(dc)
-  local s2 = step("REP_STEP2")
-  s2:SetPoint("LEFT", d1, "RIGHT", 14, 0)
-  local copy = UI.Button(p, L["REP_COPY"], 110, function(self)
+  local s2 = step("REP_STEP2", 170)
+  s2:SetPoint("LEFT", d1, "RIGHT", 12, 0)
+  local copy = UI.Button(p, L["REP_COPY"], 96, function(self)
     UI.Copy(L["REP_BTN"], table.concat(lines, "\n"), self)
   end, 26)
   copy:SetKind("main")
   copy:SetPoint("LEFT", s2, "RIGHT", 8, 0)
   UI.Tooltip(copy, L["REP_COPY"], L["REP_COPY_TIP"])
   local d2 = divider(copy)
+  -- the last step takes the rest of the row, on two lines where it needs them (never cut)
   local s3 = step("REP_STEP3")
-  s3:SetPoint("LEFT", d2, "RIGHT", 14, 0)
-  s3:SetPoint("RIGHT", p, "RIGHT", -14, 0)
+  s3:SetPoint("LEFT", d2, "RIGHT", 12, 0)
+  s3:SetPoint("RIGHT", p, "RIGHT", -12, 0)
   s3:SetJustifyH("LEFT")
-  s3:SetWordWrap(false)
+  s3:SetWordWrap(true)
+  s3:SetMaxLines(2)
   return function()
     if ns.ShareNudge then ns.ShareNudge.Opened() end   -- no more nudges: the player found it
     lines = reportLines()
