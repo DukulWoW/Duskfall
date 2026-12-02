@@ -63,6 +63,9 @@ local frame
 -- The left tabs' order, whatever the TOC loads first (Dukul, 1.4.0: Presets first, then Places to
 -- change things). Tabs not listed keep their load order after these.
 local TAB_ORDER = { presets = 1, places = 2, styles = 3, hdr = 4 }
+-- Each tab's icon before its name (Dukul's art in Assets/Icons, 1.4.0); gold like the tab text
+local TAB_ICON = { presets = "presets", places = "place", styles = "style", hdr = "hdr-icon",   --noloc
+                   settings = "settings", about = "about" }   --noloc
 function W.AddTab(id, title, builder, side)
   tabs[#tabs + 1] = { id = id, title = title, builder = builder, side = side or "left", n = #tabs + 1 }
   table.sort(tabs, function(a, b)
@@ -417,7 +420,8 @@ local function build()
     -- Not named <window>Tab<n>: Blizzard's tab code finds tabs by that name and lines them all up
     -- in one row, which stretched Settings between Styles and About (Dukul's screenshots)
     local b = CreateFrame("Button", "DuskfallTabButton" .. i, f, "PanelTabButtonTemplate")
-    b:SetText(t.title)
+    local icon = TAB_ICON[t.id]
+    b:SetText(icon and (UI.IconText(icon, 1, 0.82, 0) .. " " .. t.title) or t.title)
     b:SetID(i)
     b:SetScript("OnClick", function() W.Select(t.id) end)
     pcall(PanelTemplates_TabResize, b, 12)
