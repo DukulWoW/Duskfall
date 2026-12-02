@@ -486,7 +486,7 @@ L["SD_DRAG"] = "Faites glisser pour déplacer"
 L["DAY_NOW"] = "Maintenant : %s - %s"
 L["DAY_STARTS"] = "%s commence à %s"
 L["DAY_DRAG"] = "Faites glisser pour déplacer."
-L["DAY_RESET"] = "Rétablir la valeur par défaut"
+L["DAY_RESET"] = "Réinitialiser les heures"
 
 -- Styles tab, simple mode ----------------------------------------------------------------------
 L["SS_INSTANT"] = "Immédiat"
@@ -964,6 +964,8 @@ L["PN_134_08"] = "Lieux avancés : le bouton tout ouvrir / tout fermer agit en d
 L["PN_140_01"] = "Les réglages peuvent s’ajouter par-dessus : leur changement s’ajoute au réglage qui l’emporte, si bien que Partout sous la pluie assombrit un peu chaque endroit, y compris ceux qui ont leurs propres réglages. Les réglages météo suivent la force de la pluie ou de la neige. Les nouveaux réglages pour Partout avec une météo ou un moment de la journée s’ajoutent par-dessus ; en mode Avancé, c’est un interrupteur de l’éditeur."
 L["PN_140_02"] = "Raccourcis pour ouvrir Duskfall et le mini-panneau de l'endroit où vous êtes. Tous les raccourcis se règlent maintenant dans Paramètres > Général : cliquez, appuyez sur une touche ; ce sont les mêmes que dans les raccourcis clavier du jeu."
 L["PN_140_03"] = "Les paramètres ont une nouvelle page Avancé avec les messages de débogage et la réinitialisation (avant dans Général)."
+L["PN_140_04"] = "Lieux (Avancé) : le lieu actif indique lequel de ses réglages s'applique (intérieur, nuit...), et le survol d'un lieu liste ses réglages, celui qui agit en vert."
+L["PN_140_05"] = "Moment de la journée : Réinitialiser les heures se trouve près de la barre du jour qu'il réinitialise."
 L["PN_133_03"] = "Paramètres > Référence affiche les nouvelles valeurs dès que vous les enregistrez dans l’étalonnage, ou que vous changez votre référence d’une autre façon."
 L["PN_130_04"] = "Duskfall parle aussi espagnol, coréen, japonais et ukrainien. Le japonais et l’ukrainien (le jeu n’a pas de client dans ces langues) se choisissent dans les Paramètres."
 L["PN_130_06"] = "Clarté : le contraste monte avec la lumière, pour qu’une image plus claire reste nette au lieu de grise. Un curseur par style (onglet Styles) ; les nouveaux styles commencent à la moitié."

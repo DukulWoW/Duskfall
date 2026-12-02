@@ -180,6 +180,31 @@ local function whenText(s)
   return t
 end
 
+-- The live row's tag (Dukul, 1.4.0): which of the place's Looks is in effect, as its conditions
+-- ("indoors", "night, outdoors"), best-ranked first, "+1" for each more. "" when none applies.
+local function liveTag(key)
+  local active = liveSets()
+  local first, more, seen = nil, 0, {}
+  for _, c in ipairs(D.state.cands or {}) do
+    local l = c.look
+    if active[l] and not c.preset and not seen[l] and l.on ~= false then
+      local uses, off = usesPlace(l, key)
+      if uses and not off then
+        seen[l] = true
+        if first then more = more + 1 else first = l end
+      end
+    end
+  end
+  if not first then return "" end
+  local parts = {}
+  for _, s in ipairs(first.when or {}) do
+    if s:sub(1, 1) ~= "~" then parts[#parts + 1] = whenText(s) end
+  end
+  local tag = table.concat(parts, ", ")
+  if more > 0 then tag = (tag ~= "" and (tag .. " ") or "") .. "+" .. more end
+  return tag
+end
+
 local function valuesText(look)
   local out = {}
   for _, ch in ipairs(C.list) do
@@ -460,6 +485,26 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
         GameTooltip:AddLine(d.name, 1, 1, 1)
         if d.key == EVERY then GameTooltip:AddLine(L["PL_EVERY_TIP"], 0.8, 0.8, 0.8, true)
         else GameTooltip:AddLine(KIND_TEXT[kindOf(d.key)] or "", 0.8, 0.8, 0.8) end
+        -- Its Looks (Dukul, 1.4.0): which is in effect, which matches but is outranked
+        local active, matching = liveSets()
+        local SP, shown = ns.SimplePlaces, 0
+        for _, look in ipairs(R.ActiveStyle().looks) do
+          local uses, off = usesPlace(look, d.key)
+          if uses and not off and shown < 10 then
+            if shown == 0 then GameTooltip:AddLine(" ") end
+            shown = shown + 1
+            local name = (SP and SP.LookLabel and SP.LookLabel(look)) or look.name or "?"
+            if look.on == false then
+              GameTooltip:AddLine(name, 0.5, 0.5, 0.5)
+            elseif active[look] then
+              GameTooltip:AddDoubleLine(name, L["PL_TAG_ACTIVE"], 1, 1, 1, 0.25, 1, 0.25)
+            elseif matching[look] then
+              GameTooltip:AddDoubleLine(name, L["PL_TAG_MATCHES"], 1, 1, 1, 0.6, 0.6, 0.6)
+            else
+              GameTooltip:AddLine(name, 0.8, 0.8, 0.8)
+            end
+          end
+        end
         if not d.fixed then GameTooltip:AddLine(L["PL_FORGET_TIP"], 0.6, 0.6, 0.6) end
         GameTooltip:Show()
       end)
@@ -494,7 +539,9 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
       row.bar:Hide()
     else
       row.name:SetFontObject("GameFontHighlightSmall")
-      if e.n > 0 then row.name:SetText(e.name) else row.name:SetText(GREY .. e.name .. "|r") end
+      local tag = (e.live and e.pinned) and liveTag(e.key) or ""
+      if tag ~= "" then tag = "  " .. GREY .. tag .. "|r" end   -- cut first when the row is narrow
+      if e.n > 0 then row.name:SetText(e.name .. tag) else row.name:SetText(GREY .. e.name .. "|r") end
       if e.n > 0 then
         if e.live then row.count:SetText("|cff40ff40(" .. e.n .. ")|r")
         else row.count:SetText("(" .. e.n .. ")") end

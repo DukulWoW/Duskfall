@@ -486,7 +486,7 @@ L["SD_DRAG"] = "Arrastra para mover"
 L["DAY_NOW"] = "Ahora %s - %s"
 L["DAY_STARTS"] = "%s comienza a las %s"
 L["DAY_DRAG"] = "Arrastra para moverlo."
-L["DAY_RESET"] = "Restablecer valor predeterminado"
+L["DAY_RESET"] = "Restablecer horas"
 
 -- Styles tab, simple mode ----------------------------------------------------------------------
 L["SS_INSTANT"] = "Instantáneo"
@@ -964,6 +964,8 @@ L["PN_134_08"] = "Lugares avanzados: el botón de abrir / cerrar todo funciona e
 L["PN_140_01"] = "Los ajustes pueden sumarse encima: su cambio se añade al ajuste que gane, así que En todas partes con lluvia oscurece un poco cada lugar, también los lugares con ajustes propios. Los ajustes de clima siguen la intensidad de la lluvia o la nieve. Los ajustes nuevos para En todas partes con un clima o una hora del día se suman encima; en modo Avanzado es un interruptor del editor."
 L["PN_140_02"] = "Teclas para abrir Duskfall y el minipanel del lugar donde estás. Todas las teclas se pueden asignar ahora en Ajustes > General: haz clic y pulsa una tecla; son las mismas que en las asignaciones de teclas del juego."
 L["PN_140_03"] = "Los ajustes tienen una nueva página Avanzado con los mensajes de depuración y el restablecimiento (antes en General)."
+L["PN_140_04"] = "Lugares (Avanzado): el lugar activo muestra cuál de sus ajustes se aplica (interior, noche...), y al pasar el ratón un lugar lista sus ajustes, el activo en verde."
+L["PN_140_05"] = "Hora del día: Restablecer horas está junto a la barra del día que restablece."
 L["PN_133_03"] = "Ajustes > Valores de referencia muestra los nuevos valores en cuanto los guardas en la calibración o cambias tus valores de referencia de otra forma."
 L["PN_130_04"] = "Duskfall también está disponible en español, coreano, japonés y ucraniano. El japonés y el ucraniano (el juego no tiene cliente en esos idiomas) se eligen en los Ajustes."
 L["PN_130_06"] = "Claridad: el contraste sube con la luz, para que una pantalla más clara siga nítida en lugar de gris. Un control por estilo (pestaña Estilos); los estilos nuevos empiezan en la mitad."

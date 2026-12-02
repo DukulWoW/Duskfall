@@ -150,8 +150,8 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
   local all = UI.Switch(page, { label = L["TAB_PRESETS"], big = true, labelLeft = true, tip = L["PRE_ALL_TIP"],
     get = function() return P.AllOn() end,
     set = function(v) P.SetAll(v) refresh() end })
-  -- Right edge in line with the card switches (card edge 12 + 24), middle level with the title (Dukul)
-  all:SetPoint("RIGHT", page, "TOPRIGHT", -36, -14 - math.floor((title:GetStringHeight() or 24) / 2 + 0.5))
+  -- Right edge in line with the card switches (card edge 12 + 24), label on the title's line (Dukul)
+  UI.AlignToTitle(all, title, -36)
   controls[#controls + 1] = all
 
   -- The notice (only when one of your settings stops presets for a value everywhere)

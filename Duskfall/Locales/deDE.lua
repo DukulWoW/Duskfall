@@ -486,7 +486,7 @@ L["SD_DRAG"] = "Ziehen zum Verschieben"
 L["DAY_NOW"] = "Jetzt %s – %s"
 L["DAY_STARTS"] = "%s beginnt um %s"
 L["DAY_DRAG"] = "Ziehen, um sie zu verschieben."
-L["DAY_RESET"] = "Auf Standard zurücksetzen"
+L["DAY_RESET"] = "Zeiten zurücksetzen"
 
 -- Styles tab, simple mode ----------------------------------------------------------------------
 L["SS_INSTANT"] = "Sofort"
@@ -964,6 +964,8 @@ L["PN_134_08"] = "Erweiterte Orte: Die Schaltfläche zum Auf- und Zuklappen arbe
 L["PN_140_01"] = "Einstellungen können obendrauf kommen: Ihre Änderung kommt zu der Einstellung hinzu, die Vorrang hat, sodass Überall bei Regen jeden Ort etwas abdunkelt, auch Orte mit eigenen Einstellungen. Wettereinstellungen folgen der Stärke von Regen oder Schnee. Neue Einstellungen für Überall mit einem Wetter oder einer Tageszeit kommen obendrauf; im Modus „Erweitert“ ist es ein Schalter im Editor."
 L["PN_140_02"] = "Tastenbelegungen, um Duskfall und das Minifenster für den aktuellen Ort zu öffnen. Alle Tastenbelegungen lassen sich jetzt unter Einstellungen > Allgemein setzen: klicken, Taste drücken; es sind dieselben wie in den Tastenbelegungen des Spiels."
 L["PN_140_03"] = "Die Einstellungen haben eine neue Seite Erweitert mit Debug-Ausgabe und Zurücksetzen (beides war unter Allgemein)."
+L["PN_140_04"] = "Orte (Erweitert): der wirksame Ort zeigt, welche seiner Einstellungen gilt (drinnen, Nacht ...), und beim Darüberfahren listet ein Ort seine Einstellungen auf, die wirksame in Grün."
+L["PN_140_05"] = "Tageszeit: Zeiten zurücksetzen steht jetzt bei der Tagesleiste, die es zurücksetzt."
 L["PN_133_03"] = "Einstellungen > Ausgangswerte zeigt die neuen Werte, sobald du sie in der Kalibrierung speicherst oder deine Ausgangswerte auf andere Weise änderst."
 L["PN_130_04"] = "Duskfall spricht jetzt auch Spanisch, Koreanisch, Japanisch und Ukrainisch. Japanisch und Ukrainisch (dafür gibt es keinen Spielclient) wählst du in den Einstellungen."
 L["PN_130_06"] = "Klarheit: Der Kontrast steigt mit dem Licht, damit ein helleres Bild klar bleibt statt grau. Ein Regler pro Stil (Reiter Stile); neue Stile beginnen bei der Hälfte."

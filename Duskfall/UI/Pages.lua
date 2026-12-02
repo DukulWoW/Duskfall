@@ -314,7 +314,7 @@ local function buildTime(p)
   add(help, 14, 12)
   bar = UI.DayBar(p, FULL_W)
   add(bar, bar:GetHeight(), 8)
-  -- Bottom card (Dukul): what happens when a part of the day begins; the day bar's Reset in it
+  -- Bottom card (Dukul): what happens when a part of the day begins
   local tc = UI.Card(p, 12, 0, FULL_W, 96)
   tc:ClearAllPoints()
   tc:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -12)
@@ -329,7 +329,10 @@ local function buildTime(p)
   if bar.resetBtn then
     bar.resetBtn:SetParent(p)
     bar.resetBtn:ClearAllPoints()
-    bar.resetBtn:SetPoint("TOPRIGHT", tc, "TOPRIGHT", -16, -12)
+    -- On the Parts of the day line, over the bar it resets (Dukul, 1.4.0: in the fade card it read as
+    -- a reset of the fade). The header's line: the stacker's -48, then the dropdown and its gap.
+    local headY = -(48 + UI.DROPDOWN_H + 8)
+    bar.resetBtn:SetPoint("RIGHT", p, "TOPRIGHT", -12, headY - 7)
     UI.Tooltip(bar.resetBtn, L["DAY_RESET"], L["TM_RESET_TIP"])
   end
   local r = refresh
@@ -972,7 +975,7 @@ W.AddTab("settings", L["TAB_SETTINGS"], function(page)
     tip = L["SET_ON_TIP"],
     get = function() return ns.cfg.enabled end,
     set = function(v) D.SetEnabled(v) W.UpdateStatus() end })
-  quick:SetPoint("TOPRIGHT", overview, "TOPRIGHT", -24, -12)
+  UI.AlignToTitle(quick, title, -24)   -- the label on the title's line (Dukul, 1.4.0)
   -- Refresh, left of the big switch (Dukul): clears anything stuck and writes the settings for here
   local refresh = UI.Button(overview, L["SET_REFRESH"], 96, function()
     D.Refresh()

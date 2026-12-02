@@ -571,7 +571,7 @@ L["SD_DRAG"] = "Drag to move"
 L["DAY_NOW"] = "Now %s - %s"
 L["DAY_STARTS"] = "%s starts at %s"
 L["DAY_DRAG"] = "Drag to move it."
-L["DAY_RESET"] = "Reset to default"
+L["DAY_RESET"] = "Reset times"
 
 -- Styles tab, simple mode ----------------------------------------------------------------------
 L["SS_INSTANT"] = "Instant"
@@ -1049,6 +1049,8 @@ L["PN_134_08"] = "Advanced Places: the open / close all button works in two step
 L["PN_140_01"] = "Settings can add on top: their change goes onto whatever setting wins, so Everywhere in rain darkens every place a little, also places with settings of their own. Weather settings follow how heavy the rain or snow is. New settings for Everywhere with a weather or a time of day add on top; in Advanced mode it is a switch in the editor."
 L["PN_140_02"] = "Key bindings to open Duskfall and the mini panel for where you stand. All key bindings can now be set on Settings > General: click, press a key; they are the same as in the game's Key Bindings."
 L["PN_140_03"] = "Settings has a new Advanced page with Debug output and Factory reset (both were on General)."
+L["PN_140_04"] = "Places (Advanced): the place in effect shows which of its settings applies (indoors, night...), and hovering a place lists its settings, the one in effect in green."
+L["PN_140_05"] = "Time of day: Reset times sits by the day bar it resets."
 L["PN_133_03"] = "Settings > Baseline shows the new values as soon as you save them in Calibrate, or change your baseline any other way."
 L["PN_130_04"] = "Duskfall speaks Spanish, Korean, Japanese and Ukrainian too. Japanese and Ukrainian (the game has no client for them) are picked in Settings."
 L["PN_130_06"] = "Clarity: Contrast rises with the light, so a brighter screen stays crisp instead of grey. One slider per Style (Styles tab); new Styles start at half."

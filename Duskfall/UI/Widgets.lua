@@ -359,6 +359,17 @@ local SWITCH_TIME = 0.2
 local GOLD_LO, GOLD_HI = { 0.6, 0.4, 0.04, 1 }, { 1, 0.86, 0.36, 1 }
 local BLUE_LO, BLUE_HI = { 0.03, 0.05, 0.2, 1 }, { 0.2, 0.33, 0.8, 1 }   -- 0x3355cc: the D in the title
 
+-- A big switch's label on the same line as a page title (Dukul, 1.4.0): the label's bottom level
+-- with the title's. The label's top sits 5 above the track, the track is centred in the button.
+function UI.AlignToTitle(sw, title, rightX)
+  local th = title:GetStringHeight() or 24
+  local lh = sw.Text:GetStringHeight() or 16
+  local _, ty = select(4, title:GetPoint(1))
+  local cy = (ty or -14) - th + lh - 5 - 14
+  sw:ClearAllPoints()
+  sw:SetPoint("RIGHT", title:GetParent(), "TOPRIGHT", rightX, cy)
+end
+
 function UI.Switch(parent, o)
   local big = o.big
   local W, H = big and 54 or 34, big and 28 or 18
