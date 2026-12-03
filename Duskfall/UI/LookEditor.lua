@@ -403,8 +403,13 @@ function E.Create(parent, hooks)
       set = function(v)
         slVal = v
         if muted or loading then return end
-        if look.values == nil or look.values[k] == nil then return end
         local n = round(k, lo + math.floor((v - lo) / STEP[k] + 0.5) * STEP[k])
+        -- Moving a greyed slider switches its value on (1.4.1, Dukul: saves the click on the switch)
+        if look.values == nil or look.values[k] == nil then
+          setValue(n)
+          row:Refresh()
+          return
+        end
         if n == look.values[k] then return end
         setValue(n)
       end })
@@ -467,7 +472,7 @@ function E.Create(parent, hooks)
       sl:SetRange(lo, hi, look.absolute and baseOf(k) or 0)
       slVal = start
       sl:SetValue(start, true)
-      sl:SetEnabled(on)
+      sl:SetDimmed(not on)   -- greyed while off, but a drag / click / arrow switches it on
       muted = false
       pcall(box.SetEnabled, box, on)
       show(v)

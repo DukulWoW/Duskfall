@@ -1821,6 +1821,14 @@ function UI.LightSlider(parent, width, o)
     for _, b in ipairs(steppers) do b:SetEnabled(on and true or false) end
     h:SetAlpha(on and 1 or 0.45)
   end
+  -- Looks off but still takes the mouse (1.4.1, Dukul: the editor's sliders switch their value on at
+  -- the first drag, track click or arrow click; o.set is called as usual). The wheel was never on.
+  function h:SetDimmed(dim)
+    pcall(sl.SetEnabled, sl, true)
+    sl:EnableMouse(true)
+    for _, b in ipairs(steppers) do b:SetEnabled(true) end
+    h:SetAlpha(dim and 0.45 or 1)
+  end
   h:Refresh()
   return h
 end
