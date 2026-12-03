@@ -585,7 +585,10 @@ function E.Create(parent, hooks)
   local wArea = CreateFrame("Frame", nil, col1)
   wArea:SetPoint("TOPLEFT", col1, "TOPLEFT", 0, whereY - 18)
   wArea:SetPoint("RIGHT", col1, "RIGHT", -14, 0)
-  wArea:SetHeight(22 * 5)   -- 5 rows (1.4.0: the cards reach down to the page's bottom margin)
+  -- 5 rows (1.4.0: the cards reach down to the page's bottom margin), plus room around them so the
+  -- switches' glow is not cut off (1.4.1, Dukul): rows 21 high, 3 px above and below, 6 px left
+  local W_ROW, W_PAD, W_LEFT = 21, 3, 6
+  wArea:SetHeight(W_ROW * 5 + 2 * W_PAD)
   UI.RoundBox(wArea, { radius = 8, bottom = { 0, 0, 0, 0.32 }, top = { 0, 0, 0, 0.22 } })
   local wBox = CreateFrame("Frame", nil, wArea, "WowScrollBoxList")
   wBox:SetAllPoints()
@@ -597,8 +600,8 @@ function E.Create(parent, hooks)
   wEmpty:SetTextColor(1, 0.62, 0.25)
 
   local refreshWhere
-  local wView = CreateScrollBoxListLinearView()
-  wView:SetElementExtent(22)
+  local wView = CreateScrollBoxListLinearView(W_PAD, W_PAD, W_LEFT, 0, 0)
+  wView:SetElementExtent(W_ROW)
   wView:SetElementInitializer("Frame", function(row, e)
     if not row.name then
       row.on = UI.Switch(row, {})
