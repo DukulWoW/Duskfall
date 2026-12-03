@@ -358,12 +358,14 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
     -- that wraps by text width left them out of line)
     local PART_COLS, PART_ROW = 3, 30
     local function partRows()
-      local colW = holds:GetWidth() / PART_COLS
+      -- in line with the Advanced list's switches (after its chevrons: list -4, switch +24; Dukul)
+      local IN = 20
+      local colW = (holds:GetWidth() - IN) / PART_COLS
       local rows = math.max(1, math.ceil(#gsw / PART_COLS))
       for i, s in ipairs(gsw) do
         local col, row = (i - 1) % PART_COLS, math.floor((i - 1) / PART_COLS)
         s:ClearAllPoints()
-        s:SetPoint("TOPLEFT", holds, "TOPLEFT", col * colW, -row * PART_ROW)
+        s:SetPoint("TOPLEFT", holds, "TOPLEFT", IN + col * colW, -row * PART_ROW)
       end
       card.simpleH = SIMPLE_H + 18 + (rows - 1) * PART_ROW   -- 18: the line over the switches
       return rows
