@@ -20,6 +20,9 @@ local PREVIEW_SECONDS = 10
 local STEP = { gamma = 0.01, brightness = 1, contrast = 1, bloom = 0.01 }
 local GREY = "|cff9d9d9d"
 
+-- Icon file per row (Assets/Icons, Dukul, 1.4.0), before the word
+local FLAG_ICON = { indoors = "inside-icon", combat = "in-combat" }
+local function iconLabel(key, text) return UI.IconText(key, 1, 0.82, 0, 14) .. " " .. text end
 local FLAGS = {
   { "indoors", L["INDOORS"] }, { "resting", L["LE_RESTING"] }, { "combat", L["LE_COMBAT"] }, { "mounted", L["LE_MOUNTED"] },
   { "swimming", L["LE_SWIMMING"] }, { "underwater", L["UNDERWATER"] }, { "ghost", L["LE_GHOST"] },
@@ -734,7 +737,7 @@ function E.Create(parent, hooks)
   for i, f in ipairs(FLAGS) do
     local c = (i - 1) % 2
     local r = math.floor((i - 1) / 2)
-    local dd = add(UI.Dropdown(col2, DD_W, { label = f[2], items = ANY_YES_NO,
+    local dd = add(UI.Dropdown(col2, DD_W, { label = iconLabel(FLAG_ICON[f[1]] or f[1], f[2]), tipTitle = f[2], items = ANY_YES_NO,
       tip = (f[1] == "indoors") and L["LE_INDOORS_TIP"] or f[3],
       get = function() return flagState(look, f[1]) end,
       set = function(v) setFlag(look, f[1], v) apply() end }))
@@ -743,7 +746,7 @@ function E.Create(parent, hooks)
   end
 
   local custom
-  local timeDD = add(UI.Dropdown(col2, DD_W, { label = L["SP_TIME"],
+  local timeDD = add(UI.Dropdown(col2, DD_W, { label = iconLabel("time", L["SP_TIME"]), tipTitle = L["SP_TIME"],
     tip = L["LE_TIME_TIP"],
     items = function()
       local list = {}
@@ -764,7 +767,7 @@ function E.Create(parent, hooks)
   timeDD:SetPoint("TOPLEFT", col2, "TOPLEFT", DD_W + 20, -24 - 4 * DD_STEP)
   whenDD.time = timeDD
 
-  local weatherDD = add(UI.Dropdown(col2, DD_W, { label = L["LE_WEATHER"], tip = L["LE_WEATHER_TIP"], items = WEATHERS,
+  local weatherDD = add(UI.Dropdown(col2, DD_W, { label = iconLabel("weather", L["LE_WEATHER"]), tipTitle = L["LE_WEATHER"], tip = L["LE_WEATHER_TIP"], items = WEATHERS,
     get = function() return weatherState(look) end,
     set = function(v) setWeather(look, v) apply() end }))
   weatherDD:SetPoint("TOPLEFT", col2, "TOPLEFT", 0, -24 - 4 * DD_STEP)

@@ -180,6 +180,39 @@ local function whenText(s)
   return t
 end
 
+-- The same as an icon (1.4.0, Dukul's art; the row's hover has the words): time of day and weather in
+-- their own colours, the rest white; "not" = the word and the icon in red; custom hours = the clock and
+-- the hours. What has no icon (other weather) stays a word.
+local WHEN_ICON = { indoors = "inside-icon", outdoors = "outside", resting = "resting", combat = "in-combat",
+  mounted = "mounted", swimming = "swimming", underwater = "underwater", ghost = "ghost", torch = "torch",
+  weather = "weather" }
+local WHEN_ART = { ["weather:rain"] = "Weather\\ui-rain", ["weather:snow"] = "Weather\\ui-snow",
+  ["weather:sand"] = "Weather\\ui-sand", ["!weather"] = "Weather\\ui-clear", ["time:dawn"] = "Day\\ui-dawn-small",
+  ["time:day"] = "Day\\ui-day-small", ["time:dusk"] = "Day\\ui-dusk-small", ["time:night"] = "Day\\ui-night-small" }
+local WHEN_SAME = { ["!indoors"] = "outdoors", ["!outdoors"] = "indoors" }
+local function whenIcon(s)
+  s = WHEN_SAME[s] or s
+  if WHEN_ART[s] then return "|T" .. UI.ART .. WHEN_ART[s] .. ":14|t" end   --noloc
+  local neg = s:sub(1, 1) == "!"
+  local k = neg and s:sub(2) or s
+  local hours = k:match("^time:(%d+:%d+%-%d+:%d+)$")
+  local t
+  if WHEN_ICON[k] then t = neg and UI.IconText(WHEN_ICON[k], 1, 0.38, 0.31, 14) or UI.IconText(WHEN_ICON[k], 0.85, 0.85, 0.85, 14)
+  elseif WHEN_ART[k] then t = "|T" .. UI.ART .. WHEN_ART[k] .. ":14|t"   --noloc
+  elseif hours then t = UI.IconText("time", neg and 1 or 0.85, neg and 0.38 or 0.85, neg and 0.31 or 0.85, 14) .. " " .. hours
+  else return whenText(s) end
+  return neg and ("|cffff6050" .. L["WHEN_NOT"]:format(t) .. "|r") or t
+end
+
+-- All of a setting's conditions in words, "day, outdoors, rain" ("" = none)
+local function whenWords(look)
+  local t = {}
+  for _, s in ipairs(look.when or {}) do
+    if s:sub(1, 1) ~= "~" then t[#t + 1] = whenText(s) end
+  end
+  return table.concat(t, ", ")
+end
+
 -- The live row's tag (Dukul, 1.4.0): which of the place's Looks is in effect, as its conditions
 -- ("indoors", "night, outdoors"), best-ranked first, "+1" for each more. "" when none applies.
 local function liveTag(key)
@@ -223,9 +256,9 @@ local function detailText(look, key)
   local parts = { valuesText(look) }
   local when = {}
   for _, s in ipairs(look.when or {}) do
-    if s:sub(1, 1) ~= "~" then when[#when + 1] = whenText(s) end
+    if s:sub(1, 1) ~= "~" then when[#when + 1] = whenIcon(s) end
   end
-  if #when > 0 then parts[#parts + 1] = table.concat(when, ", ") end
+  if #when > 0 then parts[#parts + 1] = table.concat(when, "  ") end
   local others = 0
   for _, s in ipairs(look.where or {}) do
     if key ~= EVERY and stripOff(s) ~= key then others = others + 1 end
@@ -892,6 +925,16 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
       row.del:SetGlyph("delete", 14, UI.ICONS .. "delete")
       row.del:SetPoint("RIGHT", row, "RIGHT", -6, 0)
       UI.Tooltip(row.del, L["BTN_DELETE"])
+      -- The conditions' icons in words (1.4.0)
+      row:HookScript("OnEnter", function(self)
+        local words = self.look and whenWords(self.look) or ""
+        if words == "" then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(self.look.name or "?", 1, 1, 1)
+        GameTooltip:AddLine(words, 0.8, 0.8, 0.8, true)
+        GameTooltip:Show()
+      end)
+      row:HookScript("OnLeave", function(self) if GameTooltip:IsOwned(self) then GameTooltip:Hide() end end)
       row.hover = function() row.del:SetAlpha(row:IsMouseOver() and 1 or 0) end
       for _, w in ipairs({ row, row.on, row.del }) do
         w:HookScript("OnEnter", row.hover)
@@ -911,6 +954,7 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
       row.info:SetTextColor(0.75, 0.75, 0.75)
     end
     local look = e.look
+    row.look = look
     -- "+" before a setting that adds on top (1.4.0, Dukul): it never wins or loses, it adds
     local plus = look.stack and "|cffffd100+|r " or ""
     row.on:SetShown(not e.preset)
