@@ -14,7 +14,7 @@ local frame
 local function build()
   local f = CreateFrame("Frame", "DuskfallWelcome", UIParent)
   f:SetSize(480, 286)
-  f:SetAlpha(0.95)   -- as see-through as the main window and BigNoteBox's (Dukul, 1.4.1); before UI.Fader
+  f:SetAlpha(0.92)   -- as see-through as the main window (Dukul, 1.4.1); before UI.Fader
   f:SetPoint("CENTER", UIParent, "CENTER", 0, 80)
   f:SetFrameStrata("DIALOG")
   f:SetToplevel(true)

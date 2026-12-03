@@ -250,7 +250,7 @@ local function build()
   frame = f
   W.frame = f
   f:SetSize(WIDTH, HEIGHT)
-  f:SetAlpha(0.95)   -- as see-through as BigNoteBox's main window (Dukul)
+  f:SetAlpha(0.92)   -- a little see-through (Dukul; 0.92 since 1.4.1, BigNoteBox has 0.95)
   f:SetFrameStrata("HIGH")
   f:SetToplevel(true)
   f:SetClampedToScreen(true)

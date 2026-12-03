@@ -354,17 +354,16 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
       gsw[#gsw + 1] = sw
       controls[#controls + 1] = sw
     end
-    -- The part switches in rows (1.4.1: Weather made six, too wide in one row for most languages):
-    -- left to right, a new row when the next one would run past the card's edge
-    local PART_GAP, PART_ROW = 16, 30
+    -- The part switches in a grid of three equal columns (1.4.1, Dukul: Weather made six, and a row
+    -- that wraps by text width left them out of line)
+    local PART_COLS, PART_ROW = 3, 30
     local function partRows()
-      local x, rows, maxW = 0, 1, holds:GetWidth()
-      for _, s in ipairs(gsw) do
-        local w = s:GetWidth() + 8 + s.Text:GetUnboundedStringWidth()
-        if x > 0 and x + w > maxW then x, rows = 0, rows + 1 end
+      local colW = holds:GetWidth() / PART_COLS
+      local rows = math.max(1, math.ceil(#gsw / PART_COLS))
+      for i, s in ipairs(gsw) do
+        local col, row = (i - 1) % PART_COLS, math.floor((i - 1) / PART_COLS)
         s:ClearAllPoints()
-        s:SetPoint("TOPLEFT", holds, "TOPLEFT", x, -(rows - 1) * PART_ROW)
-        x = x + w + PART_GAP
+        s:SetPoint("TOPLEFT", holds, "TOPLEFT", col * colW, -row * PART_ROW)
       end
       card.simpleH = SIMPLE_H + (rows - 1) * PART_ROW
       return rows
