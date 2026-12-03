@@ -587,17 +587,26 @@ function E.Create(parent, hooks)
 
   local wArea = CreateFrame("Frame", nil, col1)
   wArea:SetPoint("TOPLEFT", col1, "TOPLEFT", 0, whereY - 18)
-  wArea:SetPoint("RIGHT", col1, "RIGHT", -14, 0)
+  wArea:SetPoint("RIGHT", col1, "RIGHT", 0, 0)   -- the scroll bar inside the box (1.4.1, Dukul)
   -- 5 rows (1.4.0: the cards reach down to the page's bottom margin), plus room around them so the
   -- switches' glow is not cut off (1.4.1, Dukul): rows 21 high, 3 px above and below, 6 px left
   local W_ROW, W_PAD, W_LEFT = 21, 3, 6
   wArea:SetHeight(W_ROW * 5 + 2 * W_PAD)
   UI.RoundBox(wArea, { radius = 8, bottom = { 0, 0, 0, 0.32 }, top = { 0, 0, 0, 0.22 } })
   local wBox = CreateFrame("Frame", nil, wArea, "WowScrollBoxList")
-  wBox:SetAllPoints()
-  local wScroll = CreateFrame("EventFrame", nil, col1, "MinimalScrollBar")
-  wScroll:SetPoint("TOPLEFT", wArea, "TOPRIGHT", 4, 0)
-  wScroll:SetPoint("BOTTOMLEFT", wArea, "BOTTOMRIGHT", 4, 0)
+  -- Inside the box, its right edge; the list makes room for it only while it shows (Dukul: empty
+  -- space on the right when there was no bar)
+  local wScroll = CreateFrame("EventFrame", nil, wArea, "MinimalScrollBar")
+  wScroll:SetPoint("TOPRIGHT", wArea, "TOPRIGHT", -6, -6)
+  wScroll:SetPoint("BOTTOMRIGHT", wArea, "BOTTOMRIGHT", -6, 6)
+  local function fitBox()
+    wBox:ClearAllPoints()
+    wBox:SetPoint("TOPLEFT", wArea, "TOPLEFT", 0, 0)
+    wBox:SetPoint("BOTTOMRIGHT", wArea, "BOTTOMRIGHT", wScroll:IsShown() and -18 or 0, 0)
+  end
+  fitBox()
+  wScroll:HookScript("OnShow", fitBox)
+  wScroll:HookScript("OnHide", fitBox)
   local wEmpty = UI.Label(wArea, L["LE_NO_PLACES"])
   wEmpty:SetPoint("CENTER")
   wEmpty:SetTextColor(1, 0.62, 0.25)
@@ -722,7 +731,10 @@ function E.Create(parent, hooks)
       end
     end)
   end)
-  addType:SetPoint("LEFT", addHere, "RIGHT", 8, 0)
+  -- The two buttons share the box's width (1.4.1, Dukul)
+  addHere:SetPoint("TOPRIGHT", wArea, "BOTTOM", -4, -6)
+  addType:SetPoint("TOPLEFT", wArea, "BOTTOM", 4, -6)
+  addType:SetPoint("TOPRIGHT", wArea, "BOTTOMRIGHT", 0, -6)
 
   -- Rounded cards behind the sections (Dukul): Values + actions, Where (left), When (right). On
   -- ed, under the columns; the cards replace the rule under the name line.
