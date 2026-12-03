@@ -633,7 +633,16 @@ function E.Create(parent, hooks)
       row.name:SetPoint("LEFT", row.on, "RIGHT", 6, 0)
       row.name:SetPoint("RIGHT", row.now, "LEFT", -4, 0)
       row.name:SetWordWrap(false)
+      -- The X only while the mouse is on the row (1.4.1, Dukul), as Delete in Advanced Places; faded,
+      -- not hidden, so it keeps its place and is there the moment the mouse arrives
+      row:EnableMouse(true)
+      row.hover = function() row.x:SetAlpha(row:IsMouseOver() and 1 or 0) end
+      for _, w in ipairs({ row, row.on, row.x }) do
+        w:HookScript("OnEnter", row.hover)
+        w:HookScript("OnLeave", row.hover)
+      end
     end
+    row.hover()
     local key, off = e.str, false
     if key:sub(1, 1) == "~" then key, off = key:sub(2), true end
     row.name:SetText(whereLabel(key))
