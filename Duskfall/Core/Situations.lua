@@ -213,8 +213,17 @@ end
 
 S.WhenMatch = whenMatch   -- one When entry here: true / false / nil (the Look editor's amber edges)
 
--- The number of active When conditions when all match, nil when one does not.
+-- Under the open sky (1.4.0): not indoors, not in a dungeon, raid, arena or scenario (those report
+-- outdoors, A7). Battlegrounds have a sky (Dukul), so there indoors / outdoors decides.
+function S.UnderSky(env)
+  if env.indoors then return false end
+  return env.itype == nil or env.itype == "pvp"
+end
+
+-- The number of active When conditions when all match, nil when one does not. look.sky: presets only
+-- (Core/Presets.lua), never saved.
 function S.LookWhen(look, env)
+  if look.sky and not S.UnderSky(env) then return nil end
   local n = 0
   for _, s in ipairs(look.when or {}) do
     if s:sub(1, 1) ~= "~" then

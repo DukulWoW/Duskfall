@@ -27,7 +27,8 @@ ns.Presets = P
 local function zones(list, values, when, stack)
   local out = {}
   for _, id in ipairs(list) do
-    out[#out + 1] = { where = { "zone:" .. id }, when = when, values = values, stack = stack, group = "zones" }
+    out[#out + 1] = { where = { "zone:" .. id }, when = when, values = values, stack = stack, group = "zones",
+                    sky = when and true or nil }   -- the only When here is a time of day
   end
   return out
 end
@@ -85,12 +86,14 @@ local function caves(looks)
   end
 end
 
+-- sky = true: counts only under the open sky (S.UnderSky; Dukul, 1.4.0): night does not darken an inn
+-- or a dungeon. A player's own copy has no such flag and counts everywhere.
 local function recommended()
   local looks = {
     -- Everywhere (all add on top)
-    { when = { "time:night" }, stack = true, values = { gamma = 0.20, contrast = 2, bloom = -0.20 }, group = "time" },
-    { when = { "time:dusk" }, stack = true, values = { gamma = 0.08, bloom = -0.10 }, group = "time" },
-    { when = { "time:dawn" }, stack = true, values = { gamma = 0.08, bloom = -0.10 }, group = "time" },
+    { when = { "time:night" }, stack = true, sky = true, values = { gamma = 0.20, contrast = 2, bloom = -0.20 }, group = "time" },
+    { when = { "time:dusk" }, stack = true, sky = true, values = { gamma = 0.08, bloom = -0.10 }, group = "time" },
+    { when = { "time:dawn" }, stack = true, sky = true, values = { gamma = 0.08, bloom = -0.10 }, group = "time" },
     { when = { "indoors" }, stack = true, values = { gamma = 0.10, brightness = 2 }, group = "indoors" },
     -- one per instance type, so Simple shows each under All dungeons / All raids (step D)
     { where = { "itype:party" }, stack = true, values = { gamma = 0.15, brightness = 2 }, group = "dungeons" },
@@ -277,6 +280,12 @@ function P.OwnedBy(look)
     if l.on ~= false and not l.absolute and l.values and next(l.values) and P.KeyOf(l) == key then return l end
   end
   return nil
+end
+
+-- The question before Make it my own; a sky setting's copy counts in more places, so it says that
+function P.OwnQuestion(look)
+  local q = L["PRE_OWN_Q"]:format(look.name or "?")
+  return look.sky and (q .. "\n\n" .. L["PRE_OWN_SKY"]) or q
 end
 
 -- Make it my own (step D): copy a preset setting into the active Style as an ordinary setting, with

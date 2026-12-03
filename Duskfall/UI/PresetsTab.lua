@@ -495,7 +495,7 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
         local function makeOwn()
           local look = row.look
           if not look then return end
-          UI.Confirm(L["PRE_OWN_Q"]:format(look.name or "?"), function() ns.Presets.MakeOwn(look) end)
+          UI.Confirm(ns.Presets.OwnQuestion(look), function() ns.Presets.MakeOwn(look) end)
         end
         row.own = UI.Button(row, "", 24, makeOwn, 20)
         row.own:SetGlyph("copy", 12)
