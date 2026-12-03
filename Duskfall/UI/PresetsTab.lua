@@ -174,9 +174,9 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
   intro:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
   intro:SetWidth(FULL_W)
   intro:SetTextColor(0.7, 0.7, 0.7)
-  -- under the title (and the intro); Advanced has no intro, but the main switch's "On" reaches down
-  -- to about -60 (Dukul's screenshot: the Here now card ran into it at -50)
-  local function top() return ns.cfg.advanced and -64 or -72 end
+  -- under the title and the intro, the same in both modes (1.4.1, Dukul: the intro in Advanced too, so
+  -- the cards line up between the modes); the main switch's "On" reaches down to about -60
+  local function top() return -72 end
   -- The main switch, top right as on Settings (Dukul): every preset on / off, each keeps its own
   local all = UI.Switch(page, { label = L["TAB_PRESETS"], big = true, labelLeft = true, tip = L["PRE_ALL_TIP"],
     get = function() return P.AllOn() end,
@@ -750,7 +750,6 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
   local function layout()
     local adv = ns.cfg.advanced and true or false
     for _, c in ipairs(cards) do c.Layout(adv) end
-    intro:SetShown(not adv)
     refresh()
   end
   ns.Listen("MODE", function() layout() end)
