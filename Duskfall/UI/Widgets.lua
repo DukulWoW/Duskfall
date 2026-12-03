@@ -619,6 +619,12 @@ function UI.Slider(parent, width, o)
     end })
   light:SetPoint("TOPLEFT", h, "TOPLEFT", 0, -12)
   light:SetPoint("RIGHT", reset, "LEFT", -6, 0)
+  -- The track and Reset dy px lower, the label and value where they are (1.4.1, Dukul: level with
+  -- the room pictures on Presets). The frame does not grow; the caller leaves room under it.
+  function h:SetTrackDrop(dy)
+    reset:SetPoint("TOPRIGHT", h, "TOPRIGHT", 0, -16 - (dy or 0))
+    light:SetPoint("TOPLEFT", h, "TOPLEFT", 0, -12 - (dy or 0))
+  end
 
   sync = function()
     val:SetText(fmt(cur))

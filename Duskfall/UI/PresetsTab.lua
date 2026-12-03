@@ -721,10 +721,6 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
     tiles[#tiles + 1] = t
     controls[#controls + 1] = t
   end
-  hc.ShowPics = function(on)
-    room:SetShown(not on)
-    for _, t in ipairs(tiles) do t:SetShown(on) end
-  end
   local taste = UI.Slider(page, 300, { label = L["PRE_TASTE"], min = -0.3, max = 0.3, step = 0.05, default = 0,
     fmt = pct, tip = L["PRE_TASTE_TIP"],
     get = function() return tonumber(ns.cfg.presetTaste) or 0 end,
@@ -734,6 +730,16 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
   local calib = UI.Button(page, L["BL_CALIBRATE"], 118, function() if ns.Calibrate then ns.Calibrate.Open() end end)
   calib:SetPoint("RIGHT", hc, "TOPRIGHT", -20, -67)
   UI.Tooltip(calib, L["BL_CALIBRATE"], L["BL_CALIBRATE_TIP"])
+  -- With the pictures the slider's track, Reset and Calibrate sit level with their middle; the
+  -- slider's label stays on the "Room lighting" line (Dukul)
+  local PIC_DROP = 24
+  hc.ShowPics = function(on)
+    taste:SetTrackDrop(on and PIC_DROP or 0)
+    calib:ClearAllPoints()
+    calib:SetPoint("RIGHT", hc, "TOPRIGHT", -20, on and (-67 - PIC_DROP) or -67)
+    room:SetShown(not on)
+    for _, t in ipairs(tiles) do t:SetShown(on) end
+  end
   hc.Refresh = function()
     local parts = {}
     for _, k in ipairs({ "gamma", "brightness" }) do
