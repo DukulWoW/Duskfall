@@ -1348,8 +1348,10 @@ function SP.Create(parent, hooks)
     UI.SetPlaceTitle(placeText, zoneText, main, zone, math.max(200, (card:GetWidth() or 0) - 14 - 46))   -- 46: the Advanced badge
     local parts = {}
     if not env.instance then
-      parts[#parts + 1] = UI.IconText(env.indoors and "inside-icon" or "outside", 1, 0.82, 0, 16) .. " "
-        .. (env.indoors and L["INDOORS"] or L["OUTDOORS"])
+      local icon, word = "outside", L["OUTDOORS"]
+      if env.underwater then icon, word = "underwater", L["UNDERWATER"]   -- while you dive (Dukul, 1.4.0)
+      elseif env.indoors then icon, word = "inside-icon", L["INDOORS"] end
+      parts[#parts + 1] = UI.IconText(icon, 1, 0.82, 0, 16) .. " " .. word
     end
     parts[#parts + 1] = "|T" .. UI.ART .. "Day\\ui-" .. env.period .. "-small:16|t " .. PERIOD_NAME[env.period] ..
       " " .. ns.FormatHour(env.hour, env.min)
