@@ -590,8 +590,8 @@ function UI.Slider(parent, width, o)
   lbl:SetPoint("RIGHT", val, "LEFT", -8, 0)
   lbl:SetJustifyH("LEFT")
   lbl:SetWordWrap(false)
-  local text = o.label or ""
-  if o.default ~= nil then text = text .. "  |cff888888" .. L["W_DEFAULT"]:format(fmt(o.default)) .. "|r" end
+  local text = o.noLabel and "" or o.label or ""   -- noLabel (1.4.0): a header above names it already; the tooltip still does
+  if o.default ~= nil then text = text .. (text ~= "" and "  " or "") .. "|cff888888" .. L["W_DEFAULT"]:format(fmt(o.default)) .. "|r" end
   lbl:SetText(text)
 
   -- Reset as an icon (Dukul, 1.2.0: the word ran out of the button in German, and the icon leaves the
@@ -1899,6 +1899,38 @@ end
 function UI.HDRText(h)
   h = h or 12
   return string.format("|T%shdr:%d:%d:0:0:64:64:0:64:16:48|t", UI.ICONS, h, h * 2)
+end
+-- A place title (1.4.0, Dukul: the part first): the part big, its zone smaller and grey after it.
+-- big, small = font strings, big placed by the caller without a right edge; maxW = room for both.
+function UI.SetPlaceTitle(big, small, main, zone, maxW)
+  big:SetWordWrap(false)
+  small:SetWordWrap(false)
+  big:SetWidth(0)
+  big:SetText(main or "?")
+  small:SetText(zone or "")
+  local w = math.ceil(big:GetStringWidth())
+  if w > maxW then big:SetWidth(maxW) w = maxW end
+  small:ClearAllPoints()
+  small:SetPoint("BOTTOMLEFT", big, "BOTTOMRIGHT", 8, 2)
+  local left = maxW - w - 8
+  small:SetShown((zone or "") ~= "" and left >= 30)
+  if left >= 30 then small:SetWidth(left) end
+end
+-- The gradient line between parts of a list: blue at both ends, gold in the middle (as in Places)
+function UI.FadeRule(parent)
+  local f = CreateFrame("Frame", nil, parent)
+  f:SetHeight(1)
+  local B = { UI.RING_BLUE[1], UI.RING_BLUE[2], UI.RING_BLUE[3], 0.7 }
+  local G = { UI.RING_GOLD[1], UI.RING_GOLD[2], UI.RING_GOLD[3], 0.7 }
+  local l = f:CreateTexture(nil, "ARTWORK")
+  l:SetPoint("TOPLEFT")
+  l:SetPoint("BOTTOMRIGHT", f, "BOTTOM")
+  UI.Gradient(l, "HORIZONTAL", B, G)
+  local r = f:CreateTexture(nil, "ARTWORK")
+  r:SetPoint("TOPLEFT", f, "TOP")
+  r:SetPoint("BOTTOMRIGHT")
+  UI.Gradient(r, "HORIZONTAL", G, B)
+  return f
 end
 -- What the value icons mean, for a tooltip (1.4.0, Dukul: new players will not know them): one line per
 -- value, its icon and name, then what it does; the HDR badge last while HDR is on

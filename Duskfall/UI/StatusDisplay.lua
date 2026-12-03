@@ -109,7 +109,7 @@ local function lightWanted()
 end
 
 local function fill()
-  local state = ns.StateText()
+  local state = ns.StateText(true)   -- icons for the preset, time, weather, in / out (1.4.0)
   local color = "|cffffd100"
   if state == L["WIN_OFF"] then color = "|cffff4040"
   elseif state == L["BR_BASELINE"] or D.state.comparing == "before" then color = "|cffffffff" end
@@ -134,7 +134,7 @@ local function build()
   f:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   local function canMove() return mode() == "always" or (unlockedUntil and GetTime() < unlockedUntil) end
   f:SetScript("OnDragStart", function(self)
-    if canMove() then self.moving = true self:StartMoving() end
+    if canMove() then self.moving = true GameTooltip:Hide() self:StartMoving() end
   end)
   f:SetScript("OnDragStop", function(self)
     self:StopMovingOrSizing()
@@ -152,6 +152,15 @@ local function build()
       ns.OpenWindow(ns.Window.DefaultTab(), true)   -- the last main tab (Dukul, 1.4.0)
     end
   end)
+  -- Hover (1.4.0, Dukul): the icons in words, each setting with what it changes
+  f:SetScript("OnEnter", function(self)
+    if self.moving or not ns.cfg.enabled then return end
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    ns.FillLooksTip(GameTooltip)
+    GameTooltip:Show()
+  end)
+  f:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  f:HookScript("OnHide", function(self) if GameTooltip:IsOwned(self) then GameTooltip:Hide() end end)
   -- Rounded with a gold edge, as the mini panel (Dukul)
   UI.RoundBox(f, { radius = 10, bottom = { 0.02, 0.02, 0.01, 0.72 }, top = { 0.14, 0.11, 0.07, 0.72 },
     border = { 1, 0.82, 0, 0.85 }, sweep = true })   -- gold to blue, as the window frame (Dukul)
@@ -199,10 +208,11 @@ local function build()
   bar.track = track
   f.bar = bar
   -- The Light slider row (hidden while settings.quickLight is "off")
-  f.light = UI.LightSlider(f, W - 16, { label = L["QL_LIGHT"], labelW = 52, valueW = 64, min = -1, max = 1,
+  f.light = UI.LightSlider(f, W - 16, { label = L["QL_LIGHT"], labelW = 52, valueW = 50, min = -1, max = 1,
     step = 0.05, mid = 0, lineH = 12, from = { 0.08, 0.08, 0.12 }, to = { 1, 0.93, 0.66 },
     tip = L["QL_TIP"],
     fmt = function(v) return SD.LightText(v) end,
+    zero = function() return "|cff9d9d9d0%|r" end,   -- "No change" took two lines (Dukul)   --noloc
     get = lightGet,
     set = function(v) ns.Safe(lightSet, "light slider", v) end })
   f.light:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -(H - 4))

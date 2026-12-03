@@ -83,14 +83,8 @@ end
 
 local function statusText()
   local st = ns.Detect.state
-  local env = st.env
   local style = ns.Resolver.ActiveStyle()
-  local place = "?"
-  if env then
-    if env.instance then place = env.instanceName or "?"
-    elseif env.sub then place = (env.zoneName or "?") .. " > " .. env.sub
-    elseif env.zoneName then place = env.zoneName end
-  end
+  local place = ns.HereText()
   local cur = C.ReadAll() or {}
   local vals = {}
   for _, ch in ipairs(C.list) do

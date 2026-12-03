@@ -233,8 +233,7 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
   hIcon:SetVertexColor(1, 0.82, 0)
   local hPlace = UI.Label(hcard, "", "GameFontNormalHuge")
   hPlace:SetPoint("LEFT", hIcon, "RIGHT", 8, 0)
-  hPlace:SetPoint("RIGHT", scale, "LEFT", -16, 0)
-  hPlace:SetWordWrap(false)
+  local hZone = UI.Label(hcard, "", "GameFontDisable")   -- the zone, after its part
   local hGives = UI.Label(hcard, "", "GameFontHighlight")
   hGives:SetPoint("TOPLEFT", hIcon, "BOTTOMLEFT", 2, -8)
   hGives:SetPoint("RIGHT", scale, "LEFT", -16, 0)
@@ -257,21 +256,15 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
   hHover:EnableMouse(true)
   hHover:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
-    GameTooltip:AddLine(hPlace:GetText() or "", 1, 1, 1)   -- in full, when the card cuts it off
+    GameTooltip:AddLine(ns.HereText(), 1, 1, 1)   -- in full, when the card cuts it off
     for _, line in ipairs(breakdown) do GameTooltip:AddLine(line, 1, 0.82, 0) end
     GameTooltip:AddLine(L["PRE_HERE_TIP"], 0.8, 0.8, 0.8, true)
     GameTooltip:Show()
   end)
   hHover:SetScript("OnLeave", function() GameTooltip:Hide() end)
   hcard.Refresh = function()
-    local env = D.state.env
-    local place = "?"
-    if env then
-      if env.instance then place = env.instanceName or "?"
-      elseif env.sub then place = (env.zoneName or "?") .. " > " .. env.sub
-      elseif env.zoneName then place = env.zoneName end
-    end
-    hPlace:SetText(place)
+    local main, zone = ns.HereParts()
+    UI.SetPlaceTitle(hPlace, hZone, main, zone, FULL_W - 300 - 16 - 16 - 44)
     local anyOn, lines, yoursAll, sum = false, {}, {}, {}
     wipe(breakdown)
     for _, id in ipairs(ns.PRESET_ORDER) do
@@ -376,8 +369,13 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
     local bar = CreateFrame("EventFrame", nil, card, "MinimalScrollBar")
     bar:SetPoint("TOPLEFT", box, "TOPRIGHT", 8, 0)
     bar:SetPoint("BOTTOMLEFT", box, "BOTTOMRIGHT", 8, 0)
-    local view = CreateScrollBoxListLinearView()
+    -- Room above the first row: its switch's glow was cut off (Dukul); a line parts the list from the text
+    local view = CreateScrollBoxListLinearView(12, 6, 0, 0, 0)
     view:SetElementExtent(24)
+    local listRule = UI.FadeRule(card)
+    listRule:SetPoint("LEFT", card, "LEFT", 16, 0)
+    listRule:SetPoint("RIGHT", card, "RIGHT", -16, 0)
+    listRule:SetPoint("BOTTOM", box, "TOP", 0, 4)
     local live = {}
     -- The settings live here first, then a divider, then the sections (Dukul, 1.4.0: as Places lists
     -- the places in effect first); a live setting is not repeated in its section. Sections (Dukul,
@@ -435,20 +433,9 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
       end
       -- The divider under the live settings: blue at both ends, gold in the middle (as in Places)
       if not row.div then
-        row.div = CreateFrame("Frame", nil, row)
-        row.div:SetHeight(1)
+        row.div = UI.FadeRule(row)
         row.div:SetPoint("LEFT", row, "LEFT", 10, 0)
         row.div:SetPoint("RIGHT", row, "RIGHT", -10, 0)
-        local B = { UI.RING_BLUE[1], UI.RING_BLUE[2], UI.RING_BLUE[3], 0.7 }
-        local G = { UI.RING_GOLD[1], UI.RING_GOLD[2], UI.RING_GOLD[3], 0.7 }
-        local l = row.div:CreateTexture(nil, "ARTWORK")
-        l:SetPoint("TOPLEFT")
-        l:SetPoint("BOTTOMRIGHT", row.div, "BOTTOM")
-        UI.Gradient(l, "HORIZONTAL", B, G)
-        local r = row.div:CreateTexture(nil, "ARTWORK")
-        r:SetPoint("TOPLEFT", row.div, "TOP")
-        r:SetPoint("BOTTOMRIGHT")
-        UI.Gradient(r, "HORIZONTAL", G, B)
       end
       local isDiv = e.divider == true
       row.div:SetShown(isDiv)
@@ -585,6 +572,7 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
       for _, sw in ipairs(gsw) do sw:SetShown(not adv) end
       holds:SetHeight(adv and 1 or 26)
       box:SetShown(adv)
+      listRule:SetShown(adv)
       if not adv then bar:Hide() end
     end
     card.Refresh = function()

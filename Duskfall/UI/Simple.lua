@@ -167,6 +167,37 @@ end
 
 SP.LookLabel = lookLabel   -- the Characters page names a Look as the places list does
 
+-- A name the player typed (Advanced editor): kept as it is, never turned into icons
+local function typedName(look, sh)
+  if look.preset or not look.name then return nil end
+  if look.name == describe(sh) or look.name == describe(sh, true) then return nil end
+  return look.name
+end
+
+-- In words: "Recommended: Duskwood", a typed name, or what describes it
+function SP.FullName(look)
+  local sh = not look.preset and shapeOf(look)
+  return sh and (typedName(look, sh) or describe(sh, true)) or look.name or "?"
+end
+
+-- For one line with icons (1.4.0, Dukul: less text, easier to translate): the place (nil = everywhere
+-- and the icons say it all), then icons for indoors / outdoors, time of day and weather. r, g, b tint
+-- the white ones (Assets/Icons/inside-icon, outside); time and weather have their own colours.
+function SP.Parts(look, r, g, b)
+  local sh = shapeOf(look)
+  if not sh then return look.label or look.name or "?", "" end
+  local typed = typedName(look, sh)
+  if typed then return typed, "" end
+  local icons = {}
+  if sh.io == "indoors" then icons[#icons + 1] = UI.IconText("inside-icon", r, g, b, 14)
+  elseif sh.io == "outdoors" then icons[#icons + 1] = UI.IconText("outside", r, g, b, 14)
+  elseif sh.io then icons[#icons + 1] = L["UNDERWATER"] end
+  if sh.time then icons[#icons + 1] = "|T" .. UI.ART .. "Day\\ui-" .. sh.time .. "-small:14|t" end   --noloc
+  if sh.weather then icons[#icons + 1] = "|T" .. UI.ART .. "Weather\\ui-" .. sh.weather .. ":14|t" end   --noloc
+  local place = sh.key and placeLabel(sh.key, true) or (#icons == 0 and L["EVERYWHERE"]) or nil
+  return place, table.concat(icons, " ")
+end
+
 local function valuesLine(look)
   local out = {}
   for _, ch in ipairs(C.list) do
@@ -472,8 +503,7 @@ function SP.Create(parent, hooks)
     border = { 1, 0.82, 0, 0.12 } })   -- soft: strong gold is for controls (Dukul)
   local placeText = UI.Label(card, "", "GameFontNormalHuge")
   placeText:SetPoint("TOPLEFT", card, "TOPLEFT", 14, -12)
-  placeText:SetPoint("RIGHT", card, "RIGHT", -46, 0)   -- room for the Advanced badge
-  placeText:SetWordWrap(false)
+  local zoneText = UI.Label(card, "", "GameFontDisable")   -- the zone, after its part (UI.SetPlaceTitle)
   local subText = UI.Label(card, "", "GameFontHighlight")
   subText:SetPoint("TOPLEFT", placeText, "BOTTOMLEFT", 0, -7)
   subText:SetPoint("RIGHT", card, "RIGHT", -14, 0)
@@ -482,6 +512,17 @@ function SP.Create(parent, hooks)
   nowText:SetPoint("TOPLEFT", subText, "BOTTOMLEFT", 0, -7)
   nowText:SetPoint("RIGHT", card, "RIGHT", -14, 0)
   nowText:SetWordWrap(false)
+  -- Its icons in words, and what each setting changes (1.4.0)
+  local nowHot = CreateFrame("Frame", nil, card)
+  nowHot:SetAllPoints(nowText)
+  nowHot:EnableMouse(true)
+  nowHot:SetScript("OnEnter", function(self)
+    if not ns.cfg.enabled then return end
+    GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
+    ns.FillLooksTip(GameTooltip)
+    GameTooltip:Show()
+  end)
+  nowHot:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
   -- The Advanced badge (Dukul, 1.4.0): shown while a setting in effect here can only be changed in
   -- Advanced mode. Hover lists them and why; a click opens the first in Advanced mode. Art:
@@ -531,7 +572,7 @@ function SP.Create(parent, hooks)
   -- while typing: Enter takes it, Esc or clicking away keeps the old value); right-click = 0 %.
   local P = ns.Presets
   local str = CreateFrame("Frame", nil, card)
-  str:SetSize(190, 18)
+  str:SetSize(96, 18)
   -- Level with the "In effect" line: hung from the line above it (the "In effect" text ends at
   -- this control, so it can't hang from that line itself); the offset is set in Refresh
   local function placeStr()
@@ -552,9 +593,8 @@ function SP.Create(parent, hooks)
   UI.HoverBox(strNum, { radius = 4 })
   local strDown = UI.StepArrow(str, -1, UI.RING_BLUE)
   strDown:SetPoint("RIGHT", strNum, "LEFT", -1, 0)
-  local strLbl = UI.Label(str, "", "GameFontNormalSmall")
-  strLbl:SetPoint("RIGHT", strDown, "LEFT", -6, 0)
-  strLbl:SetJustifyH("RIGHT")
+  local strIcon = UI.IconLabel(str, "strength", 16, L["PRE_SCALE"])   -- Dukul's icon in place of the word
+  strIcon:SetPoint("RIGHT", strDown, "LEFT", -5, 0)
   local strEdit = CreateFrame("EditBox", nil, str, "InputBoxTemplate")
   strEdit:SetSize(42, 18)
   strEdit:SetPoint("CENTER", strNum, "CENTER", 3, 0)
@@ -600,6 +640,7 @@ function SP.Create(parent, hooks)
     GameTooltip:Show()
   end
   strNum:SetScript("OnEnter", strTip)
+  strIcon:HookScript("OnEnter", strTip)
   strNum:SetScript("OnLeave", function() GameTooltip:Hide() end)
   str.Refresh = function()
     local on = {}
@@ -614,7 +655,6 @@ function SP.Create(parent, hooks)
     nowText:SetPoint("TOPLEFT", subText, "BOTTOMLEFT", 0, -7)
     nowText:SetPoint("RIGHT", show and str or card, show and "LEFT" or "RIGHT", show and -8 or -14, 0)
     if not show then return end
-    strLbl:SetText(L["SP_STRENGTH"])
     if not strEdit:IsShown() then strText:SetText(pctText(P.Scale())) end
     local s = P.Scale()
     if s > 0 then strText:SetTextColor(1, 0.82, 0.3) elseif s < 0 then strText:SetTextColor(0.55, 0.65, 1)
@@ -1304,11 +1344,12 @@ function SP.Create(parent, hooks)
 
   -- Refresh ------------------------------------------------------------------------------------
   local function refreshCard(env)
-    placeText:SetText((env.instance and env.instanceName) or env.zoneName or "?")
+    local main, zone = ns.HereParts()
+    UI.SetPlaceTitle(placeText, zoneText, main, zone, math.max(200, (card:GetWidth() or 0) - 14 - 46))   -- 46: the Advanced badge
     local parts = {}
     if not env.instance then
-      if env.sub then parts[#parts + 1] = env.sub end
-      parts[#parts + 1] = env.indoors and L["INDOORS"] or L["OUTDOORS"]
+      parts[#parts + 1] = UI.IconText(env.indoors and "inside-icon" or "outside", 1, 0.82, 0, 16) .. " "
+        .. (env.indoors and L["INDOORS"] or L["OUTDOORS"])
     end
     parts[#parts + 1] = "|T" .. UI.ART .. "Day\\ui-" .. env.period .. "-small:16|t " .. PERIOD_NAME[env.period] ..
       " " .. ns.FormatHour(env.hour, env.min)
@@ -1322,10 +1363,9 @@ function SP.Create(parent, hooks)
       nowText:SetText("|cffff4040" .. L["SP_OFF"] .. "|r")
       return
     end
-    local names = {}
-    for _, look in ipairs(ns.ActiveLooks()) do names[#names + 1] = lookLabel(look) end
-    if #names == 0 then nowText:SetText(L["SP_IN_EFFECT"]:format(GREY .. L["SP_NORMAL"] .. "|r"))
-    else nowText:SetText(L["SP_IN_EFFECT"]:format(GREEN .. table.concat(names, ", ") .. "|r")) end
+    local t = ns.LooksText(0.25, 1, 0.25)
+    if t == "" then nowText:SetText(L["SP_IN_EFFECT"]:format(GREY .. L["SP_NORMAL"] .. "|r"))
+    else nowText:SetText(L["SP_IN_EFFECT"]:format(GREEN .. t .. "|r")) end
   end
 
   local function refreshHint(env)

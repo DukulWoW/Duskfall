@@ -826,13 +826,8 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
   end
 
   local function refreshHere()
-    local env = D.state.env
-    local text = "?"
-    if env then
-      if env.instance then text = env.instanceName or "?"
-      elseif env.sub then text = (env.zoneName or "?") .. " > " .. env.sub
-      elseif env.zoneName then text = env.zoneName end
-    end
+    local main, zone = ns.HereParts()   -- the part first (1.4.0, Dukul)
+    local text = main .. (zone and ("  |cff9d9d9d" .. zone .. "|r") or "")
     -- Dukul's here icon in place of "Here:" (1.4.0; the row's hover names it)
     here.text:SetText(UI.IconText("here", 0.62, 0.71, 1) .. " " .. text)   --noloc
   end

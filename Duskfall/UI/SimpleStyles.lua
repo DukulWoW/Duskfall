@@ -319,7 +319,7 @@ function SS.Create(parent)
   speedBox:SetHeight(SPEED_H)
   UI.RoundBox(speedBox, { radius = 10, bottom = { 0, 0, 0, 0.5 }, top = { 0.22, 0.17, 0.1, 0.4 },
     border = { 1, 0.82, 0, 0.12 } })   -- soft: strong gold is for controls (Dukul)
-  local speed = UI.LightSlider(speedBox, 550, { label = L["SS_SPEED"], min = -1, max = 1, step = 0.1,
+  local speed = UI.LightSlider(speedBox, 550, { label = L["SS_SPEED"], icon = "speed", labelW = 40, min = -1, max = 1, step = 0.1,
     from = { 1, 0.84, 0.45 }, to = { 0.2, 0.24, 0.5 },
     tip = L["SS_SPEED_TIP"],
     fmt = function(v) return summary(v) end,
@@ -335,7 +335,7 @@ function SS.Create(parent)
   -- Label, slider and Try it centred in the box; the note hangs below the slider (Dukul)
   speed:SetPoint("TOPLEFT", speedBox, "TOPLEFT", 14, -8)
   local speedNote = UI.Label(speedBox, "")
-  speedNote:SetPoint("TOPLEFT", speed, "BOTTOMLEFT", 90, -2)
+  speedNote:SetPoint("TOPLEFT", speed, "BOTTOMLEFT", 46, -2)
   speedNote:SetTextColor(0.6, 0.6, 0.6)
 
   local tryBtn
@@ -350,7 +350,7 @@ function SS.Create(parent)
   UI.Tooltip(tryBtn, L["TRY_IT"], L["SS_TRY_TIP"])
 
   -- Clarity (1.3.0): Contrast rises with the light, under the speed
-  local clarity = UI.LightSlider(speedBox, 550, { label = L["CLARITY"], min = 0, max = 1, step = 0.05, mid = 0.5,
+  local clarity = UI.LightSlider(speedBox, 550, { label = L["CLARITY"], icon = "clarity", labelW = 40, min = 0, max = 1, step = 0.05, mid = 0.5,
     from = { 0.45, 0.45, 0.48 }, to = { 0.96, 0.62, 0.2 },
     tip = L["CLARITY_TIP"],
     fmt = function(v) return math.floor(v * 100 + 0.5) .. "%" end,

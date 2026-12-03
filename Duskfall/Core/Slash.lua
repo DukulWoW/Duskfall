@@ -103,9 +103,9 @@ local function status()
   local tr = style.transition or {}
   ns.Print("%s %s  %s  %s(%s)|r", onoff, G .. ns.VERSION .. "|r", L["SL_STATUS_STYLE"]:format(style.name or "?"), G, tr.mode or "adapt")
   local place = {}
-  if env.instance then place[#place + 1] = string.format(L["SL_INSTANCE"], env.instanceName or "?", env.instance, env.itype or "?") end
-  if env.zone then place[#place + 1] = string.format(L["SL_ZONE"], env.zoneName or "?", env.zone) end
   if env.sub then place[#place + 1] = env.sub end
+  if env.zone then place[#place + 1] = string.format(L["SL_ZONE"], env.zoneName or "?", env.zone) end
+  if env.instance then place[#place + 1] = string.format(L["SL_INSTANCE"], env.instanceName or "?", env.instance, env.itype or "?") end
   if #place == 0 then place[1] = L["SL_UNKNOWN"] end
   local flags = {}
   for _, f in ipairs({ "indoors", "resting", "combat", "mounted", "swimming", "underwater", "ghost", "torch" }) do
@@ -115,7 +115,7 @@ local function status()
   if env.weather then flags[#flags + 1] = "weather:" .. env.weather .. string.format(" %.2f", env.wxIntensity or 0) end   --noloc
   if not env.indoors then table.insert(flags, 1, "outdoors") end
   flags[#flags + 1] = string.format("%s %02d:%02d", env.period, env.hour, env.min)
-  print("  " .. table.concat(place, " > ") .. "  " .. G .. "[" .. table.concat(flags, ", ") .. "]|r")
+  print("  " .. table.concat(place, ", ") .. "  " .. G .. "[" .. table.concat(flags, ", ") .. "]|r")
   local cur = C.ReadAll() or {}
   local base = ns.db.baseline or {}
   for _, ch in ipairs(C.list) do

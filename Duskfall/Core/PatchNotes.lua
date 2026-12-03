@@ -29,6 +29,7 @@ ns.PATCH_NOTES = {
     { "change", L["PN_140_22"] },
     { "change", L["PN_140_23"] },
     { "change", L["PN_140_24"] },
+    { "change", L["PN_140_25"] },
     { "fix", L["PN_140_11"] },
     { "fix", L["PN_140_13"] },
     { "fix", L["PN_140_16"] },

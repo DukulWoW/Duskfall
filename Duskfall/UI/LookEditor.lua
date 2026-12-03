@@ -371,9 +371,9 @@ function E.Create(parent, hooks)
     local set = UI.Switch(row, {})
     set:SetPoint("LEFT", row, "LEFT", 0, 0)
     UI.Tooltip(set, ch.label, L["LE_SETS_TIP"]:format(ch.label))
-    local lbl = UI.Label(row, ch.label, "GameFontHighlightSmall")
+    -- The value's icon in place of its name, so the slider is longer (1.4.0, Dukul); the hover names it
+    local lbl = UI.IconLabel(row, k, 18, ch.label, ns.HasL("SP_TIP_" .. k:upper()) and L["SP_TIP_" .. k:upper()] or nil)
     lbl:SetPoint("LEFT", set, "RIGHT", 6, 0)
-    lbl:SetWidth(60)
     local cur = UI.Button(row, L["LE_CURRENT"], 60, nil, 20)
     cur:SetPoint("RIGHT", row, "RIGHT", 0, 0)
     UI.Tooltip(cur, L["LE_USE_CURRENT"], L["LE_USE_CURRENT_TIP"]:format(ch.label))
@@ -400,7 +400,7 @@ function E.Create(parent, hooks)
         if n == look.values[k] then return end
         setValue(n)
       end })
-    sl:SetPoint("LEFT", lbl, "RIGHT", 0, 0)
+    sl:SetPoint("LEFT", lbl, "RIGHT", 4, 0)
     sl:SetPoint("RIGHT", box, "LEFT", -8, 0)
     local function show(v)
       if v == nil then
@@ -463,7 +463,7 @@ function E.Create(parent, hooks)
       muted = false
       pcall(box.SetEnabled, box, on)
       show(v)
-      lbl:SetTextColor(on and 1 or 0.5, on and 1 or 0.5, on and 1 or 0.5)
+      lbl:SetAlpha(on and 1 or 0.4)
     end
     return row
   end
