@@ -36,7 +36,8 @@ local WEATHERS = { { "any", L["LE_ANY"] }, { "bad", L["WX_BAD"] }, { "rain", L["
 local ANY_YES_NO = { { "any", L["LE_ANY"] }, { "yes", L["LE_YES"] }, { "no", L["LE_NO"] } }
 local TIMES = { { "any", L["LE_ANY"] }, { "dawn", L["PERIOD_DAWN"] }, { "day", L["PERIOD_DAY"] }, { "dusk", L["PERIOD_DUSK"] },
                 { "night", L["PERIOD_NIGHT"] }, { "custom", L["LE_CUSTOM"] } }
-local ITYPES = { "itype:party", "itype:raid", "itype:pvp", "itype:arena", "itype:scenario" }
+-- No arenas or scenarios on Forever (Dukul checked, 1.4.1): not offered; old settings with them still load
+local ITYPES = { "itype:party", "itype:raid", "itype:pvp" }
 local KIND_LABEL = { sub = L["KIND_SUB"], zone = L["KIND_ZONE"], instance = L["KIND_INSTANCE"] }
 
 -- Helpers ----------------------------------------------------------------------------------------

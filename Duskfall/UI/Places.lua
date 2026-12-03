@@ -23,10 +23,10 @@ local ITYPES = {
   { key = "itype:party", name = L["ITYPE_PARTY"] },
   { key = "itype:raid", name = L["ITYPE_RAID"] },
   { key = "itype:pvp", name = L["ITYPE_PVP"] },
-  { key = "itype:arena", name = L["ITYPE_ARENA"] },
-  { key = "itype:scenario", name = L["ITYPE_SCENARIO"] },
 }
-local ITYPE_NAME = {}
+-- No arenas or scenarios on Forever (Dukul checked, 1.4.1): not offered, but an old setting with one
+-- still shows its name
+local ITYPE_NAME = { ["itype:arena"] = L["ITYPE_ARENA"], ["itype:scenario"] = L["ITYPE_SCENARIO"] }
 for _, it in ipairs(ITYPES) do ITYPE_NAME[it.key] = it.name end
 
 -- Every classic dungeon, raid and battleground by instance ID (1.4.1, Dukul: the editor's Add instance
@@ -57,7 +57,8 @@ local ITYPE_ICON = { party = "dungeon", raid = "raid", pvp = "battleground", are
 local function placeIcon(key, r, g, b, size)
   local kind, rest = key:match("^(%a+):(.+)$")
   local icon
-  if kind == "zone" or kind == "sub" then icon = "zone"   --noloc
+  if kind == "zone" then icon = "zone"   --noloc
+  elseif kind == "sub" then icon = "subzone"   --noloc   (Dukul's art, coming)
   elseif kind == "itype" then icon = ITYPE_ICON[rest]
   elseif kind == "instance" then icon = ITYPE_ICON[instanceKind(key) or "party"] end   --noloc
   return icon and UI.IconText(icon, r or 1, g or 0.82, b or 0, size or 14) or ""
