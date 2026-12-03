@@ -93,12 +93,12 @@ end
 -- parts of zones are caves), dungeon, raid. "" for one with no place (Night, Indoors: their own icons)
 local PLACE_ICON = { zone = "zone", sub = "cave" }   --noloc
 local ITYPE_ICON = { party = "dungeon", raid = "raid" }   --noloc
-local function placeIcon(look)
+local function placeIcon(look, r, g, b)
   local w = look.where and look.where[1]
   if not w then return "" end
   local kind, rest = w:match("^(%a+):(.+)$")
   local key = PLACE_ICON[kind] or (kind == "itype" and ITYPE_ICON[rest])
-  return key and UI.IconText(key, 1, 0.82, 0, 14) or ""
+  return key and UI.IconText(key, r or 1, g or 0.82, b or 0, 14) or ""
 end
 
 -- your own settings decide ({ [your look] = { value labels } })
@@ -570,6 +570,8 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
       local lit = on and not row.owned
       local shade = lit and 0.85 or 0.5
       local _, icons = ns.SimplePlaces.Parts(look, shade, shade, shade)
+      local pi = placeIcon(look, shade, shade, shade)   -- the place's kind first (1.4.1), as on Here now
+      if pi ~= "" then icons = pi .. (icons ~= "" and (" " .. icons) or "") end
       local text = (icons ~= "" and (icons .. " ") or "") .. look.label
       row.sw:SetLabel(lit and text or ("|cff9d9d9d" .. text .. "|r"))
       row.sw:SetChecked(on, true)
