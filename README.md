@@ -28,8 +28,9 @@ For WoW Forever, in English, Simplified and Traditional Chinese, German, French,
 - **Looks, when you want more.** Advanced mode shows every place and a full editor. A Look is a
   set of values (as offsets from your own settings, or fixed values) for one or more places,
   optionally only indoors or outdoors, at dawn, day, dusk or night (or your own hours), in
-  combat, mounted, swimming, underwater, resting, as a ghost or with your torch lit, in bad weather,
-  rain, snow or a sandstorm. The most specific Look wins, and each value it leaves unset falls
+  combat, mounted, swimming, underwater, resting, as a ghost, with your torch lit, fishing or sitting
+  by a campfire, in bad weather, rain, snow or a sandstorm. A setting can also add on top of whatever
+  wins, so rain anywhere darkens every place a little, more in heavy rain. The most specific Look wins, and each value it leaves unset falls
   through to the next one. Settings with no place, such as rain anywhere, have their own entry at
   the top of the place list. A small light shows what is true where you stand, and a faint red
   edge shows which condition keeps a setting from applying here. Preview shows a Look anywhere,
@@ -39,8 +40,11 @@ For WoW Forever, in English, Simplified and Traditional Chinese, German, French,
   steps. One slider sets the speed, and Try it shows you. Clarity raises Contrast with the light,
   so a brighter screen stays crisp instead of grey. A Style is a named set of Looks with its own
   feel; every character uses one, and all of them can share one.
-- **A head start.** The Dark Places Style adds a little more light in the darkest zones and at
-  night. Coming from another lighting addon? Duskfall can bring its settings along as a Style, puts
+- **Presets: a head start.** Ready-made light for gloomy zones, nights, indoors, caves, dungeons
+  and snow or desert glare, under your own settings, which always win. Switch them on part by part,
+  turn them up or down per zone, and tune them all at once to your room (dark, dim or bright) and your
+  taste (atmosphere or visibility). The Presets tab shows what they give you where you stand.
+  Coming from another lighting addon? Duskfall can bring its settings along as a Style, puts
   back graphics settings it changed (shadows, ambient occlusion), and tells you when two addons would
   fight over the same settings.
 - **Compare and brighten.** Hold Compare (or its key) to see your own settings for a moment, or
@@ -55,7 +59,9 @@ For WoW Forever, in English, Simplified and Traditional Chinese, German, French,
 - **Sounds.** A short sound when you walk into a new place, and one when a setting starts, if you
   like. Sounds from other addons can be picked too.
 - **Share.** Export a setting or a whole Style as one line of text and give it to a friend;
-  Import takes it back in.
+  Import takes it back in. Share my values makes a short text of your screen and light settings to
+  post on GitHub or Discord, so the presets get better for everyone, and Try a report shows someone
+  else's settings on your screen without touching yours.
 - **All your characters.** Settings > Characters lists them with race, class and faction icons,
   shows what is only for each one, and moves or copies it to everyone or to another character.
 - **Your settings stay yours.** Your own values are the baseline every setting changes from.
@@ -89,7 +95,7 @@ For WoW Forever, in English, Simplified and Traditional Chinese, German, French,
 `/dusk` (or `/duskfall`, `/df`) opens the window, `/dusk settings` opens it on Settings, and
 `/dusk help` opens the help, whose Commands topic lists everything else: `status`, `on` / `off`,
 `refresh`, `notes`, `save` / `clear` / `looks` for quick settings from chat, `style`, `mode`,
-`fade`, `adapt`, `baseline` and more.
+`fade`, `adapt`, `baseline`, `preset`, `share` and more.
 
 ## Get in touch
 
