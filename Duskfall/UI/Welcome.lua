@@ -13,7 +13,7 @@ local frame
 
 local function build()
   local f = CreateFrame("Frame", "DuskfallWelcome", UIParent)
-  f:SetSize(480, 276)
+  f:SetSize(480, 286)
   f:SetPoint("CENTER", UIParent, "CENTER", 0, 80)
   f:SetFrameStrata("DIALOG")
   f:SetToplevel(true)
@@ -23,7 +23,7 @@ local function build()
   local slate = f:CreateTexture(nil, "BACKGROUND", nil, 0)
   slate:SetAllPoints()
   slate:SetTexture(UI.ART .. UI.BACKGROUND)
-  slate:SetTexCoord(0, 480 / 512, 0, 276 / 512)
+  slate:SetTexCoord(0, 480 / 512, 0, 286 / 512)
   local cut = f:CreateMaskTexture()
   cut:SetAllPoints()
   cut:SetTexture(UI.ART .. "Shapes\\round-rect-mask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
@@ -56,7 +56,9 @@ local function build()
   -- switching it shows the difference at once (that is the preview). A new install gets it on when the
   -- welcome first appears (WL.Show(true)), so the player sees it and can switch it off right here.
   local C, P = ns.Channels, ns.Presets
-  local starter = UI.Check(f, { label = L["WL_PRESET"], tip = L["WL_PRESET_TIP"],
+  -- "Use <Recommended's icon> presets" (Dukul, 1.4.1); the hover names it in words
+  local starter = UI.Check(f, { label = L["WL_PRESET2"]:format(UI.IconText("recommended", 1, 0.82, 0)),
+    tipTitle = L["WL_PRESET"], tip = L["WL_PRESET_TIP"],
     get = function() return P and P.IsOn("recommended") and P.AllOn() end,
     set = function(v)
       if not P then return end
@@ -65,10 +67,34 @@ local function build()
     end })
   starter:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 18, 50)
 
+  -- Your room beside it (Dukul, 1.4.1), as on the Presets tab's Your setup. Nothing picked until the
+  -- player picks (presets work as Dim then, and a report does not claim a room); grey while off.
+  local room = UI.Segmented(f, 180, { height = 22,
+    items = function()
+      return { { "dark", L["PRE_ROOM_DARK"], nil, L["PRE_ROOM_DARK_TIP"] },
+               { "dim", L["PRE_ROOM_DIM"], nil, L["PRE_ROOM_DIM_TIP"] },
+               { "bright", L["PRE_ROOM_BRIGHT"], nil, L["PRE_ROOM_BRIGHT_TIP"] } }
+    end,
+    get = function() return ns.cfg and ns.cfg.presetRoom end,
+    set = function(v)
+      ns.cfg.presetRoom = v
+      if ns.Detect and ns.Detect.Evaluate then ns.Detect.Evaluate("edit") end
+      ns.Fire("PRESETS")
+    end })
+  room:SetPoint("LEFT", starter.Text, "RIGHT", 22, 0)
+  local roomT = UI.Label(f, L["PRE_ROOM"], "GameFontNormalSmall")
+  roomT:SetPoint("BOTTOMLEFT", room, "TOPLEFT", 2, 3)
+  local function roomRefresh()
+    local on = P and P.IsOn("recommended") and P.AllOn()
+    room:Refresh()
+    room:SetEnabled(on and true or false)
+    roomT:SetAlpha(on and 1 or 0.5)
+  end
+
   -- Your baseline (Dukul, 1.4.0): what the game is set to now, which Duskfall's changes start from;
   -- hover for what the icons are
   local baseLine = UI.Label(f, "", "GameFontHighlightSmall")
-  baseLine:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 20, 88)
+  baseLine:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 20, 98)
   baseLine:SetPoint("RIGHT", f, "RIGHT", -20, 0)
   baseLine:SetJustifyH("LEFT")
   baseLine:SetTextColor(0.75, 0.73, 0.68)
@@ -96,12 +122,12 @@ local function build()
     end
     baseLine:SetText(t)
   end
-  f:HookScript("OnShow", function() showBase() starter:Refresh() end)
+  f:HookScript("OnShow", function() showBase() starter:Refresh() roomRefresh() end)
   ns.Listen("BASELINE", function() if f:IsShown() then showBase() end end)
-  ns.Listen("PRESETS", function() if f:IsShown() then starter:Refresh() end end)
+  ns.Listen("PRESETS", function() if f:IsShown() then starter:Refresh() roomRefresh() end end)
   local open = UI.Button(f, L["WL_OPEN"], 140, function()
     f:FadeHide()
-    if ns.OpenWindow then ns.OpenWindow("places", true) end
+    if ns.OpenWindow then ns.OpenWindow("presets", true) end   -- Presets is the first tab (1.4.1)
   end, 26)
   open:SetKind("main")
   open:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -16, 14)

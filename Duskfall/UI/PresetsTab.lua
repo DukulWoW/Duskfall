@@ -332,12 +332,11 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
     local holds = CreateFrame("Frame", nil, card)
     holds:SetPoint("TOPLEFT", note, "BOTTOMLEFT", 0, -8)
     holds:SetSize(FULL_W - 32, 26)
-    local gsw, prev = {}, nil
+    local gsw = {}
     for _, g in ipairs(P.GROUPS) do
       local sw = UI.Switch(holds, { label = L[g.nameKey],
         get = function() return P.GroupOn(g.id) end,
         set = function(v) P.SetGroup(g.id, v) refresh() end })
-      if prev then sw:SetPoint("LEFT", prev.Text, "RIGHT", 22, 0) else sw:SetPoint("LEFT", holds, "LEFT", 0, 0) end
       sw:HookScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine(L[g.nameKey], 1, 1, 1)
@@ -354,7 +353,21 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
       sw:HookScript("OnLeave", function() GameTooltip:Hide() end)
       gsw[#gsw + 1] = sw
       controls[#controls + 1] = sw
-      prev = sw
+    end
+    -- The part switches in rows (1.4.1: Weather made six, too wide in one row for most languages):
+    -- left to right, a new row when the next one would run past the card's edge
+    local PART_GAP, PART_ROW = 16, 30
+    local function partRows()
+      local x, rows, maxW = 0, 1, holds:GetWidth()
+      for _, s in ipairs(gsw) do
+        local w = s:GetWidth() + 8 + s.Text:GetUnboundedStringWidth()
+        if x > 0 and x + w > maxW then x, rows = 0, rows + 1 end
+        s:ClearAllPoints()
+        s:SetPoint("TOPLEFT", holds, "TOPLEFT", x, -(rows - 1) * PART_ROW)
+        x = x + w + PART_GAP
+      end
+      card.simpleH = SIMPLE_H + (rows - 1) * PART_ROW
+      return rows
     end
     -- "Use it", not the name again (Dukul: the name showed twice); greyed while the main switch is off
     local sw = UI.Switch(page, { label = L["HDR_USE"], big = true, labelLeft = true, tip = L["PRE_SWITCH_TIP"],
@@ -576,9 +589,10 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
     end
 
     card.Layout = function(adv)
-      if not adv then card:SetHeight(SIMPLE_H) end   -- Advanced: stretched by place()
+      local rows = partRows()
+      if not adv then card:SetHeight(card.simpleH) end   -- Advanced: stretched by place()
       for _, sw in ipairs(gsw) do sw:SetShown(not adv) end
-      holds:SetHeight(adv and 1 or 26)
+      holds:SetHeight(adv and 1 or (26 + (rows - 1) * PART_ROW))
       box:SetShown(adv)
       listRule:SetShown(adv)
       if not adv then bar:Hide() end
@@ -599,6 +613,7 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
   -- Advanced mode Your setup sits at the page's bottom and the last card stretches down to it (Dukul:
   -- the list had room to grow); in Simple mode it follows the cards.
   local hc
+  local SETUP_H, SETUP_PICS_H, PIC = 92, 138, 66   -- Your setup's height without / with the room pictures
   local PAGE_BOTTOM = 12   -- content ends this far above the page's bottom (the status strip)
   local function place()
     local first = cards[1]
@@ -611,11 +626,16 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
     first:SetPoint("TOPLEFT", hcard, "BOTTOMLEFT", 0, -12)
     first:SetWidth(FULL_W)
     hc:ClearAllPoints()
+    -- Simple mode shows the room as Dukul's pictures (1.4.1) when the page has room for them (not
+    -- with the notice); else the Dark / Dim / Bright row
+    local pics = not ns.cfg.advanced and not notice:IsShown()
+    hc:SetHeight(pics and SETUP_PICS_H or SETUP_H)
+    if hc.ShowPics then hc.ShowPics(pics) end
     if ns.cfg.advanced then
       hc:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", 12, PAGE_BOTTOM)
       lastCard:SetPoint("BOTTOM", hc, "TOP", 0, 12)
     else
-      if lastCard == first then first:SetHeight(SIMPLE_H) end
+      if lastCard == first then first:SetHeight(first.simpleH or SIMPLE_H) end
       hc:SetPoint("TOPLEFT", lastCard, "BOTTOMLEFT", 0, -12)
     end
   end
@@ -657,6 +677,55 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
     set = function(v) ns.cfg.presetRoom = v edited() end })
   room:SetPoint("TOPLEFT", hc, "TOPLEFT", 16, -55)   -- level with the slider's track
   controls[#controls + 1] = room
+  -- The room as pictures (Dukul's screenshots, Assets/Room; 1.4.1): click one to pick it. The picked
+  -- one in full colour with a gold edge, the others grey and faded (brighter under the mouse).
+  local tiles = {}
+  for i, key in ipairs({ "dark", "dim", "bright" }) do
+    local name = L["PRE_ROOM_" .. key:upper()]
+    local t = CreateFrame("Button", nil, page)
+    t:SetSize(PIC, PIC)
+    t:SetPoint("TOPLEFT", hc, "TOPLEFT", 16 + (i - 1) * (PIC + 10), -58)
+    t.pic = t:CreateTexture(nil, "ARTWORK")
+    t.pic:SetPoint("TOPLEFT", 2, -2)
+    t.pic:SetPoint("BOTTOMRIGHT", -2, 2)
+    t.pic:SetTexture(UI.ART .. "Room\\" .. key)
+    local edge = CreateFrame("Frame", nil, t)
+    edge:SetAllPoints()
+    edge:SetFrameLevel(t:GetFrameLevel() + 2)
+    t.edge = UI.RoundBox(edge, { radius = 8, layer = "OVERLAY", unlit = true, bottom = { 0, 0, 0, 0 },
+      border = { 1, 0.82, 0, 1 } })
+    t.label = edge:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    t.label:SetPoint("BOTTOM", t, "BOTTOM", 0, 6)
+    t.label:SetText(name)
+    t.key = key
+    function t:Look()
+      local picked = P.Room() == self.key
+      local on = picked or self:IsMouseOver()
+      self.pic:SetDesaturated(not picked)
+      self.pic:SetAlpha(picked and 1 or (on and 0.85 or 0.5))
+      self.edge:SetShown(picked)
+      if picked then self.label:SetTextColor(1, 0.82, 0) else self.label:SetTextColor(0.85, 0.85, 0.85) end
+    end
+    t:SetScript("OnClick", function(self)
+      ns.cfg.presetRoom = self.key
+      edited()
+    end)
+    t:SetScript("OnEnter", function(self)
+      self:Look()
+      GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+      GameTooltip:AddLine(name, 1, 1, 1)
+      GameTooltip:AddLine(L["PRE_ROOM_" .. key:upper() .. "_TIP"], 0.8, 0.8, 0.8, true)
+      GameTooltip:Show()
+    end)
+    t:SetScript("OnLeave", function(self) self:Look() GameTooltip:Hide() end)
+    t.Refresh = function(self) self:Look() end
+    tiles[#tiles + 1] = t
+    controls[#controls + 1] = t
+  end
+  hc.ShowPics = function(on)
+    room:SetShown(not on)
+    for _, t in ipairs(tiles) do t:SetShown(on) end
+  end
   local taste = UI.Slider(page, 300, { label = L["PRE_TASTE"], min = -0.3, max = 0.3, step = 0.05, default = 0,
     fmt = pct, tip = L["PRE_TASTE_TIP"],
     get = function() return tonumber(ns.cfg.presetTaste) or 0 end,

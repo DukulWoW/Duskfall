@@ -9,6 +9,13 @@ local ADDON, ns = ...
 local L = ns.L
 
 ns.PATCH_NOTES = {
+  { version = "1.4.1", date = nil, notes = {
+    { "new", L["PN_141_01"] },
+    { "new", L["PN_141_02"] },
+    { "change", L["PN_141_03"] },
+    { "change", L["PN_141_04"] },
+    { "fix", L["PN_141_05"] },
+  } },
   { version = "1.4.0", date = "2026-12-03", notes = {
     { "new", L["PN_140_01"] },
     { "new", L["PN_140_02"] },

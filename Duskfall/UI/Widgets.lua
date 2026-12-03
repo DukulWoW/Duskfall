@@ -544,7 +544,7 @@ function UI.Switch(parent, o)
     place()
     look()
   end)
-  tooltip(b, o.label, o.tip)
+  tooltip(b, o.tipTitle or o.label, o.tip)   -- tipTitle: a label with an icon named in words (1.4.1)
 
   b:SetLabel(o.label)
   if o.get then checked = o.get() and true or false end

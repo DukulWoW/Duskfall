@@ -127,7 +127,8 @@ local function fill()
   local color = "|cffffffff"
   if state == L["WIN_OFF"] then color = "|cffff4040" end
   local main, zone = ns.HereParts()
-  local here = main .. (zone and ("  |cff9d9d9d" .. zone .. "|r") or "")
+  -- The zone by who holds it (1.4.1), else grey; with no part the zone is the big name
+  local here = zone and (main .. "  " .. ns.ColorZone(zone, "9d9d9d")) or ns.ColorZone(main)   --noloc
   frame.place:SetText(here)
   frame.look:SetText(color .. state .. "|r")
   frame.values:SetText(ns.ValuesText(nil, true))
