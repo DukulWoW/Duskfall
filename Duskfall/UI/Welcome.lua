@@ -69,7 +69,7 @@ local function build()
 
   -- Your room beside it (Dukul, 1.4.1), as on the Presets tab's Your setup. Nothing picked until the
   -- player picks (presets work as Dim then, and a report does not claim a room); grey while off.
-  local room = UI.Segmented(f, 180, { height = 22,
+  local room = UI.Segmented(f, 238, { height = 22,   -- as wide as Later + Open Duskfall (Dukul)
     items = function()
       return { { "dark", L["PRE_ROOM_DARK"], nil, L["PRE_ROOM_DARK_TIP"] },
                { "dim", L["PRE_ROOM_DIM"], nil, L["PRE_ROOM_DIM_TIP"] },
@@ -81,7 +81,6 @@ local function build()
       if ns.Detect and ns.Detect.Evaluate then ns.Detect.Evaluate("edit") end
       ns.Fire("PRESETS")
     end })
-  room:SetPoint("LEFT", starter.Text, "RIGHT", 22, 0)
   local roomT = UI.Label(f, L["PRE_ROOM"], "GameFontNormalSmall")
   roomT:SetPoint("BOTTOMLEFT", room, "TOPLEFT", 2, 3)
   local function roomRefresh()
@@ -148,6 +147,19 @@ local function build()
       n = n + 1
     end
   end
+
+  -- Dukul (1.4.1): the room row centred over Later + Open Duskfall, the switch centred over the link
+  -- buttons (its width known only once its text is drawn, so again on show)
+  room:SetPoint("BOTTOMLEFT", later, "TOPLEFT", 0, 12)
+  local function placeStarter()
+    local rowW = n * SZ + math.max(0, n - 1) * GAP
+    local swW = starter:GetWidth() + 8 + starter.Text:GetUnboundedStringWidth()
+    starter:ClearAllPoints()
+    -- level with the room row: its middle is Later's top (14 + 26) + 12 + half its 22
+    starter:SetPoint("LEFT", f, "BOTTOMLEFT", 16 + math.max(0, (rowW - swW) / 2), 63)
+  end
+  placeStarter()
+  f:HookScript("OnShow", placeStarter)
 
   tinsert(UISpecialFrames, "DuskfallWelcome")
   if ns.CursorLight then ns.CursorLight.Attach(f) end
