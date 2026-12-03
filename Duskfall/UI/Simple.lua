@@ -182,7 +182,7 @@ end
 
 -- For one line with icons (1.4.0, Dukul: less text, easier to translate): the place (nil = everywhere
 -- and the icons say it all), then icons for indoors / outdoors, time of day and weather. r, g, b tint
--- the white ones (Assets/Icons/inside-icon, outside); time and weather have their own colours.
+-- the white ones (Assets/Icons/inside-icon, outside, underwater); time and weather have their own colours.
 function SP.Parts(look, r, g, b)
   local sh = shapeOf(look)
   if not sh then return look.label or look.name or "?", "" end
@@ -191,7 +191,7 @@ function SP.Parts(look, r, g, b)
   local icons = {}
   if sh.io == "indoors" then icons[#icons + 1] = UI.IconText("inside-icon", r, g, b, 14)
   elseif sh.io == "outdoors" then icons[#icons + 1] = UI.IconText("outside", r, g, b, 14)
-  elseif sh.io then icons[#icons + 1] = L["UNDERWATER"] end
+  elseif sh.io == "underwater" then icons[#icons + 1] = UI.IconText("underwater", r, g, b, 14) end
   if sh.time then icons[#icons + 1] = "|T" .. UI.ART .. "Day\\ui-" .. sh.time .. "-small:14|t" end   --noloc
   if sh.weather then icons[#icons + 1] = "|T" .. UI.ART .. "Weather\\ui-" .. sh.weather .. ":14|t" end   --noloc
   local place = sh.key and placeLabel(sh.key, true) or (#icons == 0 and L["EVERYWHERE"]) or nil
