@@ -16,7 +16,27 @@ ns.Help = H
 local function LINK(target, text) return "|cff5c80ff|Hdusk:" .. target .. "|h" .. text .. "|h|r" end
 -- Pictures in the text (Dukul): our own art, inline
 local ART = "Interface\\AddOns\\Duskfall\\Assets\\"
-local function PIC(file, size) return "|T" .. ART .. file .. ":" .. (size or 16) .. "|t" end
+-- Dukul's white icons (Assets/Icons) in the colour they are most often seen in (1.4.1, Dukul): gold as
+-- labels and in the editor, grey as on the status strip, blue for Recommended, light grey for the
+-- conditions as in the Places rows. Not listed: gold. Day / Weather pictures keep their own colours.
+local ICON_TINT = {
+  here = { 0.75, 0.75, 0.75 }, style = { 0.75, 0.75, 0.75 },   --noloc
+  recommended = { 0.36, 0.5, 1 },   --noloc   (UI.RING_BLUE)
+}
+for _, k in ipairs({ "inside-icon", "outside", "underwater", "resting", "in-combat", "mounted", "swimming",   --noloc
+                     "ghost", "torch", "fishing", "camping" }) do   --noloc
+  ICON_TINT[k] = { 0.85, 0.85, 0.85 }
+end
+local function PIC(file, size)
+  size = size or 16
+  local icon = file:match("^Icons\\(.+)$")
+  if icon then
+    local c = ICON_TINT[icon] or { 1, 0.82, 0 }
+    return string.format("|T%s%s:%d:%d:0:0:64:64:0:64:0:64:%d:%d:%d|t", ART, file, size, size,
+      math.floor(c[1] * 255), math.floor(c[2] * 255), math.floor(c[3] * 255))
+  end
+  return "|T" .. ART .. file .. ":" .. size .. "|t"
+end
 -- Topic keys for ns.Help.Open (the "?" icons next to features)
 -- Order (1.3.2, Dukul): first steps, then everyday use, then extras, Commands last
 -- (1.4.0: presets took the place of "starter", A head start)
