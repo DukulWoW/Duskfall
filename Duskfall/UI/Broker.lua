@@ -232,8 +232,10 @@ local PVP_COLOR = { sanctuary = "69ccf0", friendly = "19ff19", hostile = "ff1919
                     combat = "ff1919", contested = "ffb200" }   --noloc
 function ns.ZoneColor()
   local env = D.state.env
-  if not env or env.instance or not GetZonePVPInfo then return nil end
-  return PVP_COLOR[GetZonePVPInfo() or ""]
+  if not env or env.instance then return nil end
+  -- Forever has only C_PvP.GetZonePVPInfo (API dump; the old global is not there)
+  local get = (C_PvP and C_PvP.GetZonePVPInfo) or GetZonePVPInfo
+  return get and PVP_COLOR[get() or ""] or nil
 end
 -- name, coloured by ns.ZoneColor; else in base ("c0c0c0") or as it is
 function ns.ColorZone(name, base)
