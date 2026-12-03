@@ -34,6 +34,7 @@ ns.DEFAULTS = {
   statusSeconds = 4,            -- "change": seconds it stays after the change is done
   statusStay = "seconds",       -- "seconds" (statusSeconds after the change) or "change" (as long as it runs)
   quickLight = "status",        -- 1.3.0: the Light slider under the status display: "status" (with it) or "off"
+  openNow = true,               -- 1.4.0: Places (Simple) opens on the time of day, indoors / outdoors and bad weather now
   quickLightFor = "place",      -- what it saves for: "place", "io" (+ indoors / outdoors), "iotime" (+ time of day)
   advanced = false,             -- Places in Advanced mode (full list and Look editor), else simple
   ringGlow = true,              -- the glow ring on the moon badge and minimap button where a setting is in effect
@@ -48,6 +49,10 @@ ns.DEFAULTS = {
   blackLift = false,            -- 1.3.0: the Gamma change also drawn as a tint over the world (UI/BlackLift.lua)
   winter = true,                -- 1.3.1: snow on the windows, 1 Dec - 31 Jan (UI/Winter.lua; the snowflake on Settings)
   keepAsk = true,               -- 1.3.2: ask to keep a game slider change for here / as default (UI/KeepHere.lua)
+  presetsOn = true,             -- 1.4.0: the Presets tab's main switch (each preset keeps its own in db.presets)
+  presetHeadroom = true,        -- 1.4.0: preset lifts shrink when the baseline is already raised (Core/Presets.lua)
+  presetTaste = 0,              -- 1.4.0: Your setup (Presets tab), atmosphere -0.3 .. 0.3 visibility, scales preset lifts
+  -- presetRoom: "dark" / "dim" / "bright", 1.4.0; not set until the player picks one (works as dim)
 }
 
 -- Output ---------------------------------------------------------------------------------------
@@ -353,6 +358,7 @@ ns.On("ADDON_LOADED", function(name)
   fill(db.settings, ns.DEFAULTS)
   db.chars = db.chars or {}
   db.places = db.places or {}
+  db.presets = db.presets or {}   -- 1.4.0: the preset ids that are on (none = all off, so no migration)
   db.lastApplied = db.lastApplied or {}
   db.styles = db.styles or {}
   if #db.styles == 0 then db.styles[1] = newStyle(ns.L["MY_STYLE"]) end

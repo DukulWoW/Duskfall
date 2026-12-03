@@ -39,7 +39,7 @@ local EVERY = "*"
 local WHEN_TEXT = {
   indoors = L["WHEN_INDOORS"], outdoors = L["WHEN_OUTDOORS"], resting = L["WHEN_RESTING"], combat = L["WHEN_COMBAT"],
   mounted = L["WHEN_MOUNTED"], swimming = L["WHEN_SWIMMING"], underwater = L["WHEN_UNDERWATER"], ghost = L["WHEN_GHOST"],
-  torch = L["WHEN_TORCH"], weather = L["WHEN_WEATHER"], ["weather:rain"] = L["WHEN_RAIN"], ["weather:snow"] = L["WHEN_SNOW"],
+  torch = L["WHEN_TORCH"], fishing = L["WHEN_FISHING"], camping = L["WHEN_CAMPING"], weather = L["WHEN_WEATHER"], ["weather:rain"] = L["WHEN_RAIN"], ["weather:snow"] = L["WHEN_SNOW"],
   ["weather:sand"] = L["WHEN_SAND"], ["weather:other"] = L["WHEN_WEATHER_OTHER"],
   ["time:dawn"] = L["WHEN_DAWN"], ["time:day"] = L["WHEN_DAY"], ["time:dusk"] = L["WHEN_DUSK"], ["time:night"] = L["WHEN_NIGHT"],
 }
@@ -146,6 +146,7 @@ local function liveSets()
   local st = D.state
   local active, matching = {}, {}
   for _, look in pairs(st.source or {}) do active[look] = true end
+  for _, c in ipairs(R.LiveAdds(st.cands)) do active[c.look] = true end   -- adds on top (1.4.0)
   for _, c in ipairs(st.cands or {}) do matching[c.look] = true end
   return active, matching
 end
@@ -154,7 +155,7 @@ end
 local function winnerPlace(env)
   local active = liveSets()
   for _, c in ipairs(D.state.cands or {}) do
-    if active[c.look] then
+    if active[c.look] and not c.preset then   -- presets (1.4.0) are not in the player's list
       local bestK, bestS
       for _, s in ipairs(c.look.where or {}) do
         if s:sub(1, 1) ~= "~" then
@@ -179,6 +180,68 @@ local function whenText(s)
   return t
 end
 
+-- The same as an icon (1.4.0, Dukul's art; the row's hover has the words): time of day and weather in
+-- their own colours, the rest white; "not" = the word and the icon in red; custom hours = the clock and
+-- the hours. What has no icon (other weather) stays a word.
+local WHEN_ICON = { indoors = "inside-icon", outdoors = "outside", resting = "resting", combat = "in-combat",
+  mounted = "mounted", swimming = "swimming", underwater = "underwater", ghost = "ghost", torch = "torch",
+  fishing = "fishing", camping = "camping", weather = "weather" }
+local WHEN_ART = { ["weather:rain"] = "Weather\\ui-rain", ["weather:snow"] = "Weather\\ui-snow",
+  ["weather:sand"] = "Weather\\ui-sand", ["!weather"] = "Weather\\ui-clear", ["time:dawn"] = "Day\\ui-dawn-small",
+  ["time:day"] = "Day\\ui-day-small", ["time:dusk"] = "Day\\ui-dusk-small", ["time:night"] = "Day\\ui-night-small" }
+local WHEN_SAME = { ["!indoors"] = "outdoors", ["!outdoors"] = "indoors" }
+local function whenIcon(s)
+  s = WHEN_SAME[s] or s
+  if WHEN_ART[s] then return "|T" .. UI.ART .. WHEN_ART[s] .. ":14|t" end   --noloc
+  local neg = s:sub(1, 1) == "!"
+  local k = neg and s:sub(2) or s
+  local hours = k:match("^time:(%d+:%d+%-%d+:%d+)$")
+  local t
+  if WHEN_ICON[k] then t = neg and UI.IconText(WHEN_ICON[k], 1, 0.38, 0.31, 14) or UI.IconText(WHEN_ICON[k], 0.85, 0.85, 0.85, 14)
+  elseif WHEN_ART[k] then t = "|T" .. UI.ART .. WHEN_ART[k] .. ":14|t"   --noloc
+  elseif hours then t = UI.IconText("time", neg and 1 or 0.85, neg and 0.38 or 0.85, neg and 0.31 or 0.85, 14) .. " " .. hours
+  else return whenText(s) end
+  return neg and ("|cffff6050" .. L["WHEN_NOT"]:format(t) .. "|r") or t
+end
+
+-- All of a setting's conditions in words, "day, outdoors, rain" ("" = none)
+local function whenWords(look)
+  local t = {}
+  for _, s in ipairs(look.when or {}) do
+    if s:sub(1, 1) ~= "~" then t[#t + 1] = whenText(s) end
+  end
+  return table.concat(t, ", ")
+end
+
+-- The live row's tag (Dukul, 1.4.0): which of the place's Looks is in effect, as its conditions
+-- (icons, the words are in the row's hover), best-ranked first, "+1" for each more. "" when none applies.
+local function liveTag(key)
+  local active = liveSets()
+  local first, more, seen = nil, 0, {}
+  for _, c in ipairs(D.state.cands or {}) do
+    local l = c.look
+    if active[l] and not c.preset and not seen[l] and l.on ~= false then
+      local uses, off = usesPlace(l, key)
+      if uses and not off then
+        seen[l] = true
+        if first then more = more + 1 else first = l end
+      end
+    end
+  end
+  if not first then return "" end
+  local parts = {}
+  for _, s in ipairs(first.when or {}) do
+    if s:sub(1, 1) ~= "~" then
+      local t = whenIcon(s)
+      if not t:find("|", 1, true) then t = GREY .. t .. "|r" end   -- a word: what has no icon
+      parts[#parts + 1] = t
+    end
+  end
+  local tag = table.concat(parts, " ")
+  if more > 0 then tag = (tag ~= "" and (tag .. " ") or "") .. GREY .. "+" .. more .. "|r" end
+  return tag
+end
+
 local function valuesText(look)
   local out = {}
   for _, ch in ipairs(C.list) do
@@ -186,7 +249,7 @@ local function valuesText(look)
     if v ~= nil then
       local s = C.Format(ch.key, v)
       if not look.absolute and v >= 0 then s = "+" .. s end
-      out[#out + 1] = ch.short .. " " .. s
+      out[#out + 1] = UI.ShortIcon(ch.key) .. " " .. s
     end
   end
   if #out == 0 then return GREY .. L["PL_NO_VALUES"] .. "|r" end
@@ -197,9 +260,9 @@ local function detailText(look, key)
   local parts = { valuesText(look) }
   local when = {}
   for _, s in ipairs(look.when or {}) do
-    if s:sub(1, 1) ~= "~" then when[#when + 1] = whenText(s) end
+    if s:sub(1, 1) ~= "~" then when[#when + 1] = whenIcon(s) end
   end
-  if #when > 0 then parts[#parts + 1] = table.concat(when, ", ") end
+  if #when > 0 then parts[#parts + 1] = table.concat(when, "  ") end
   local others = 0
   for _, s in ipairs(look.where or {}) do
     if key ~= EVERY and stripOff(s) ~= key then others = others + 1 end
@@ -243,7 +306,7 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
   local expanded, collapsed = {}, {}   -- zones open, groups closed (this session only)
   local activeOnly = false
   local wantJump = true          -- select the live Look on the next show of this page
-  local refreshAll, selectPlace, openEditor
+  local refreshAll, selectPlace, openEditor, quickAdd
 
   -- Left ---------------------------------------------------------------------------------------
   local left = CreateFrame("Frame", nil, page)
@@ -332,9 +395,7 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
   here:SetPoint("TOPLEFT", left, "TOPLEFT", 8, -36)
   here:SetPoint("RIGHT", allBtn, "LEFT", -2, 0)
   here:SetHeight(ROW_H)
-  local hereHL = here:CreateTexture(nil, "HIGHLIGHT")
-  hereHL:SetAllPoints()
-  hereHL:SetColorTexture(1, 1, 1, 0.08)
+  UI.HoverBox(here)
   here.text = UI.Label(here, "", "GameFontHighlightSmall")
   here.text:SetPoint("LEFT", here, "LEFT", 4, 0)
   here.text:SetPoint("RIGHT", here, "RIGHT", -4, 0)
@@ -351,8 +412,97 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
   scroll:SetPoint("TOPLEFT", treeBox, "TOPRIGHT", 4, 0)
   scroll:SetPoint("BOTTOMLEFT", treeBox, "BOTTOMRIGHT", 4, 0)
 
+  -- Paste copied values (Simple / the editor's Copy, ns.valueClip) into the place's plain setting,
+  -- made if missing (1.4.0, the right-click menu). Everywhere's adds on top, as its buttons make it.
+  -- The copied values into a setting, turned into fixed values or changes as the setting has them
+  local function applyClip(look)
+    local clip = ns.valueClip
+    if not clip then return end
+    local base = ns.db.baseline or {}
+    look.values = look.values or {}
+    for k, x in pairs(clip.values or {}) do
+      x = tonumber(x)
+      if x ~= nil and C.byKey[k] then
+        if look.absolute and not clip.absolute then x = (base[k] or 0) + x
+        elseif clip.absolute and not look.absolute then x = x - (base[k] or 0) end
+        look.values[k] = tonumber(C.Format(k, x))
+      end
+    end
+  end
+
+  -- Right-click on a setting in the list (1.4.0, Dukul): on / off, open, duplicate, copy / paste
+  -- values, delete; on a preset's grey row: Make it my own, switch it off in the preset
+  local function lookMenu(owner, look, isPreset)
+    if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
+    UI.ContextMenu(owner, function(_, root)
+      root:CreateTitle(look.name or "?")
+      if isPreset then
+        root:CreateButton(L["PRE_OWN"], function()
+          UI.Confirm(ns.Presets.OwnQuestion(look), function()
+            local mine = ns.Presets.MakeOwn(look)
+            changed("places")
+            openEditor(mine)
+          end)
+        end)
+        root:CreateButton(L["PRE_ROW_OFF"], function() ns.Presets.SetRow(look.preset, look.key, false) refreshAll() end)
+        return
+      end
+      root:CreateButton(look.on == false and L["PRE_ROW_ON"] or L["PRE_ROW_OFF"], function()
+        look.on = look.on == false
+        changed("places")
+      end)
+      root:CreateButton(L["PL_M_OPEN"], function() openEditor(look) end)
+      root:CreateButton(L["LE_DUPLICATE"], function()
+        local c = UI.DeepCopy(look)
+        c.id = ns.NewID("l")
+        local style = R.ActiveStyle()
+        local at = #style.looks + 1
+        for i, l in ipairs(style.looks) do if l == look then at = i + 1 end end
+        table.insert(style.looks, at, c)
+        changed("places")
+        openEditor(c)
+      end)
+      root:CreateButton(L["PL_M_COPY"], function()
+        ns.valueClip = { absolute = look.absolute and true or false, values = UI.DeepCopy(look.values or {}) }
+      end)
+      if ns.valueClip then
+        root:CreateButton(L["PL_M_PASTE_INTO"], function() applyClip(look) changed("places") end)
+      end
+      root:CreateDivider()
+      root:CreateButton(L["BTN_DELETE"], function()
+        UI.Confirm(L["LOOK_DELETE_CONFIRM"]:format(look.name or "?"), function()
+          local style = R.ActiveStyle()
+          for i, l in ipairs(style.looks) do
+            if l == look then table.remove(style.looks, i) break end
+          end
+          if selLook == look then selLook = nil end
+          changed("places")
+        end)
+      end)
+    end)
+  end
+
+  local function pasteHere(key)
+    local clip = ns.valueClip
+    if not clip then return end
+    selectPlace(key)
+    local style, every = R.ActiveStyle(), key == EVERY
+    local look = ns.FindLook(style, (not every) and key or nil, {})
+    if not look then
+      look = { id = ns.NewID("l"), name = placeName(key), on = true, scope = { global = true }, absolute = false,
+               where = every and {} or { key }, when = {}, values = {}, stack = every or nil }
+      table.insert(style.looks, look)
+    end
+    applyClip(look)
+    changed("places")
+    openEditor(look)
+  end
+
+  -- Right-click on a place (1.4.0, Dukul; Forget since 1.0): Open in Simple mode, new settings here,
+  -- paste, forget. The game's own menu (MenuUtil), as the other menus.
   local function forgetMenu(owner, e)
-    if not (MenuUtil and MenuUtil.CreateContextMenu) or e.fixed then return end
+    if not (MenuUtil and MenuUtil.CreateContextMenu) or e.row ~= "place" then return end
+    local every = e.key == EVERY
     local all = countIn(ns.db.styles)
     local used = all[e.key] or 0
     if kindOf(e.key) == "zone" then
@@ -361,8 +511,20 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
         if subParts(k) == id then used = used + n end
       end
     end
-    MenuUtil.CreateContextMenu(owner, function(_, root)
+    UI.ContextMenu(owner, function(_, root)
       root:CreateTitle(e.name)
+      root:CreateButton(L["PL_M_SIMPLE"], function()
+        W.SetAdvanced(false)
+        if ns.SimplePlaces.PickPlace then ns.SimplePlaces.PickPlace({ key = (not every) and e.key or nil }) end
+      end)
+      root:CreateButton(L["PL_M_NEW"], function() selectPlace(e.key) quickAdd({}, nil, every) end)
+      root:CreateButton(L["PL_M_NEW_NIGHT"], function()
+        selectPlace(e.key)
+        quickAdd({ "time:night" }, every and "SP_AT_NIGHT" or "PL_NAME_NIGHT", every)
+      end)
+      if ns.valueClip then root:CreateButton(L["PL_M_PASTE"], function() pasteHere(e.key) end) end
+      if e.fixed then return end
+      root:CreateDivider()
       local label = L["PL_FORGET"]
       if used == 1 then label = L["PL_FORGET_USED_ONE"] elseif used > 1 then label = L["PL_FORGET_USED_MANY"]:format(used) end
       local b = root:CreateButton(label, function()
@@ -419,12 +581,8 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
     end
     if not row.name then
       row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-      row.sel = row:CreateTexture(nil, "BACKGROUND", nil, 2)
-      row.sel:SetAllPoints()
-      row.sel:SetColorTexture(1, 0.82, 0, 0.2)
-      local hl = row:CreateTexture(nil, "HIGHLIGHT")
-      hl:SetAllPoints()
-      hl:SetColorTexture(1, 1, 1, 0.08)
+      row.sel = UI.SelBox(row)
+      UI.HoverBox(row)
       row.bar = row:CreateTexture(nil, "ARTWORK")
       row.bar:SetSize(3, ROW_H - 4)
       row.bar:SetColorTexture(0.62, 0.71, 1, 1)
@@ -459,6 +617,29 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
         GameTooltip:AddLine(d.name, 1, 1, 1)
         if d.key == EVERY then GameTooltip:AddLine(L["PL_EVERY_TIP"], 0.8, 0.8, 0.8, true)
         else GameTooltip:AddLine(KIND_TEXT[kindOf(d.key)] or "", 0.8, 0.8, 0.8) end
+        -- Its Looks (Dukul, 1.4.0): which is in effect, which matches but is outranked
+        local active, matching = liveSets()
+        local SP, shown = ns.SimplePlaces, 0
+        for _, look in ipairs(R.ActiveStyle().looks) do
+          local uses, off = usesPlace(look, d.key)
+          if uses and not off and shown < 10 then
+            if shown == 0 then GameTooltip:AddLine(" ") end
+            shown = shown + 1
+            local name = (SP and SP.LookLabel and SP.LookLabel(look)) or look.name or "?"
+            if look.on == false then
+              GameTooltip:AddLine(name, 0.5, 0.5, 0.5)
+            elseif active[look] then
+              GameTooltip:AddDoubleLine(name, L["PL_TAG_ACTIVE"], 1, 1, 1, 0.25, 1, 0.25)
+            elseif matching[look] then
+              GameTooltip:AddDoubleLine(name, L["PL_TAG_MATCHES"], 1, 1, 1, 0.6, 0.6, 0.6)
+            else
+              GameTooltip:AddLine(name, 0.8, 0.8, 0.8)
+            end
+            -- An Advanced setting's name does not say its conditions, so the icons in words
+            local words = not (SP and SP.IsSimple and SP.IsSimple(look)) and whenWords(look) or ""
+            if words ~= "" then GameTooltip:AddLine("   " .. words, 0.6, 0.6, 0.6, true) end
+          end
+        end
         if not d.fixed then GameTooltip:AddLine(L["PL_FORGET_TIP"], 0.6, 0.6, 0.6) end
         GameTooltip:Show()
       end)
@@ -493,7 +674,9 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
       row.bar:Hide()
     else
       row.name:SetFontObject("GameFontHighlightSmall")
-      if e.n > 0 then row.name:SetText(e.name) else row.name:SetText(GREY .. e.name .. "|r") end
+      local tag = (e.live and e.pinned) and liveTag(e.key) or ""
+      if tag ~= "" then tag = "  " .. tag end   -- cut first when the row is narrow
+      if e.n > 0 then row.name:SetText(e.name .. tag) else row.name:SetText(GREY .. e.name .. "|r") end
       if e.n > 0 then
         if e.live then row.count:SetText("|cff40ff40(" .. e.n .. ")|r")
         else row.count:SetText("(" .. e.n .. ")") end
@@ -683,14 +866,10 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
   end
 
   local function refreshHere()
-    local env = D.state.env
-    local text = "?"
-    if env then
-      if env.instance then text = env.instanceName or "?"
-      elseif env.sub then text = (env.zoneName or "?") .. " > " .. env.sub
-      elseif env.zoneName then text = env.zoneName end
-    end
-    here.text:SetText("|cff9fb4ff" .. L["PL_HERE_LABEL"] .. "|r " .. text)
+    local main, zone = ns.HereParts()   -- the part first (1.4.0, Dukul)
+    local text = main .. (zone and ("  |cff9d9d9d" .. zone .. "|r") or "")
+    -- Dukul's here icon in place of "Here:" (1.4.0; the row's hover names it)
+    here.text:SetText(UI.IconText("here", 0.62, 0.71, 1) .. " " .. text)   --noloc
   end
 
   -- Right --------------------------------------------------------------------------------------
@@ -713,6 +892,11 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
   local kindLine = UI.Label(detail, "")
   kindLine:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
   kindLine:SetTextColor(0.7, 0.7, 0.7)
+  -- Hover over the line: what the style icon in it means (1.4.0, Dukul)
+  local kindHover = CreateFrame("Frame", nil, detail)
+  kindHover:SetAllPoints(kindLine)
+  kindHover:EnableMouse(true)
+  UI.Tooltip(kindHover, L["WIN_STRIP_STYLE"], L["WIN_STRIP_STYLE_TIP"])
 
   local listHead = UI.Header(detail, L["PL_LOOKS_HEAD"])
   listHead:SetPoint("TOPLEFT", detail, "TOPLEFT", 4, -60)
@@ -738,17 +922,33 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
       row.sel = row:CreateTexture(nil, "BACKGROUND", nil, 2)
       row.sel:SetAllPoints()
       row.sel:SetColorTexture(1, 0.82, 0, 0.2)
-      local hl = row:CreateTexture(nil, "HIGHLIGHT")
-      hl:SetAllPoints()
-      hl:SetColorTexture(1, 1, 1, 0.08)
+      UI.HoverBox(row)
       row.on = UI.Switch(row, {})
       row.on:SetPoint("LEFT", row, "LEFT", 6, 0)
       UI.Tooltip(row.on, L["ON_OFF"], L["LOOK_OFF_TIP"])
-      row.del = UI.Button(row, L["BTN_DELETE"], 64, nil, 20)
+      -- Delete: Dukul's icon, only while the mouse is on the row (1.4.0); also in the right-click menu
+      row.del = UI.Button(row, "", 26, nil, 22)
       row.del:SetKind("danger")
+      row.del:SetGlyph("delete", 14, UI.ICONS .. "delete")
       row.del:SetPoint("RIGHT", row, "RIGHT", -6, 0)
+      UI.Tooltip(row.del, L["BTN_DELETE"])
+      -- The conditions' icons in words (1.4.0)
+      row:HookScript("OnEnter", function(self)
+        local words = self.look and whenWords(self.look) or ""
+        if words == "" then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(self.look.name or "?", 1, 1, 1)
+        GameTooltip:AddLine(words, 0.8, 0.8, 0.8, true)
+        GameTooltip:Show()
+      end)
+      row:HookScript("OnLeave", function(self) if GameTooltip:IsOwned(self) then GameTooltip:Hide() end end)
+      row.hover = function() row.del:SetAlpha(row:IsMouseOver() and 1 or 0) end
+      for _, w in ipairs({ row, row.on, row.del }) do
+        w:HookScript("OnEnter", row.hover)
+        w:HookScript("OnLeave", row.hover)
+      end
       row.tag = UI.Label(row, "", "GameFontHighlightSmall")
-      row.tag:SetPoint("TOPRIGHT", row, "TOPRIGHT", -78, -4)
+      row.tag:SetPoint("TOPRIGHT", row, "TOPRIGHT", -40, -4)
       row.tag:SetJustifyH("RIGHT")
       row.name = UI.Label(row, "", "GameFontHighlight")
       row.name:SetPoint("TOPLEFT", row, "TOPLEFT", 48, -3)
@@ -761,7 +961,34 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
       row.info:SetTextColor(0.75, 0.75, 0.75)
     end
     local look = e.look
-    local name = look.name or "?"
+    row.look = look
+    -- "+" before a setting that adds on top (1.4.0, Dukul): it never wins or loses, it adds
+    local plus = look.stack and "|cffffd100+|r " or ""
+    row.on:SetShown(not e.preset)
+    row.del:SetShown(not e.preset)
+    row.hover()
+    if e.preset then
+      -- A preset's setting: grey, no switch / Delete; a click copies it into your settings
+      -- the preset's icon in place of "Recommended:" (Dukul, 1.4.0)
+      row.name:SetText(plus .. UI.IconText(look.preset, 0.62, 0.62, 0.62, 14) .. " " .. GREY .. (look.label or look.name or "?") .. "|r")
+      row.info:SetText(detailText(look, selKey))
+      local ptag = GREY .. L["PL_TAG_PRESET"] .. "|r"
+      if ns.Presets.OwnedBy(look) then ptag = GREY .. L["PRE_ROW_YOURS"] .. "|r"   -- your copy replaces it
+      elseif e.active then ptag = "|cff40ff40" .. L["PL_TAG_ACTIVE"] .. "|r  " .. ptag end
+      row.tag:SetText(ptag)
+      row.sel:Hide()
+      row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+      row:SetScript("OnClick", function(self, button)
+        if button == "RightButton" then lookMenu(self, look, true) return end
+        UI.Confirm(ns.Presets.OwnQuestion(look), function()
+          local mine = ns.Presets.MakeOwn(look)
+          changed("places")
+          openEditor(mine)
+        end)
+      end)
+      return
+    end
+    local name = plus .. (look.name or "?")
     if e.placeOff then name = name .. GREY .. "  " .. L["PL_PLACE_OFF"] .. "|r" end
     row.name:SetText(name)
     if look.on == false then row.name:SetTextColor(0.6, 0.6, 0.6) else row.name:SetTextColor(1, 1, 1) end
@@ -771,7 +998,7 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
     elseif e.active then tag = "|cff40ff40" .. L["PL_TAG_ACTIVE"] .. "|r"
     elseif e.matching then tag = GREY .. L["PL_TAG_MATCHES"] .. "|r" end
     row.tag:SetText(tag)
-    row.sel:SetShown(look == selLook)
+    row.sel:SetShown(false)   -- no selected look here (Dukul, 1.4.0: a click opens it; gold after Back looked odd)
     row.on:SetChecked(look.on ~= false, true)
     row.on.onToggle = function(self)
       look.on = self:GetChecked() and true or false
@@ -787,13 +1014,18 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
         changed("places")
       end)
     end)
-    row:SetScript("OnClick", function() openEditor(look) end)
+    row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    row:SetScript("OnClick", function(self, button)
+      if button == "RightButton" then lookMenu(self, look) return end
+      openEditor(look)
+    end)
   end)
   ScrollUtil.InitScrollBoxListWithScrollBar(lookBox, lookScroll, lookView)
   UI.AutoHideScroll(lookBox, lookScroll)
 
   -- Quick-add: values = what is on screen where it differs from what Duskfall shows (as /dusk save).
-  local function quickAdd(when, nameKey)
+  -- stack: the new Look adds on top (1.4.0: the Everywhere buttons)
+  quickAdd = function(when, nameKey, stack)
     if not selKey then return end
     local style = R.ActiveStyle()
     local every = selKey == EVERY
@@ -817,7 +1049,7 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
     end
     local name = nameKey and L[nameKey]:format(placeName(selKey)) or placeName(selKey)
     local look = { id = ns.NewID("l"), name = name, on = true, scope = { global = true }, absolute = false,
-                   where = every and {} or { selKey }, when = when, values = values }
+                   where = every and {} or { selKey }, when = when, values = values, stack = stack or nil }
     table.insert(style.looks, look)
     if n > 0 then ns.Print(L["PL_ADDED"], name) end
     changed("places")
@@ -836,14 +1068,18 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
 
   -- The Everywhere page has its own four (1.3.2, Dukul): bad weather, rain, snow, night; named as
   -- simple mode names them ("Everywhere in rain"), so rain / snow / night also show there
-  local everyAdd = {}
+  local everyAdd, EVERY_ADD_KEYS = {}, {}
   for i, a in ipairs({
+    -- 1.4.0 (Dukul): Always, no conditions; adds on top like the others (a plain Everywhere that
+    -- competed would lose to every place and stop presets for its values everywhere)
+    { {}, "PL_EVERY_ALWAYS", "PL_EVERY_ALWAYS_TIP", nil },
     { { "weather" }, "PL_EVERY_BAD", "PL_EVERY_BAD_TIP", "PL_EVERY_NAME_BAD" },
     { { "weather:rain" }, "PL_EVERY_RAIN", "PL_EVERY_RAIN_TIP", "SP_WX_RAIN" },
     { { "weather:snow" }, "PL_EVERY_SNOW", "PL_EVERY_SNOW_TIP", "SP_WX_SNOW" },
     { { "time:night" }, "PL_EVERY_NIGHT", "PL_EVERY_NIGHT_TIP", "SP_AT_NIGHT" },
   }) do
-    local b = UI.Button(detail, L[a[2]], 90, function() quickAdd(a[1], a[4]) end)
+    EVERY_ADD_KEYS[i] = a[2]
+    local b = UI.Button(detail, L[a[2]], 90, function() quickAdd(a[1], a[4], true) end)
     if i == 1 then b:SetPoint("BOTTOMLEFT", detail, "BOTTOMLEFT", 0, 10)
     else b:SetPoint("LEFT", everyAdd[i - 1], "RIGHT", 8, 0) end
     UI.Tooltip(b, L[a[2]], L[a[3]])
@@ -857,8 +1093,24 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
     if w <= 0 then return end
     local each = math.floor((w - 2 * 8) / 3)
     for _, b in ipairs({ addAny, addIn, addNight }) do b:SetWidth(each) end
-    local each4 = math.floor((w - 3 * 8) / 4)
-    for _, b in ipairs(everyAdd) do b:SetWidth(each4) end
+    -- Five buttons (1.4.0): each as wide as its label needs, the room left shared out evenly, so
+    -- "+ Schlechtes Wetter" fits beside "+ Regen" (Dukul: worried it would not fit)
+    local need, total = {}, 0
+    for i, b in ipairs(everyAdd) do
+      -- measured at full size: wide first, so the label is not shrunk from an earlier fit
+      b:SetWidth(400)
+      b:SetText(L[EVERY_ADD_KEYS[i]])
+      local fs = b:GetFontString()
+      need[i] = math.ceil((fs and fs:GetUnboundedStringWidth() or 60) + 24)
+      total = total + need[i]
+    end
+    local spare = math.max(0, (w - (#everyAdd - 1) * 8) - total)
+    for i, b in ipairs(everyAdd) do
+      local bw = need[i] + math.floor(spare / #everyAdd)
+      if total > w - (#everyAdd - 1) * 8 then bw = math.floor((w - (#everyAdd - 1) * 8) * need[i] / total) end
+      b:SetWidth(bw)
+      b:SetText(L[EVERY_ADD_KEYS[i]])   -- fitted again to its final width
+    end
   end
   detail:HookScript("OnSizeChanged", sizeAdd)
   sizeAdd()
@@ -885,7 +1137,7 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
     for _, b in ipairs(everyAdd) do b:SetShown(every) end
     listHead:SetText(every and L["PL_EVERY_HEAD"] or L["PL_LOOKS_HEAD"])
     local style = R.ActiveStyle()
-    kindLine:SetText(kind .. "     " .. L["PL_STYLE"]:format("|cffffffff" .. (style.name or "?") .. "|r"))
+    kindLine:SetText(kind .. "     " .. UI.IconText("style", 0.7, 0.7, 0.7) .. " |cffffffff" .. (style.name or "?") .. "|r")   --noloc
 
     local activeL, matching = liveSets()
     local rows = {}
@@ -895,6 +1147,13 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
       if uses then
         rows[#rows + 1] = { look = look, placeOff = off, active = activeL[look], matching = matching[look] }
         if look == selLook then stillThere = true end
+      end
+    end
+    -- The presets' settings for this place, grey, after yours (C-09 step D): click = Make it my own
+    for _, look in ipairs(ns.Presets and ns.Presets.Looks() or {}) do
+      local uses, off = usesPlace(look, selKey)
+      if uses and not off then
+        rows[#rows + 1] = { look = look, preset = true, active = activeL[look], matching = matching[look] }
       end
     end
     if selLook and not stillThere then selLook = nil end

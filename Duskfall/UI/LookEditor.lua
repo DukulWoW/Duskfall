@@ -20,10 +20,15 @@ local PREVIEW_SECONDS = 10
 local STEP = { gamma = 0.01, brightness = 1, contrast = 1, bloom = 0.01 }
 local GREY = "|cff9d9d9d"
 
+-- Icon file per row (Assets/Icons, Dukul, 1.4.0), before the word
+local FLAG_ICON = { indoors = "inside-icon", combat = "in-combat" }
+local function iconLabel(key, text) return UI.IconText(key, 1, 0.82, 0, 18) .. " " .. text end
 local FLAGS = {
-  { "indoors", L["INDOORS"] }, { "resting", L["LE_RESTING"] }, { "combat", L["LE_COMBAT"] }, { "mounted", L["LE_MOUNTED"] },
-  { "swimming", L["LE_SWIMMING"] }, { "underwater", L["UNDERWATER"] }, { "ghost", L["LE_GHOST"] },
+  { "indoors", L["INDOORS"] }, { "resting", L["LE_RESTING"], L["LE_RESTING_TIP"] }, { "combat", L["LE_COMBAT"], L["LE_COMBAT_TIP"] },
+  { "mounted", L["LE_MOUNTED"], L["LE_MOUNTED_TIP"] }, { "swimming", L["LE_SWIMMING"], L["LE_SWIMMING_TIP"] },
+  { "underwater", L["UNDERWATER"], L["LE_UNDERWATER_TIP"] }, { "ghost", L["LE_GHOST"], L["LE_GHOST_TIP"] },
   { "torch", L["LE_TORCH"], L["LE_TORCH_TIP"] },   -- 1.3.2
+  { "fishing", L["LE_FISHING"], L["LE_FISHING_TIP"] }, { "camping", L["LE_CAMPING"], L["LE_CAMPING_TIP"] },   -- 1.4.0
 }
 -- Weather (1.3.2): any bad weather, one kind, or clear ("weather", "weather:<kind>", "!weather")
 local WEATHERS = { { "any", L["LE_ANY"] }, { "bad", L["WX_BAD"] }, { "rain", L["WX_RAIN"] }, { "snow", L["WX_SNOW"] },
@@ -174,12 +179,18 @@ function E.Create(parent, hooks)
   local refreshNow, refreshPreviewButton
 
   local function previewTarget()
-    local target = R.Resolve(D.state.env or S.Snapshot())
+    local target, _, _, cands = R.Resolve(D.state.env or S.Snapshot())
+    -- Adds on top (1.4.0): what wins here plus this Look's change at full strength
+    local mine
+    if look.stack then
+      for _, c in ipairs(cands or {}) do if c.look == look then mine = c end end
+    end
     for _, ch in ipairs(C.list) do
       local k = ch.key
       local v = look.values and tonumber(look.values[k])
       if v ~= nil then
-        if look.absolute then target[k] = C.Clamp(k, v) else target[k] = C.Clamp(k, baseOf(k) + v) end
+        if look.stack then target[k] = C.Clamp(k, target[k] - (mine and v * (mine.share or 1) or 0) + v)
+        elseif look.absolute then target[k] = C.Clamp(k, v) else target[k] = C.Clamp(k, baseOf(k) + v) end
       end
     end
     return target
@@ -327,6 +338,8 @@ function E.Create(parent, hooks)
       apply()
     end }))
   absCheck:SetPoint("LEFT", valHead, "RIGHT", 16, 0)
+  -- Adds on top always uses offsets (1.4.0)
+  add({ Refresh = function() absCheck:SetEnabled(not look.stack) end })
 
   local paste
   local copy = UI.Button(col1, L["BTN_COPY"], 56, function()
@@ -363,9 +376,9 @@ function E.Create(parent, hooks)
     local set = UI.Switch(row, {})
     set:SetPoint("LEFT", row, "LEFT", 0, 0)
     UI.Tooltip(set, ch.label, L["LE_SETS_TIP"]:format(ch.label))
-    local lbl = UI.Label(row, ch.label, "GameFontHighlightSmall")
+    -- The value's icon in place of its name, so the slider is longer (1.4.0, Dukul); the hover names it
+    local lbl = UI.IconLabel(row, k, 18, ch.label, ns.HasL("SP_TIP_" .. k:upper()) and L["SP_TIP_" .. k:upper()] or nil)
     lbl:SetPoint("LEFT", set, "RIGHT", 6, 0)
-    lbl:SetWidth(60)
     local cur = UI.Button(row, L["LE_CURRENT"], 60, nil, 20)
     cur:SetPoint("RIGHT", row, "RIGHT", 0, 0)
     UI.Tooltip(cur, L["LE_USE_CURRENT"], L["LE_USE_CURRENT_TIP"]:format(ch.label))
@@ -392,7 +405,7 @@ function E.Create(parent, hooks)
         if n == look.values[k] then return end
         setValue(n)
       end })
-    sl:SetPoint("LEFT", lbl, "RIGHT", 0, 0)
+    sl:SetPoint("LEFT", lbl, "RIGHT", 4, 0)
     sl:SetPoint("RIGHT", box, "LEFT", -8, 0)
     local function show(v)
       if v == nil then
@@ -455,7 +468,7 @@ function E.Create(parent, hooks)
       muted = false
       pcall(box.SetEnabled, box, on)
       show(v)
-      lbl:SetTextColor(on and 1 or 0.5, on and 1 or 0.5, on and 1 or 0.5)
+      lbl:SetAlpha(on and 1 or 0.4)
     end
     return row
   end
@@ -572,7 +585,7 @@ function E.Create(parent, hooks)
   local wArea = CreateFrame("Frame", nil, col1)
   wArea:SetPoint("TOPLEFT", col1, "TOPLEFT", 0, whereY - 18)
   wArea:SetPoint("RIGHT", col1, "RIGHT", -14, 0)
-  wArea:SetHeight(22 * 4)
+  wArea:SetHeight(22 * 5)   -- 5 rows (1.4.0: the cards reach down to the page's bottom margin)
   UI.RoundBox(wArea, { radius = 8, bottom = { 0, 0, 0, 0.32 }, top = { 0, 0, 0, 0.22 } })
   local wBox = CreateFrame("Frame", nil, wArea, "WowScrollBoxList")
   wBox:SetAllPoints()
@@ -652,7 +665,7 @@ function E.Create(parent, hooks)
 
   local addHere = UI.Button(col1, L["LE_ADD_HERE"], 150, function(self)
     if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
-    MenuUtil.CreateContextMenu(self, function(_, root)
+    UI.ContextMenu(self, function(_, root)
       local env = S.Snapshot()
       local any = false
       for _, kind in ipairs({ "sub", "zone", "instance" }) do
@@ -668,7 +681,7 @@ function E.Create(parent, hooks)
   addHere:SetPoint("TOPLEFT", wArea, "BOTTOMLEFT", 0, -6)
   local addType = UI.Button(col1, L["LE_ADD_TYPE"], 150, function(self)
     if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
-    MenuUtil.CreateContextMenu(self, function(_, root)
+    UI.ContextMenu(self, function(_, root)
       for _, key in ipairs(ITYPES) do
         root:CreateButton(ns.PlaceUI.placeName(key), function() addWhere(key) end)
       end
@@ -680,10 +693,13 @@ function E.Create(parent, hooks)
   -- ed, under the columns; the cards replace the rule under the name line.
   rule:Hide()
   -- (the columns start 78 px down: Values rows and actions end at col1 -224, Where at -374)
+  -- Where and When reach down to 12 px above the page's bottom (1.4.0, Dukul: room was left unused)
   UI.Card(ed, 4, -74, COL_W + 16, 234)
-  UI.Card(ed, 4, -312, COL_W + 16, 146)
+  local whereCard = UI.Card(ed, 4, -312, COL_W + 16, 146)
+  whereCard:SetPoint("BOTTOMLEFT", ed, "BOTTOMLEFT", 4, 12)
   local whenCard = UI.Card(ed, COL2_X - 8, -74, 10, 384)
   whenCard:SetPoint("RIGHT", ed, "RIGHT", -4, 0)
+  whenCard:SetPoint("BOTTOM", ed, "BOTTOM", 0, 12)
 
   -- When (right column) ----------------------------------------------------------------------
   local col2 = CreateFrame("Frame", nil, ed)
@@ -696,23 +712,51 @@ function E.Create(parent, hooks)
   whenTip:SetPoint("LEFT", whenHead, "RIGHT", 8, 0)
   whenTip:SetTextColor(0.65, 0.65, 0.65)
 
+  -- Adds on top (1.4.0, Dukul): the change goes on top of whatever wins, instead of competing. Here
+  -- for room (the Values line is full). Switching on turns fixed values into offsets, screen unchanged.
+  local stackCheck = add(UI.Check(col2, { label = L["LE_STACK"], tip = L["LE_STACK_TIP"],
+    get = function() return look.stack end,
+    set = function(v)
+      if v and look.absolute then
+        look.values = look.values or {}
+        for _, ch in ipairs(C.list) do
+          local x = tonumber(look.values[ch.key])
+          if x ~= nil then look.values[ch.key] = round(ch.key, x - baseOf(ch.key)) end
+        end
+        look.absolute = false
+      end
+      look.stack = v and true or nil
+      refreshAll()
+      apply()
+    end }))
+  -- level with the header's middle, as the Absolute switch is with Values
+  stackCheck:SetPoint("RIGHT", col2, "TOPRIGHT", 0, -4 - math.floor((whenHead:GetStringHeight() or 14) / 2 + 0.5))
+
   -- Rows (1.3.2: Torch and Weather added, rows 2 px tighter so "Here now" still fits the card):
-  -- 0-3 the yes / no switches (Torch beside Ghost), 4 Weather | Time, 5 custom time, 6 Here now
-  local DD_W, DD_STEP = 160, 46
+  -- 0-4 the yes / no switches (Torch beside Ghost, Fishing beside Camping: 1.4.0), 5 Weather | Time,
+  -- 6 custom time, 7 Here now
+  -- Bigger labels and icons, and more air between the rows while the custom hours are hidden (1.4.0,
+  -- Dukul): DD_AIR apart then, DD_STEP with the custom row; Here now never moves
+  -- Six rows since Fishing / Camping (1.4.0): 50 apart, 44 with the custom hours (Dukul's screenshot: Here
+  -- now ran out of the card at 60); Here now follows the last row
+  local DD_W, DD_STEP, DD_AIR, DD_Y = 166, 44, 50, -26
+  local DD_H = 48   -- a big dropdown: label and box
+  local nowHead, nowSub   -- made further down, placed by layoutWhen
   local whenDD = {}   -- row ("indoors", ..., "time", "weather") -> its dropdown (now dots, red edges)
   for i, f in ipairs(FLAGS) do
     local c = (i - 1) % 2
     local r = math.floor((i - 1) / 2)
-    local dd = add(UI.Dropdown(col2, DD_W, { label = f[2], items = ANY_YES_NO,
-      tip = (f[1] == "indoors") and L["LE_INDOORS_TIP"] or f[3],
+    local dd = add(UI.Dropdown(col2, DD_W, { label = iconLabel(FLAG_ICON[f[1]] or f[1], f[2]), tipTitle = f[2], big = true, items = ANY_YES_NO,
+      -- every row says what it is and what Any / Yes / No mean (Dukul, 1.4.0); Indoors says it itself
+      tip = (f[1] == "indoors") and L["LE_INDOORS_TIP"] or ((f[3] or "") .. "\n\n" .. L["LE_YESNO_TIP"]),
       get = function() return flagState(look, f[1]) end,
       set = function(v) setFlag(look, f[1], v) apply() end }))
-    dd:SetPoint("TOPLEFT", col2, "TOPLEFT", c * (DD_W + 20), -24 - r * DD_STEP)
+    dd.col, dd.row = c, r   -- placed by layoutWhen
     whenDD[f[1]] = dd
   end
 
   local custom
-  local timeDD = add(UI.Dropdown(col2, DD_W, { label = L["SP_TIME"],
+  local timeDD = add(UI.Dropdown(col2, DD_W, { label = iconLabel("time", L["SP_TIME"]), tipTitle = L["SP_TIME"], big = true,
     tip = L["LE_TIME_TIP"],
     items = function()
       local list = {}
@@ -730,18 +774,33 @@ function E.Create(parent, hooks)
       custom:Refresh()
       apply()
     end }))
-  timeDD:SetPoint("TOPLEFT", col2, "TOPLEFT", DD_W + 20, -24 - 4 * DD_STEP)
+  timeDD.col, timeDD.row = 1, 5
   whenDD.time = timeDD
 
-  local weatherDD = add(UI.Dropdown(col2, DD_W, { label = L["LE_WEATHER"], tip = L["LE_WEATHER_TIP"], items = WEATHERS,
+  local weatherDD = add(UI.Dropdown(col2, DD_W, { label = iconLabel("weather", L["LE_WEATHER"]), tipTitle = L["LE_WEATHER"], big = true, tip = L["LE_WEATHER_TIP"], items = WEATHERS,
     get = function() return weatherState(look) end,
     set = function(v) setWeather(look, v) apply() end }))
-  weatherDD:SetPoint("TOPLEFT", col2, "TOPLEFT", 0, -24 - 4 * DD_STEP)
+  weatherDD.col, weatherDD.row = 0, 5
   whenDD.weather = weatherDD
+  local function layoutWhen(withCustom)
+    local step = withCustom and DD_STEP or DD_AIR
+    for _, dd in pairs(whenDD) do
+      dd:ClearAllPoints()
+      dd:SetPoint("TOPLEFT", col2, "TOPLEFT", dd.col * (DD_W + 20), DD_Y - dd.row * step)
+    end
+    if nowHead then
+      -- under the last row, or under the custom hours; with the hours only the first line (room)
+      local y = withCustom and (DD_Y - 6 * step - UI.DROPDOWN_H - 6) or (DD_Y - 5 * step - DD_H - 6)
+      nowHead:ClearAllPoints()
+      nowHead:SetPoint("TOPLEFT", col2, "TOPLEFT", 0, y)
+      nowSub:SetShown(not withCustom)
+    end
+  end
+  layoutWhen(false)
 
   -- Custom From / To: hour + minute, as BNB's alarm picker
   custom = CreateFrame("Frame", nil, col2)
-  custom:SetPoint("TOPLEFT", col2, "TOPLEFT", 0, -24 - 5 * DD_STEP)
+  custom:SetPoint("TOPLEFT", col2, "TOPLEFT", 0, DD_Y - 6 * DD_STEP)
   custom:SetSize(COL_W, UI.DROPDOWN_H)
   local HOURS, MINS = {}, {}
   local function hourItems()
@@ -778,19 +837,20 @@ function E.Create(parent, hooks)
   function custom:Refresh()
     local on = timeState(look) == "custom"
     self:SetShown(on)
+    layoutWhen(on)
     if on then for _, p in ipairs(pickers) do p:Refresh() end end
   end
   add(custom)
 
   -- What the Look does where you stand
-  local nowHead = UI.Header(col2, L["LE_HERE_NOW"])
-  nowHead:SetPoint("TOPLEFT", col2, "TOPLEFT", 0, -24 - 6 * DD_STEP - 8)
+  nowHead = UI.Header(col2, L["LE_HERE_NOW"])
   local nowText = UI.Label(col2, "", "GameFontHighlight")
   nowText:SetPoint("TOPLEFT", nowHead, "BOTTOMLEFT", 0, -6)
   nowText:SetPoint("RIGHT", col2, "RIGHT", 0, 0)
-  local nowSub = UI.Label(col2, "")
+  nowSub = UI.Label(col2, "")
   nowSub:SetPoint("TOPLEFT", nowText, "BOTTOMLEFT", 0, -4)
   nowSub:SetPoint("RIGHT", col2, "RIGHT", 0, 0)
+  layoutWhen(false)
   nowSub:SetTextColor(0.65, 0.65, 0.65)
 
   -- What is true where you stand (1.3.2, Dukul): a now dot after each When label that is true here (Time

@@ -36,13 +36,26 @@ local function signature(env)
   local parts = {
     tostring(env.instance), tostring(env.itype), tostring(env.zone), tostring(env.map), tostring(env.sub),
     b(env.indoors), b(env.resting), b(env.combat), b(env.mounted), b(env.swimming), b(env.underwater), b(env.ghost),
-    b(env.torch), tostring(env.weather),   -- 1.3.2: picked up by the 0.5 s tick like the rest
+    b(env.torch), tostring(env.weather), b(env.fishing), b(env.camping),   -- 1.3.2: picked up by the 0.5 s tick like the rest
   }
   local base = table.concat(parts, "|")
-  if usesTime(R.ActiveStyle()) then return base .. "|" .. env.hour .. ":" .. env.min, base end
+  local style = R.ActiveStyle()
+  -- Adds on top with weather (1.4.0): how heavy the weather is, in 5 % steps. Outside base, so a
+  -- change of strength fades slowly, as the clock's changes do.
+  local wx = ""
+  local function wxStep(looks)
+    for _, look in ipairs(looks) do
+      if look.stack and look.on ~= false and S.HasWeather(look) then
+        wx = "|wx" .. math.floor(S.WeatherShare(look, env) * 20 + 0.5)
+        return true
+      end
+    end
+  end
+  if not wxStep(style.looks) and ns.Presets then wxStep(ns.Presets.Looks()) end   -- presets too (1.4.0)
+  if usesTime(style) then return base .. "|" .. env.hour .. ":" .. env.min .. wx, base end
   -- The time of day always (1.3.2): the window's now dots follow it even with no Look using time.
   -- Outside base, so it counts as a time-only change (the target stays the same, nothing moves).
-  return base .. "|" .. tostring(env.period), base
+  return base .. "|" .. tostring(env.period) .. wx, base
 end
 
 function D.ClearHolds()

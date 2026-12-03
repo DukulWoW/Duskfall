@@ -245,7 +245,7 @@ function UI.DayBar(parent, width)
     h:Refresh()
     ns.Detect.Evaluate("settings")
   end)
-  h.resetBtn = reset   -- placed by the page (Time of day: in its bottom card)
+  h.resetBtn = reset   -- placed by the page (Time of day: on the Parts of the day line)
 
   function h:Refresh()
     draw()

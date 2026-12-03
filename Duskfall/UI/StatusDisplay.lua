@@ -1,5 +1,5 @@
 -- Duskfall UI/StatusDisplay.lua (B-06): a small floating display of what Duskfall shows now:
--- the Look in effect (or Baseline / Off) and the live values. Settings > Display:
+-- where you are, the Looks in effect (or Baseline / Off) and the live values. Settings > Display:
 --   "off"      never
 --   "change"   shows itself when the Look in effect changes (or Duskfall is switched on / off),
 --              stays while the transition runs, then fades out after settings.statusSeconds
@@ -19,7 +19,10 @@ local UI, D = ns.UI, ns.Detect
 local SD = {}
 ns.StatusDisplay = SD
 
-local W, H = 280, 46
+local W, H = 280, 64   -- three lines (1.4.0, Dukul): where you are, the settings in effect, the values
+local W_MAX = 360                            -- it grows with its text up to here (1.4.0, Dukul)
+local ICON, ICON_OUT = 34, 14                -- the icon sits on the top left corner, as the window's badge
+local TEXT_X, TEXT_R = 26, 10                -- text: right of the icon's inner part, room at the right end
 local LIGHT_H = 30                           -- the Light slider's row
 local LIGHT = { gamma = 0.35, brightness = 12 }   -- at full right (left: the same down)
 local FADE = 0.6       -- the slow fade out after a change (the windows use UI.FADE_OUT)
@@ -83,7 +86,9 @@ local function lightSet(x)
     look = look or SP.NewLook(sh)
     look.values = look.values or {}
     look.values.gamma = tonumber(string.format("%.2f", LIGHT.gamma * x))
-    look.values.brightness = math.floor(LIGHT.brightness * x + (x > 0 and 0.5 or -0.5))
+    -- rounded by size, then signed (1.4.0: -8.0000001 rounded down to -9)
+    local bv = LIGHT.brightness * x
+    look.values.brightness = (bv < 0 and -1 or 1) * math.floor(math.abs(bv) + 0.5)
   end
   D.ClearHolds()
   D.state.target = nil
@@ -106,13 +111,27 @@ local function lightWanted()
   return ns.cfg.quickLight ~= "off" and ns.cfg.enabled and D.state.comparing ~= "before"
 end
 
+-- As wide as its text (W - W_MAX), only when the text changes, never under the user's hand. Its
+-- anchor decides which way it grows (by the minimap: to the left).
+local sizedFor
+local function fitWidth(text)
+  if text == sizedFor or frame.moving or frame.light:IsMouseOver() then return end
+  sizedFor = text
+  local need = math.max(frame.place:GetUnboundedStringWidth(), frame.look:GetUnboundedStringWidth(),
+    frame.values:GetUnboundedStringWidth())
+  frame:SetWidth(math.max(W, math.min(W_MAX, math.ceil(need) + TEXT_X + TEXT_R + 2)))
+end
+
 local function fill()
-  local state = ns.StateText()
-  local color = "|cffffd100"
-  if state == L["WIN_OFF"] then color = "|cffff4040"
-  elseif state == L["BR_BASELINE"] or D.state.comparing == "before" then color = "|cffffffff" end
+  local state = ns.StateText(true)   -- icons for the preset, time, weather, in / out (1.4.0)
+  local color = "|cffffffff"
+  if state == L["WIN_OFF"] then color = "|cffff4040" end
+  local main, zone = ns.HereParts()
+  local here = main .. (zone and ("  |cff9d9d9d" .. zone .. "|r") or "")
+  frame.place:SetText(here)
   frame.look:SetText(color .. state .. "|r")
-  frame.values:SetText(ns.ValuesText())
+  frame.values:SetText(ns.ValuesText(nil, true))
+  fitWidth(here .. state)
   local want = lightWanted()
   if frame.light:IsShown() ~= want then
     frame.light:SetShown(want)
@@ -127,12 +146,13 @@ local function build()
   f:SetSize(W, H)
   f:SetFrameStrata("MEDIUM")
   f:SetClampedToScreen(true)
+  f:SetClampRectInsets(-ICON_OUT, 0, ICON_OUT, 0)   -- the icon stays on the screen too
   f:SetMovable(true)
   f:RegisterForDrag("LeftButton")
   f:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   local function canMove() return mode() == "always" or (unlockedUntil and GetTime() < unlockedUntil) end
   f:SetScript("OnDragStart", function(self)
-    if canMove() then self.moving = true self:StartMoving() end
+    if canMove() then self.moving = true GameTooltip:Hide() self:StartMoving() end
   end)
   f:SetScript("OnDragStop", function(self)
     self:StopMovingOrSizing()
@@ -147,9 +167,18 @@ local function build()
       hideAt, testing = nil, nil
       self:FadeHide()
     elseif ns.OpenWindow then
-      ns.OpenWindow("places", true)
+      ns.OpenWindow(ns.Window.DefaultTab(), true)   -- the last main tab (Dukul, 1.4.0)
     end
   end)
+  -- Hover (1.4.0, Dukul): the icons in words, each setting with what it changes
+  f:SetScript("OnEnter", function(self)
+    if self.moving or not ns.cfg.enabled then return end
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    ns.FillLooksTip(GameTooltip)
+    GameTooltip:Show()
+  end)
+  f:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  f:HookScript("OnHide", function(self) if GameTooltip:IsOwned(self) then GameTooltip:Hide() end end)
   -- Rounded with a gold edge, as the mini panel (Dukul)
   UI.RoundBox(f, { radius = 10, bottom = { 0.02, 0.02, 0.01, 0.72 }, top = { 0.14, 0.11, 0.07, 0.72 },
     border = { 1, 0.82, 0, 0.85 }, sweep = true })   -- gold to blue, as the window frame (Dukul)
@@ -158,26 +187,35 @@ local function build()
     ns.Winter.Piece(f, "heap", function(t, seat) t:SetPoint("TOPRIGHT", f, "TOPRIGHT", -10, seat - 1) end,
       { scale = 0.3 })
   end
-  local icon = f:CreateTexture(nil, "ARTWORK")
-  icon:SetSize(34, 34)
-  icon:SetPoint("TOPLEFT", f, "TOPLEFT", 6, -6)
+  -- Half out of the top left corner (1.4.0, Dukul: more room for the text), over the border
+  local badge = CreateFrame("Frame", nil, f)
+  badge:SetSize(ICON, ICON)
+  badge:SetPoint("TOPLEFT", f, "TOPLEFT", -ICON_OUT, ICON_OUT)
+  badge:SetFrameLevel(f:GetFrameLevel() + 5)
+  local icon = badge:CreateTexture(nil, "ARTWORK")
+  icon:SetAllPoints()
   icon:SetTexture(UI.ART .. "icon")
-  f.look = UI.Label(f, "", "GameFontNormal")
-  f.look:SetPoint("TOPLEFT", icon, "TOPRIGHT", 8, -2)
-  f.look:SetPoint("RIGHT", f, "RIGHT", -8, 0)
+  f.place = UI.Label(f, "", "GameFontNormal")
+  f.place:SetPoint("TOPLEFT", f, "TOPLEFT", TEXT_X, -8)
+  f.place:SetPoint("RIGHT", f, "RIGHT", -TEXT_R, 0)
+  f.place:SetWordWrap(false)
+  f.look = UI.Label(f, "", "GameFontHighlightSmall")
+  f.look:SetPoint("TOPLEFT", f.place, "BOTTOMLEFT", 0, -4)
+  f.look:SetPoint("RIGHT", f, "RIGHT", -TEXT_R, 0)
   f.look:SetWordWrap(false)
   f.values = UI.Label(f, "", "GameFontHighlightSmall")
-  f.values:SetPoint("TOPLEFT", f.look, "BOTTOMLEFT", 0, -4)
-  f.values:SetPoint("RIGHT", f, "RIGHT", -8, 0)
+  f.values:SetPoint("TOPLEFT", f.look, "BOTTOMLEFT", 0, -3)
+  f.values:SetPoint("RIGHT", f, "RIGHT", -TEXT_R, 0)
   f.values:SetWordWrap(false)
   -- Progress (Dukul, 2026-11-27): a thin bar along the bottom fills while a fade or Adapt runs
   -- Duskfall blue on the left to gold on the right (Dukul), the whole gradient laid out once and shown
   -- through a clip as wide as the change has come. Softer (Dukul: the 2 px line was harsh): a faint
   -- track, a 1 px core with a low halo, and it starts under the text, clear of the icon.
-  local BAR_X, BAR_R = 48, 12
+  local BAR_X, BAR_R = TEXT_X, 12
   local track = f:CreateTexture(nil, "ARTWORK")
   track:SetPoint("TOPLEFT", f, "TOPLEFT", BAR_X, -(H - 9))   -- from the top: the Light row may hang below
-  track:SetSize(W - BAR_X - BAR_R, 3)
+  track:SetPoint("TOPRIGHT", f, "TOPRIGHT", -BAR_R, -(H - 9))
+  track:SetHeight(3)
   track:SetColorTexture(1, 1, 1, 0.06)
   track:Hide()
   local bar = CreateFrame("Frame", nil, f)
@@ -195,15 +233,22 @@ local function build()
   UI.Gradient(core, "HORIZONTAL", { B[1], B[2], B[3], 0.7 }, { G[1], G[2], G[3], 0.7 })
   bar:Hide()
   bar.track = track
+  -- The whole gradient is as long as the track, so it follows the width
+  f:HookScript("OnSizeChanged", function(_, w)
+    halo:SetWidth(w - BAR_X - BAR_R)
+    core:SetWidth(w - BAR_X - BAR_R)
+  end)
   f.bar = bar
   -- The Light slider row (hidden while settings.quickLight is "off")
-  f.light = UI.LightSlider(f, W - 16, { label = L["QL_LIGHT"], labelW = 52, valueW = 64, min = -1, max = 1,
+  f.light = UI.LightSlider(f, W - 16, { label = L["QL_LIGHT"], labelW = 52, valueW = 50, min = -1, max = 1,
     step = 0.05, mid = 0, lineH = 12, from = { 0.08, 0.08, 0.12 }, to = { 1, 0.93, 0.66 },
     tip = L["QL_TIP"],
     fmt = function(v) return SD.LightText(v) end,
+    zero = function() return "|cff9d9d9d0%|r" end,   -- "No change" took two lines (Dukul)   --noloc
     get = lightGet,
     set = function(v) ns.Safe(lightSet, "light slider", v) end })
   f.light:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -(H - 4))
+  f.light:SetPoint("TOPRIGHT", f, "TOPRIGHT", -8, -(H - 4))
   f.light:Hide()
   f.hint = UI.Label(f, L["SD_DRAG"], "GameFontDisableSmall")
   f.hint:SetPoint("TOP", f, "BOTTOM", 0, -2)
@@ -213,11 +258,10 @@ local function build()
   f:Hide()
 
   local acc = 0
-  local BAR_W = W - 48 - 12
   f:SetScript("OnUpdate", function(self, el)
     local p = ns.Transition.Progress()
     if p then
-      bar:SetWidth(math.max(1, BAR_W * p))
+      bar:SetWidth(math.max(1, (self:GetWidth() - BAR_X - BAR_R) * p))
       bar:Show()
       bar.track:Show()
     else
@@ -306,7 +350,7 @@ function SD.Place(f)
   if not ns.cfg then return end
   if frame and frame:IsShown() then
     f:ClearAllPoints()
-    f:SetPoint("BOTTOM", frame, "TOP", 0, 8)
+    f:SetPoint("BOTTOM", frame, "TOP", 0, ICON_OUT + 4)   -- clear of the icon
   else
     place(f)
   end

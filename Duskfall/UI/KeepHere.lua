@@ -4,8 +4,9 @@
 -- toast asks what to do with it:
 --   Keep for here       the same setting the Light slider saves (UI/StatusDisplay.lua, its "Saves
 --                       for" choice), as the change from the baseline
---   Make it my default  the change goes into the baseline, so it shows everywhere and here looks
---                       the same as now
+--   Make it my default  the value set on the slider becomes the baseline, exactly (1.4.0, Dukul:
+--                       it was the change less what Duskfall added here, so a slider set to 1.1 gave
+--                       a baseline of 1.06, which the game's one-decimal label still showed as 1.1)
 --   Not now             as before: kept only while they stay here
 -- Only while the game's Settings window is open or was closed moments ago: other addons fire the
 -- same CVAR_UPDATE, and those changes keep Detect's chat hint. settings.keepAsk (default on,
@@ -104,21 +105,21 @@ local function keep()
   done(L["KH_KEPT"]:format(SP.Describe(sh)))
 end
 
--- Make it my default: the change (what is on screen now less what Duskfall had set here) goes into
--- the baseline, so every place moves by it and here stays as it looks now
+-- Make it my default: the value on the game's slider becomes the baseline as it is; presets and the
+-- player's settings for here still add on top, so here may move by what they add
 local function makeDefault()
   local base = ns.db and ns.db.baseline
   local chs = heldChannels()
   if #chs == 0 or not base then return close() end
-  local target = D.state.target or base
+  local parts = {}
   for _, ch in ipairs(chs) do
     local k = ch.key
-    local was = tonumber(target[k]) or base[k]
-    base[k] = C.Clamp(k, base[k] + (D.state.held[k] - was))
+    base[k] = C.Clamp(k, tonumber(C.Format(k, D.state.held[k])) or base[k])
+    parts[#parts + 1] = ch.label .. " " .. C.Format(k, base[k])
   end
   evaluate("baseline")
   ns.Fire("BASELINE")   -- the Baseline page shows the new values
-  done(L["KH_DEFAULTED"])
+  done(L["KH_DEFAULTED_V"]:format(table.concat(parts, L["KH_SEP"])))
 end
 
 local function build()
@@ -150,7 +151,7 @@ local function build()
   local BW = math.floor((W - 24 - 2 * GAP) / 3)
   local defs = {
     { L["KH_KEEP"], L["KH_KEEP_TIP"], keep },
-    { L["KH_DEFAULT"], L["KH_DEFAULT_TIP"], makeDefault },
+    { L["KH_DEFAULT"], L["KH_DEFAULT_TIP2"], makeDefault },
     { L["KH_NOT_NOW"], L["KH_NOT_NOW_TIP"], close },
   }
   f.buttons = {}

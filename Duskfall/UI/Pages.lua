@@ -89,7 +89,7 @@ local function buildGeneral(p)
   local controls = {}
   -- Top row (Dukul, 2026-11-27): Duskfall on the left, Sound on the right
   local HALF = math.floor((FULL_W - 12) / 2)
-  local topCard, top = card(p, 12, -50, HALF, 108, "Duskfall", nil, controls)   --noloc
+  local _, top = card(p, 12, -50, HALF, 108, "Duskfall", nil, controls)   --noloc
   -- A switch's label fitted to the room it has (smaller, then cut with a hover)
   local function fit(sw, w)
     local _, size = sw.Text:GetFont()
@@ -97,20 +97,15 @@ local function buildGeneral(p)
     sw:SetLabel(sw.Text:GetText())
     return sw
   end
-  -- On and Debug share the first row; "Keep this for here?" (1.3.2) has the second to itself
+  -- "Keep this for here?" (1.3.2), then Open on what's true now (1.4.0, in the place of Duskfall on,
+  -- which is the big switch on the overview; Dukul); Debug is on Advanced since 1.4.0
   local INNER = HALF - 32
-  local DEBUG_X = math.floor(INNER / 2)
-  top(fit(UI.Check(p, { label = L["GEN_ON"], tip = L["SET_ON_TIP"],
-    get = function() return ns.cfg.enabled end,
-    set = function(v) D.SetEnabled(v) W.UpdateStatus() end }), DEBUG_X - 50), 26, 4)
-  local dbg = fit(UI.Check(p, { label = L["GEN_DEBUG"], tip = L["GEN_DEBUG_TIP"],
-    get = function() return ns.cfg.debug end,
-    set = function(v) ns.cfg.debug = v end }), INNER - DEBUG_X - 42)
-  dbg:SetPoint("TOPLEFT", topCard, "TOPLEFT", 16 + DEBUG_X, -42)
-  controls[#controls + 1] = dbg
   top(fit(UI.Check(p, { label = L["KH_SET"], tip = L["KH_SET_TIP"],
     get = function() return ns.cfg.keepAsk ~= false end,
     set = function(v) ns.cfg.keepAsk = v end }), INNER - 42), 26, 4)
+  top(fit(UI.Check(p, { label = L["GEN_OPEN_NOW"], tip = L["GEN_OPEN_NOW_TIP"],
+    get = function() return ns.cfg.openNow ~= false end,
+    set = function(v) ns.cfg.openNow = v end }), INNER - 42), 26, 4)
 
   -- Sound (Core/Sound.lua): two sounds, each on / off with its own choice and a Play button; the
   -- channel on the title line
@@ -176,10 +171,247 @@ local function buildGeneral(p)
     get = function() return ns.cfg.peekLift end,
     onChange = function(v) ns.cfg.peekLift = v end }), UI.SLIDER_H, 10)
 
+  -- Key bindings (Dukul, 1.4.0): set here or in the game's Key Bindings, the same bindings. Two
+  -- columns where Factory reset was (it moved to Advanced).
+  local kc = card(p, 12, -348, FULL_W, 136, L["GEN_KEYS"], nil, controls)
+  local kDesc = UI.Label(kc, L["GEN_KEYS_DESC"])
+  kDesc:SetPoint("TOPLEFT", kc, "TOPLEFT", 200, -17)   -- on the title's line, right of it
+  kDesc:SetPoint("RIGHT", kc, "RIGHT", -16, 0)
+  kDesc:SetWordWrap(false)
+  kDesc:SetJustifyH("RIGHT")
+  kDesc:SetTextColor(0.68, 0.68, 0.68)
+  local BINDS = {
+    { "DUSKFALL_OPEN", L["BIND_OPEN"] }, { "DUSKFALL_MINI", L["BIND_MINI"] }, { "DUSKFALL_TOGGLE", L["BIND_TOGGLE"] },
+    { "DUSKFALL_PRESETS", L["BIND_PRESETS"] }, { "DUSKFALL_COMPARE", L["BIND_COMPARE"] }, { "DUSKFALL_PEEK", L["BIND_PEEK"] },
+  }
+  local COL_W, KEY_W = math.floor((FULL_W - 32 - 24) / 2), 130
+  for i, bd in ipairs(BINDS) do
+    local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
+    local x, y = 16 + col * (COL_W + 24), -44 - row * 30
+    local kb = UI.KeyBind(p, KEY_W, bd[1], bd[2])
+    kb:SetPoint("TOPRIGHT", kc, "TOPLEFT", x + COL_W, y)
+    controls[#controls + 1] = kb
+    local lab = UI.Label(kc, bd[2], "GameFontHighlight")
+    -- Both ends on the key button: one on the card's LEFT pinned every label to the card's middle
+    lab:SetPoint("RIGHT", kb, "LEFT", -10, 0)
+    lab:SetPoint("LEFT", kb, "LEFT", -(COL_W - KEY_W), 0)
+    lab:SetWordWrap(false)
+    local _, size = lab:GetFont()
+    UI.FitText(lab, COL_W - KEY_W - 10, size)
+  end
+  return refresher(controls)
+end
+
+-- Advanced (Dukul, 1.4.0): Debug output, and Factory reset (moved from General)
+local function buildAdvanced(p)
+  local controls = {}
+  local _, tools = card(p, 12, -50, FULL_W, 76, L["ADV_TROUBLE"], nil, controls)
+  local dbg = UI.Check(p, { label = L["GEN_DEBUG"], tip = L["GEN_DEBUG_TIP"],
+    get = function() return ns.cfg.debug end,
+    set = function(v) ns.cfg.debug = v end })
+  tools(dbg, 26, 4)
+
+  -- Try a report (1.4.0, Siveon's idea; Core/TryReport.lua): paste a Share my values report and see
+  -- its settings where you stand. Only in memory: Stop or a reload ends it.
+  local TRY_H = 176   -- the description takes two lines
+  local tc = card(p, 12, -138, FULL_W, TRY_H, L["TRY_TITLE"], nil, controls)
+  -- The HDR badge beside the title when the pasted report was made with HDR on (Dukul, 1.4.0)
+  local hdrMark = CreateFrame("Frame", nil, p)
+  hdrMark:SetSize(36, 18)
+  hdrMark:SetPoint("TOPLEFT", tc, "TOPLEFT", 16, -14)
+  local hdrTex = hdrMark:CreateTexture(nil, "ARTWORK")
+  hdrTex:SetAllPoints()
+  hdrTex:SetTexture(UI.ICONS .. "hdr")
+  hdrTex:SetTexCoord(0, 1, 16 / 64, 48 / 64)
+  hdrMark:EnableMouse(true)
+  hdrMark:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(L["TRY_HDR"], 1, 1, 1)
+    GameTooltip:AddLine(L["TRY_HDR_TIP"], 0.8, 0.8, 0.8, true)
+    if not UI.HDROn() then GameTooltip:AddLine(L["TRY_HDR_YOURS_OFF"], 1, 0.62, 0.25, true) end
+    GameTooltip:AddLine(ns.OSL("TRY_HDR_WINDOWS"), 0.62, 0.71, 1, true)
+    GameTooltip:Show()
+  end)
+  hdrMark:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  hdrMark:Hide()
+  local tDesc = UI.Label(tc, L["TRY_DESC"], "GameFontHighlightSmall")
+  tDesc:SetPoint("TOPLEFT", tc, "TOPLEFT", 16, -40)
+  tDesc:SetWidth(FULL_W - 32)
+  tDesc:SetTextColor(0.68, 0.68, 0.68)
+  -- The paste box: a dark field, the text clipped to it (only pasted into, never read here)
+  local BOX_W = FULL_W - 32 - 200
+  local field = CreateFrame("Frame", nil, p)
+  field:SetPoint("TOPLEFT", tDesc, "BOTTOMLEFT", 0, -8)
+  field:SetSize(BOX_W, 56)
+  field:SetClipsChildren(true)
+  UI.RoundBox(field, { radius = 6, bottom = { 0, 0, 0, 0.6 }, top = { 0.05, 0.05, 0.05, 0.6 },
+    border = { 1, 0.82, 0, 0.25 } })
+  -- Scrolls with the mouse wheel and follows the cursor (Dukul: a long report could not be seen)
+  local scroller = CreateFrame("ScrollFrame", nil, field)
+  scroller:SetPoint("TOPLEFT", field, "TOPLEFT", 8, -6)
+  scroller:SetPoint("BOTTOMRIGHT", field, "BOTTOMRIGHT", -8, 6)
+  local edit = CreateFrame("EditBox", nil, scroller)
+  edit:SetWidth(BOX_W - 16)
+  edit:SetHeight(20)
+  scroller:SetScrollChild(edit)
+  local function maxScroll() return math.max(0, edit:GetHeight() - scroller:GetHeight()) end
+  scroller:EnableMouseWheel(true)
+  scroller:SetScript("OnMouseWheel", function(self, delta)
+    self:SetVerticalScroll(math.max(0, math.min(maxScroll(), self:GetVerticalScroll() - delta * 28)))
+  end)
+  edit:SetScript("OnCursorChanged", function(_, _, y, _, h)
+    local top, view = scroller:GetVerticalScroll(), scroller:GetHeight()
+    y = -y
+    if y < top then scroller:SetVerticalScroll(y)
+    elseif y + h > top + view then scroller:SetVerticalScroll(math.min(maxScroll(), y + h - view)) end
+  end)
+  edit:SetMultiLine(true)
+  edit:SetAutoFocus(false)
+  edit:SetMaxLetters(0)
+  edit:SetFontObject(GameFontHighlightSmall)
+  edit:SetTextColor(0.8, 0.8, 0.8)
+  edit:SetScript("OnEscapePressed", edit.ClearFocus)
+  local hint = UI.Label(field, L["TRY_PASTE"], "GameFontHighlightSmall")
+  hint:SetPoint("TOPLEFT", field, "TOPLEFT", 8, -6)
+  hint:SetTextColor(0.45, 0.45, 0.45)
+  -- What the pasted report holds at a glance (Dukul, 1.4.0): settings by kind with our icons, how many
+  -- add on top, and the reporter's day hours. The details are in Places (Show in Places).
+  local summary = UI.Label(tc, "", "GameFontHighlightSmall")
+  summary:SetPoint("TOPLEFT", field, "BOTTOMLEFT", 2, -6)
+  summary:SetWidth(BOX_W)
+  summary:SetJustifyH("LEFT")
+  summary:SetWordWrap(false)
+  -- The day hours drop to a line of their own when everything does not fit on one (Dukul, 1.4.0)
+  local hoursLine = UI.Label(tc, "", "GameFontHighlightSmall")
+  hoursLine:SetPoint("TOPLEFT", summary, "BOTTOMLEFT", 0, -3)
+  hoursLine:SetWidth(BOX_W)
+  hoursLine:SetJustifyH("LEFT")
+  hoursLine:SetWordWrap(false)
+  hoursLine:SetTextColor(0.73, 0.73, 0.73)
+  local SEP = "   |cff666666\194\183|r   "   -- a middle dot between the parts
+  local function summaryText(r)
+    if not r then return "", "" end
+    local nPlace, nTime, nInside, nWeather, nTop = 0, 0, 0, 0, 0
+    for _, look in ipairs(r.looks) do
+      if #(look.where or {}) > 0 then nPlace = nPlace + 1 end
+      local t, i, w = false, false, false
+      for _, s in ipairs(look.when or {}) do
+        s = s:gsub("^[~!]+", "")
+        if s:find("^time:") then t = true
+        elseif s == "indoors" or s == "outdoors" then i = true   --noloc
+        elseif s == "weather" or s:find("^weather:") then w = true end   --noloc
+      end
+      if t then nTime = nTime + 1 end
+      if i then nInside = nInside + 1 end
+      if w then nWeather = nWeather + 1 end
+      if look.stack then nTop = nTop + 1 end
+    end
+    local gold = function(key) return UI.IconText(key, 1, 0.82, 0) end
+    local parts = { L["TRY_SUM"]:format(#r.looks) }
+    local kinds = {}
+    if nPlace > 0 then kinds[#kinds + 1] = gold("place") .. " " .. nPlace end   --noloc
+    if nTime > 0 then kinds[#kinds + 1] = gold("time") .. " " .. nTime end   --noloc
+    if nInside > 0 then kinds[#kinds + 1] = gold("inside") .. " " .. nInside end   --noloc
+    if nWeather > 0 then kinds[#kinds + 1] = gold("weather") .. " " .. nWeather end   --noloc
+    if #kinds > 0 then parts[#parts + 1] = table.concat(kinds, "  ") end
+    if nTop > 0 then parts[#parts + 1] = L["TRY_SUM_ONTOP"]:format(nTop) end
+    if r.hours then
+      local hrs = {}
+      for _, p in ipairs({ "dawn", "day", "dusk", "night" }) do   --noloc
+        local v = r.hours[p]
+        if v then
+          local h = math.floor(v)
+          local m = math.floor((v - h) * 60 + 0.5)
+          hrs[#hrs + 1] = "|T" .. UI.ART .. "Day\\ui-" .. p .. "-small:14|t " .. ns.FormatHour(h % 24, m)
+        end
+      end
+      local s = table.concat(hrs, "  ")
+      if r.clock == "local" then s = s .. " " .. L["TRY_SUM_LOCAL"] end   --noloc
+      return table.concat(parts, SEP), s
+    end
+    return table.concat(parts, SEP), ""
+  end
+  local function setSummary(r)
+    local main, hours = summaryText(r)
+    summary:SetText((hours ~= "") and (main .. SEP .. hours) or main)
+    if hours ~= "" and summary:GetUnboundedStringWidth() > BOX_W - 4 then
+      summary:SetText(main)
+      hoursLine:SetText(hours)
+    else
+      hoursLine:SetText("")
+    end
+  end
+  summary:SetTextColor(0.73, 0.73, 0.73)
+  local function placeMark(on)
+    hdrMark:SetShown(on)
+    if on then
+      -- after the title's text
+      local regions = { tc:GetRegions() }
+      for _, r in ipairs(regions) do
+        if r.GetText and r:GetText() == L["TRY_TITLE"] then
+          hdrMark:ClearAllPoints()
+          hdrMark:SetPoint("LEFT", r, "RIGHT", 10, 0)
+        end
+      end
+    end
+  end
+  edit:SetScript("OnTextChanged", function(self)
+    local t = self:GetText() or ""
+    hint:SetShown(t == "")
+    local a = ns.TryReport.Active()
+    -- the summary follows the field; while a report is on and the field is empty, the one on
+    setSummary((t ~= "" and ns.TryReport.Parse(t)) or (t == "" and a) or nil)
+    placeMark((a and a.hdr) or t:find("HDROutput=1", 1, true) ~= nil)   --noloc
+  end)
+  field:EnableMouse(true)
+  field:SetScript("OnMouseDown", function() edit:SetFocus() end)
+  scroller:SetScript("OnMouseDown", function() edit:SetFocus() end)
+  local TR = ns.TryReport
+  local status = UI.Label(tc, "", "GameFontHighlightSmall")
+  -- in the middle between the summary (or the hours line under it) and the card's bottom edge (Dukul)
+  status:SetPoint("TOPLEFT", hoursLine, "BOTTOMLEFT", 0, 0)
+  status:SetPoint("BOTTOM", tc, "BOTTOM", 0, 2)
+  status:SetWidth(BOX_W)
+  status:SetJustifyV("MIDDLE")
+  status:SetWordWrap(false)
+  local tryBtn, stopBtn, theirs
+  tryBtn = UI.Button(p, L["TRY_BTN"], 84, function()
+    local r, err = TR.Parse(edit:GetText())
+    if not r then status:SetText("|cffff6060" .. err .. "|r") return end
+    edit:ClearFocus()
+    TR.Start(r)
+  end, 24)
+  tryBtn:SetKind("main")
+  tryBtn:SetPoint("TOPLEFT", field, "TOPRIGHT", 16, 0)
+  stopBtn = UI.Button(p, L["TRY_STOP"], 84, function() TR.Stop() end, 24)
+  stopBtn:SetPoint("LEFT", tryBtn, "RIGHT", 8, 0)
+  theirs = UI.Switch(p, { label = L["TRY_THEIRS"], tip = L["TRY_THEIRS_TIP"],
+    get = function() return TR.Theirs() end,
+    set = function(v) TR.UseTheirs(v) end })
+  theirs:SetPoint("TOPLEFT", tryBtn, "BOTTOMLEFT", 0, -12)
+  controls[#controls + 1] = theirs
+  -- Show in Places (Dukul, 1.4.0): the tried settings are rows in Advanced Places, with all details
+  local showBtn = UI.Button(p, L["TRY_SHOW"], 176, function()
+    ns.Window.SetAdvanced(true)
+    ns.OpenWindow("places", true)
+  end, 22)
+  showBtn:SetPoint("TOPLEFT", theirs, "BOTTOMLEFT", 0, -8)
+  UI.Tooltip(showBtn, L["TRY_SHOW"], L["TRY_SHOW_TIP"])
+  local function showState()
+    local r = TR.Active()
+    stopBtn:SetEnabled(r ~= nil)
+    showBtn:SetEnabled(r ~= nil)
+    if r and (edit:GetText() or "") == "" then setSummary(r) end
+    if r then status:SetText("|cffff6060" .. L["TRY_ON"]:format(#r.looks) .. "|r")
+    elseif not (status:GetText() or ""):find("|cffff6060", 1, true) or not edit:HasFocus() then status:SetText("") end
+  end
+  controls[#controls + 1] = { Refresh = showState }
+  ns.Listen("TRYREPORT", function() ns.Safe(showState, "try report") end)
+
   -- Factory reset (Dukul, 2026-11-26): a red box at the bottom, one button per kind of reset, each
   -- asks first. None of them can be undone.
   local danger = CreateFrame("Frame", nil, p)
-  danger:SetPoint("TOPLEFT", p, "TOPLEFT", 12, -348)
+  danger:SetPoint("TOPLEFT", p, "TOPLEFT", 12, -138 - TRY_H - 12)
   danger:SetSize(FULL_W, 136)
   danger:SetFrameLevel(p:GetFrameLevel())
   UI.RoundBox(danger, { radius = 10, bottom = { 0.12, 0.02, 0.01, 0.55 }, top = { 0.3, 0.06, 0.04, 0.45 },
@@ -280,7 +512,7 @@ local function buildTime(p)
   add(help, 14, 12)
   bar = UI.DayBar(p, FULL_W)
   add(bar, bar:GetHeight(), 8)
-  -- Bottom card (Dukul): what happens when a part of the day begins; the day bar's Reset in it
+  -- Bottom card (Dukul): what happens when a part of the day begins
   local tc = UI.Card(p, 12, 0, FULL_W, 96)
   tc:ClearAllPoints()
   tc:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -12)
@@ -295,7 +527,10 @@ local function buildTime(p)
   if bar.resetBtn then
     bar.resetBtn:SetParent(p)
     bar.resetBtn:ClearAllPoints()
-    bar.resetBtn:SetPoint("TOPRIGHT", tc, "TOPRIGHT", -16, -12)
+    -- On the Parts of the day line, over the bar it resets (Dukul, 1.4.0: in the fade card it read as
+    -- a reset of the fade). The header's line: the stacker's -48, then the dropdown and its gap.
+    local headY = -(48 + UI.DROPDOWN_H + 8)
+    bar.resetBtn:SetPoint("RIGHT", p, "TOPRIGHT", -12, headY - 7)
     UI.Tooltip(bar.resetBtn, L["DAY_RESET"], L["TM_RESET_TIP"])
   end
   local r = refresh
@@ -342,14 +577,26 @@ local function buildBaseline(p)
     local t = g.to
     UI.RoundBox(card, { radius = 10, bottom = { 0, 0, 0, 0.5 }, top = { t[1] * 0.3, t[2] * 0.3, t[3] * 0.3, 0.55 },
       border = { t[1], t[2], t[3], 0.35 } })
+    -- The value's icon before its name, gold, as tall as the title (Dukul, 1.4.0)
+    local icon = card:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(18, 18)
+    icon:SetPoint("TOPLEFT", card, "TOPLEFT", 16, -14)
+    icon:SetTexture(UI.ICONS .. k)
+    icon:SetVertexColor(1, 0.82, 0)
     local name = UI.Label(card, ch.label, "GameFontNormalLarge")
-    name:SetPoint("TOPLEFT", card, "TOPLEFT", 16, -14)
+    name:SetPoint("LEFT", icon, "RIGHT", 6, 0)
     local def = UI.Label(card, L["BL_GAME_DEFAULT"]:format(C.Format(k, GAME_DEFAULT[k])), "GameFontHighlightSmall")
-    def:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -4)
+    def:SetPoint("TOPLEFT", icon, "BOTTOMLEFT", 0, -4)
     def:SetTextColor(0.6, 0.6, 0.6)
     local big = UI.Label(card, "", "GameFontHighlightHuge")
     big:SetPoint("TOPRIGHT", card, "TOPRIGHT", -16, -14)
     big:SetJustifyH("RIGHT")
+    -- The game's Gamma slider shows one decimal (Dukul, 1.4.0: 1.06 read "1.1" there): say so when
+    -- the baseline has more
+    local shows = UI.Label(card, "", "GameFontHighlightSmall")
+    shows:SetPoint("TOPRIGHT", big, "BOTTOMRIGHT", 0, -2)
+    shows:SetJustifyH("RIGHT")
+    shows:SetTextColor(1, 0.62, 0.25)
     local sl = UI.LightSlider(card, cardW - 24, { label = ch.label, labelW = 0, valueW = 0,
       min = ch.min, max = ch.max, step = BASE_STEP[k], mid = GAME_DEFAULT[k], from = g.from, to = g.to,
       get = function() return ns.db.baseline and ns.db.baseline[k] or GAME_DEFAULT[k] end,
@@ -360,7 +607,7 @@ local function buildBaseline(p)
         apply()
       end })
     sl:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 12, 10)
-    cards[i] = { big = big, slider = sl, key = k }
+    cards[i] = { big = big, slider = sl, key = k, shows = shows }
     if k == "gamma" then
       -- Black-lift tint (1.3.0, Dukul): for screens where Gamma does nothing (UI/BlackLift.lua)
       local lift = UI.Switch(card, { label = L["BL_LIFT"], tip = L["BL_LIFT_TIP"],
@@ -383,6 +630,8 @@ local function buildBaseline(p)
       if c.lift then c.lift:Refresh() end
       local v = ns.db.baseline and ns.db.baseline[c.key]
       c.big:SetText(v and C.Format(c.key, v) or "-")
+      local one = v and c.key == "gamma" and string.format("%.1f", v)
+      c.shows:SetText((one and math.abs(tonumber(one) - v) > 0.004) and L["BL_GAME_SHOWS"]:format(one) or "")
     end
   end
 
@@ -512,12 +761,8 @@ local function buildCharacters(p)
       row.shade = row:CreateTexture(nil, "BACKGROUND")
       row.shade:SetAllPoints()
       row.shade:SetColorTexture(0, 0, 0, 0.25)
-      row.hl = row:CreateTexture(nil, "BACKGROUND", nil, 1)
-      row.hl:SetAllPoints()
-      row.hl:SetColorTexture(1, 0.82, 0, 0.12)
-      row.hover = row:CreateTexture(nil, "HIGHLIGHT")
-      row.hover:SetAllPoints()
-      row.hover:SetColorTexture(1, 1, 1, 0.05)
+      row.hl = UI.SelBox(row, { color = { 1, 0.82, 0, 0.12 } })
+      row.hover = UI.HoverBox(row)
       local x = COL.icons
       for _, k in ipairs({ "race", "class", "faction" }) do
         local t = row:CreateTexture(nil, "ARTWORK")
@@ -669,7 +914,7 @@ local function buildCharacters(p)
   end
   local function targetMenu(owner, copy)
     if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
-    MenuUtil.CreateContextMenu(owner, function(_, root)
+    UI.ContextMenu(owner, function(_, root)
       if not copy then root:CreateButton(L["SCOPE_GLOBAL"], function() apply("global") end) end
       local list = {}
       for guid, c in pairs(ns.db.chars) do
@@ -866,6 +1111,187 @@ local function buildDisplay(p)
   return refresher(controls)
 end
 
+-- Share my values (H, 1.4.0, Dukul): a plain text report players paste on GitHub or Discord, so the
+-- presets can be tuned from real setups. Never names, realm or guild; places by ID. "key: value" lines.
+local REPORT_CVARS = { "uiScale", "useUiScale", "gxWindow", "gxMaximize", "graphicsQuality", "renderScale",   --noloc
+  "Gamma", "Brightness", "Contrast", "bloomUserMult", "HDROutput", "HDRPeakBrightness", "useHDRPeakBrightness",   --noloc
+  "HDRBrightness", "useHDRBrightness", "HDRFactor", "RenderFormat" }   --noloc
+local function reportLines()
+  local out = {}
+  local function add(s) out[#out + 1] = s end
+  local function cv(n)
+    local ok, v = pcall(C_CVar.GetCVar, n)
+    return ok and v or nil
+  end
+  add("Duskfall report 1")   --noloc
+  local ver, build = GetBuildInfo()
+  add("duskfall: " .. tostring(ns.VERSION))   --noloc
+  add("client: " .. tostring(ver) .. " " .. tostring(build) .. " " .. tostring(GetLocale and GetLocale() or "?"))   --noloc
+  local pw, ph = GetPhysicalScreenSize()
+  add("screen: " .. tostring(pw) .. "x" .. tostring(ph))   --noloc
+  local cvs = {}
+  for _, n in ipairs(REPORT_CVARS) do
+    local v = cv(n)
+    if v ~= nil then cvs[#cvs + 1] = n .. "=" .. v end
+  end
+  add("cvars: " .. table.concat(cvs, " "))   --noloc
+  local b, parts = ns.db.baseline or {}, {}
+  for _, ch in ipairs(C.list) do parts[#parts + 1] = ch.key .. "=" .. (b[ch.key] and C.Format(ch.key, b[ch.key]) or "?") end
+  add("baseline: " .. table.concat(parts, " "))   --noloc
+  local P, pre = ns.Presets, {}
+  for _, id in ipairs(ns.PRESET_ORDER or {}) do pre[#pre + 1] = id .. "=" .. (P.IsOn(id) and "on" or "off") end   --noloc
+  for _, g in ipairs(P.GROUPS or {}) do pre[#pre + 1] = g.id .. "=" .. (P.GroupOn(g.id) and "on" or "off") end   --noloc
+  add("presets: " .. table.concat(pre, " ") .. " all=" .. (P.AllOn() and "on" or "off")   --noloc
+    .. " headroom=" .. (ns.cfg.presetHeadroom ~= false and "on" or "off")   --noloc
+    -- Your setup: what it comes to, and the choices behind it ("-" = no room picked)
+    .. string.format(" strength=%.2f bloom=%.2f room=%s taste=%+d%%", P.Strength(), P.BloomCut(),   --noloc
+      ns.cfg.presetRoom or "-", P.Pct(ns.cfg.presetTaste)))   --noloc
+  for id, keys in pairs(ns.db.presetOff or {}) do
+    for k in pairs(keys) do add("preset off: " .. id .. " " .. k) end   --noloc
+  end
+  for k, v in pairs(ns.db.presetScale or {}) do add("strength here: " .. k .. " " .. string.format("%+d%%", P.Pct(v))) end   --noloc
+  local style = ns.Resolver.ActiveStyle()
+  local tr = style.transition or {}
+  local bk = ns.cfg.buckets or {}
+  add("style: mode=" .. tostring(tr.mode) .. " clarity=" .. tostring(style.clarity or 0)   --noloc
+    .. " between=" .. tostring(style.between or "blend"))   --noloc
+  -- The hours each part of the day starts, on their own line so a reader sees them (Dukul, 1.4.0)
+  add("time: clock=" .. tostring(ns.cfg.clock)   --noloc
+    .. " dawn=" .. tostring(bk.dawn) .. " day=" .. tostring(bk.day)   --noloc
+    .. " dusk=" .. tostring(bk.dusk) .. " night=" .. tostring(bk.night))   --noloc
+  for _, look in ipairs(style.looks or {}) do
+    local vals = {}
+    for _, ch in ipairs(C.list) do
+      local x = look.values and tonumber(look.values[ch.key])
+      if x then vals[#vals + 1] = ch.key .. "=" .. ((not look.absolute and x > 0) and "+" or "") .. C.Format(ch.key, x) end
+    end
+    local flags = {}
+    if look.absolute then flags[#flags + 1] = "fixed" end   --noloc
+    if look.stack then flags[#flags + 1] = "ontop" end   --noloc
+    if look.on == false then flags[#flags + 1] = "off" end   --noloc
+    if not UI.ScopeIsGlobal(look.scope) then flags[#flags + 1] = "char" end   --noloc
+    add("set: where=" .. (#(look.where or {}) > 0 and table.concat(look.where, ",") or "-")   --noloc
+      .. " when=" .. (#(look.when or {}) > 0 and table.concat(look.when, ",") or "-")   --noloc
+      .. " " .. table.concat(vals, " ") .. (#flags > 0 and (" [" .. table.concat(flags, ",") .. "]") or ""))   --noloc
+  end
+  return out
+end
+ns.ReportLines = reportLines
+
+local function buildReport(p)
+  local desc = UI.Label(p, L["REP_DESC"], "GameFontHighlight")
+  desc:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -52)
+  desc:SetWidth(FULL_W - 4)
+  desc:SetSpacing(2)
+  desc:SetTextColor(0.88, 0.86, 0.82)
+  local never = UI.Label(p, L["REP_NEVER"], "GameFontHighlightSmall")
+  never:SetPoint("TOPLEFT", desc, "BOTTOMLEFT", 0, -8)
+  never:SetWidth(FULL_W - 4)
+  never:SetTextColor(0.5, 0.85, 0.5)
+  -- The report itself, one row per line, scrolling inside its card (the page does not)
+  local area = UI.Card(p, 12, 0, FULL_W, 10)
+  area:ClearAllPoints()
+  area:SetPoint("TOPLEFT", never, "BOTTOMLEFT", -2, -10)
+  area:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", -12, 50)
+  local box = CreateFrame("Frame", nil, p, "WowScrollBoxList")
+  box:SetPoint("TOPLEFT", area, "TOPLEFT", 12, -8)
+  box:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT", -26, 8)
+  local bar = CreateFrame("EventFrame", nil, p, "MinimalScrollBar")
+  bar:SetPoint("TOPLEFT", box, "TOPRIGHT", 6, 0)
+  bar:SetPoint("BOTTOMLEFT", box, "BOTTOMRIGHT", 6, 0)
+  local view = CreateScrollBoxListLinearView()
+  view:SetElementExtent(16)
+  view:SetElementInitializer("Frame", function(row, line)
+    if not row.t then
+      row.t = UI.Label(row, "", "GameFontHighlightSmall")
+      row.t:SetAllPoints()
+      row.t:SetWordWrap(false)
+      row.t:SetTextColor(0.8, 0.8, 0.8)
+    end
+    row.t:SetText(line)
+  end)
+  ScrollUtil.InitScrollBoxListWithScrollBar(box, bar, view)
+  UI.AutoHideScroll(box, bar)
+  local lines = {}
+  -- Three numbered steps (Dukul, 1.4.0): the links first, Copy second. The links use the same copy
+  -- box (addons cannot open a browser), so a link copied after the report would replace it.
+  --   1. Go to: [GitHub] [Discord] | 2. Copy your values: [Copy] | 3. Paste them in a new post there.
+  local function step(key, fitW)
+    local fs = UI.Label(p, L[key], "GameFontNormal")
+    if fitW then
+      local _, size = fs:GetFont()
+      UI.FitText(fs, fitW, size)
+    end
+    return fs
+  end
+  -- One screen pixel wide at any UI scale (1 UI unit came out as 1 or 2 pixels: Dukul's screenshot)
+  local dividers = {}
+  local function pixelWide()
+    local u = 1
+    if PixelUtil and PixelUtil.GetPixelToUIUnitFactor then
+      u = PixelUtil.GetPixelToUIUnitFactor() / math.max(0.01, p:GetEffectiveScale())   -- UI units per pixel
+    end
+    for _, t in ipairs(dividers) do t:SetWidth(u) end
+  end
+  local function divider(after)
+    local t = p:CreateTexture(nil, "ARTWORK")
+    t:SetColorTexture(1, 0.82, 0, 0.28)
+    t:SetSize(1, 22)
+    t:SetPoint("LEFT", after, "RIGHT", 12, 0)
+    dividers[#dividers + 1] = t
+    return t
+  end
+  p:HookScript("OnShow", pixelWide)
+  local s1 = step("REP_STEP1", 150)
+  s1:SetPoint("LEFT", p, "BOTTOMLEFT", 14, 27)
+  local inviteURL
+  for _, l in ipairs(ns.LINKS) do if l.key == "discord" then inviteURL = l.url end end
+  -- GitHub: straight to a new post in the Preset data category
+  local gh = UI.Button(p, "GitHub", 88, function(self)   --noloc
+    UI.Copy("GitHub", "https://github.com/DukulWoW/Duskfall/discussions/new?category=preset-data", self)   --noloc
+  end, 26)
+  gh:SetPoint("LEFT", s1, "RIGHT", 8, 0)
+  UI.Tooltip(gh, "GitHub", L["REP_LINK_TIP"])   --noloc
+  -- Discord: the #duskfall-presets thread channel (opens for members); right-click = the invite
+  local dc = UI.Button(p, "Discord", 88, nil, 26)   --noloc
+  dc:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  dc:SetScript("OnClick", function(self, mb)
+    if mb == "RightButton" then UI.Copy("Discord", inviteURL or "", self) return end   --noloc
+    UI.Copy("#duskfall-presets", "https://discord.com/channels/1575861430367027392/1577672778834780361", self)   --noloc
+  end)
+  dc:SetPoint("LEFT", gh, "RIGHT", 8, 0)
+  UI.Tooltip(dc, "Discord", L["REP_DISCORD_TIP"])   --noloc
+  local d1 = divider(dc)
+  local s2 = step("REP_STEP2", 170)
+  s2:SetPoint("LEFT", d1, "RIGHT", 12, 0)
+  local copy = UI.Button(p, L["REP_COPY"], 96, function(self)
+    -- In a code block (Dukul, 1.4.0): Discord and GitHub show it as plain lines, nothing to add by hand.
+    -- Above it, only in the copied text, a few lines to fill in (English: the posts are read in English)
+    local head = "**Monitor:** OLED / LED / other\n"   --noloc
+      .. "**HDR:** " .. (UI.HDROn() and "On" or "Off") .. "\n"   --noloc
+      .. "**Room:** " .. (ns.cfg.presetRoom or "dark / dim / bright") .. "\n"   --noloc
+      .. "**What looked wrong without Duskfall:** \n\n"   --noloc
+    UI.Copy(L["REP_BTN"], head .. "```\n" .. table.concat(lines, "\n") .. "\n```", self)   --noloc
+  end, 26)
+  copy:SetKind("main")
+  copy:SetPoint("LEFT", s2, "RIGHT", 8, 0)
+  UI.Tooltip(copy, L["REP_COPY"], L["REP_COPY_TIP"])
+  local d2 = divider(copy)
+  -- the last step takes the rest of the row, on two lines where it needs them (never cut)
+  local s3 = step("REP_STEP3")
+  s3:SetPoint("LEFT", d2, "RIGHT", 12, 0)
+  s3:SetPoint("RIGHT", p, "RIGHT", -12, 0)
+  s3:SetJustifyH("LEFT")
+  s3:SetWordWrap(true)
+  s3:SetMaxLines(2)
+  return function()
+    if ns.ShareNudge then ns.ShareNudge.Opened() end   -- no more nudges: the player found it
+    pixelWide()
+    lines = reportLines()
+    box:SetDataProvider(CreateDataProvider(lines))
+  end
+end
+
 local SUBPAGES = {
   { key = "general", title = L["SET_GENERAL"], build = buildGeneral, icon = "Interface\\Icons\\Trade_Engineering",
     desc = L["SET_GENERAL_DESC"],
@@ -893,10 +1319,16 @@ local SUBPAGES = {
     summary = function()
       local b, parts = ns.db.baseline or {}, {}
       for _, ch in ipairs(C.list) do
-        if b[ch.key] then parts[#parts + 1] = ch.short .. " " .. C.Format(ch.key, b[ch.key]) end
+        if b[ch.key] then parts[#parts + 1] = UI.ShortIcon(ch.key, 0.85, 0.75, 0.5) .. " " .. C.Format(ch.key, b[ch.key]) end
       end
       return table.concat(parts, "  ")
     end },
+  { key = "advanced", title = L["SET_ADVANCED"], build = buildAdvanced, icon = "Interface\\Icons\\INV_Misc_Wrench_01",
+    desc = L["SET_ADVANCED_DESC"],
+    summary = function()
+      return L["SET_ADVANCED_SUM"]:format(ns.cfg.debug and L["SL_ON"] or L["SL_OFF"])
+    end },
+  { key = "report", title = L["REP_BTN"], build = buildReport, noTile = true },
   { key = "chars", title = L["SET_CHARS"], build = buildCharacters, icon = "Interface\\Icons\\INV_Misc_Head_Human_01",
     portrait = true,   -- the character you play (race and gender), as on the unit frame (Dukul)
     desc = L["SET_CHARS_DESC"],
@@ -907,7 +1339,7 @@ local SUBPAGES = {
     end },
 }
 
--- Open the window on a Settings page (key: general, time, display, baseline, chars; nil = the overview).
+-- Open the window on a Settings page (key: general, time, display, baseline, chars, advanced; nil = the overview).
 function ns.OpenSettingsPage(key)
   if not ns.OpenWindow then return end
   W.CloseOverlays(true)
@@ -929,11 +1361,11 @@ W.AddTab("settings", L["TAB_SETTINGS"], function(page)
   local title = UI.Label(overview, L["TAB_SETTINGS"], "GameFontNormalHuge")
   title:SetPoint("TOPLEFT", overview, "TOPLEFT", 14, -14)
   -- The main on / off: the big switch with the moon's glow while on (Dukul)
-  local quick = UI.Switch(overview, { label = "Duskfall", big = true,   --noloc
+  local quick = UI.Switch(overview, { label = "Duskfall", big = true, labelLeft = true,   --noloc
     tip = L["SET_ON_TIP"],
     get = function() return ns.cfg.enabled end,
     set = function(v) D.SetEnabled(v) W.UpdateStatus() end })
-  quick:SetPoint("TOPRIGHT", overview, "TOPRIGHT", -24, -12)
+  UI.AlignToTitle(quick, title, -24)   -- the label on the title's line (Dukul, 1.4.0)
   -- Refresh, left of the big switch (Dukul): clears anything stuck and writes the settings for here
   local refresh = UI.Button(overview, L["SET_REFRESH"], 96, function()
     D.Refresh()
@@ -983,12 +1415,17 @@ W.AddTab("settings", L["TAB_SETTINGS"], function(page)
   lang:SetPoint("RIGHT", refresh, "LEFT", -10, 0)
   lang._dd:ClearAllPoints()
   lang._dd:SetPoint("RIGHT", refresh, "LEFT", -10, 0)
+  -- Share my values (H, 1.4.0), left of the language menu: opens its page
+  local share = UI.Button(overview, L["REP_BTN"], 140, function() open("report") end, 24)
+  share:SetPoint("RIGHT", lang._dd, "LEFT", -10, 0)
+  UI.Tooltip(share, L["REP_BTN"], L["REP_BTN_TIP"])
   local tiles = {}
-  -- Layout (Dukul): General across the top, then Time of day | Baseline, then Display | Characters,
-  -- tall enough to fill the page. TILE_SPOT = key -> { column (0, 1 or "full"), row }.
+  -- Layout (Dukul, 1.4.0): General | Time of day, Baseline | Display, Characters | Advanced, tall
+  -- enough to fill the page. TILE_SPOT = key -> { column (0, 1 or "full"), row }.
   local TILE_GAP, TILE_H = 12, 128
   local tileW = math.floor((FULL_W - TILE_GAP) / 2)
-  local TILE_SPOT = { general = { "full", 0 }, time = { 0, 1 }, baseline = { 1, 1 }, display = { 0, 2 }, chars = { 1, 2 } }
+  local TILE_SPOT = { general = { 0, 0 }, time = { 1, 0 }, baseline = { 0, 1 }, display = { 1, 1 }, chars = { 0, 2 },
+    advanced = { 1, 2 } }
   local subs = {}
   for _, def in ipairs(SUBPAGES) do
     local sub = CreateFrame("Frame", nil, page)
@@ -1007,79 +1444,78 @@ W.AddTab("settings", L["TAB_SETTINGS"], function(page)
     rule:SetPoint("TOPRIGHT", sub, "TOPRIGHT", -12, -40)
     sub.def = def
     subs[def.key] = sub
+    if not def.noTile then   -- a page reached from a button, not a tile (Share my values, 1.4.0)
 
-    local n = #tiles
-    local spot = TILE_SPOT[def.key] or { n % 2, math.floor(n / 2) }
-    local tile = CreateFrame("Button", nil, overview)
-    if spot[1] == "full" then
-      tile:SetSize(FULL_W, TILE_H)
-      tile:SetPoint("TOPLEFT", overview, "TOPLEFT", 12, -62 - spot[2] * (TILE_H + TILE_GAP))
-    else
-      tile:SetSize(tileW, TILE_H)
-      tile:SetPoint("TOPLEFT", overview, "TOPLEFT", 12 + spot[1] * (tileW + TILE_GAP), -62 - spot[2] * (TILE_H + TILE_GAP))
-    end
-    UI.RoundBox(tile, { radius = 12, bottom = { 0, 0, 0, 0.45 }, top = { 0.2, 0.15, 0.09, 0.42 },
-      border = { 1, 0.82, 0, 0.22 } })
-    local hl = tile:CreateTexture(nil, "HIGHLIGHT")
-    hl:SetPoint("TOPLEFT", tile, "TOPLEFT", 3, -3)
-    hl:SetPoint("BOTTOMRIGHT", tile, "BOTTOMRIGHT", -3, 3)
-    hl:SetColorTexture(1, 0.85, 0.4, 0.07)
-    -- A round icon (cropped and masked)
-    local icon = tile:CreateTexture(nil, "ARTWORK")
-    icon:SetSize(46, 46)
-    icon:SetPoint("LEFT", tile, "LEFT", 16, 0)
-    if def.icon then icon:SetTexture(def.icon) icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
-    local round
-    if tile.CreateMaskTexture then
-      local mask = tile:CreateMaskTexture()
-      mask:SetAllPoints(icon)
-      if pcall(mask.SetTexture, mask, "Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE") then
-        icon:AddMaskTexture(mask)
-        round = mask
+      local n = #tiles
+      local spot = TILE_SPOT[def.key] or { n % 2, math.floor(n / 2) }
+      local tile = CreateFrame("Button", nil, overview)
+      if spot[1] == "full" then
+        tile:SetSize(FULL_W, TILE_H)
+        tile:SetPoint("TOPLEFT", overview, "TOPLEFT", 12, -62 - spot[2] * (TILE_H + TILE_GAP))
+      else
+        tile:SetSize(tileW, TILE_H)
+        tile:SetPoint("TOPLEFT", overview, "TOPLEFT", 12 + spot[1] * (tileW + TILE_GAP), -62 - spot[2] * (TILE_H + TILE_GAP))
       end
-    end
-    -- Fixed icons catch the cursor light too (not the ones that change: portrait, moon phase).
-    -- The copy gets the same round mask, or its square corners light up (Dukul's screenshot).
-    if def.icon and not def.iconFn and not def.portrait and ns.CursorLight then
-      local lit = ns.CursorLight.Copy(icon, "art")
-      if lit and round then lit:AddMaskTexture(round) end
-    end
-    -- BigNoteBox's "Simple Glass Orb" frame round the icon (Dukul): ui-glyphframe-2, file 237655
-    -- (1024 x 1024), the frame at 946,0 63 x 63 with its round hole at 950.5,3.5 56 x 56. Not on
-    -- Time of day: its icons have a border of their own.
-    if not def.iconFn then
-      local F = 46 * 63 / 56
-      local orb = tile:CreateTexture(nil, "OVERLAY")
-      orb:SetSize(F, F)
-      orb:SetPoint("CENTER", icon, "CENTER", -F / 63, 0)
-      orb:SetTexture(237655)
-      orb:SetTexCoord(946 / 1024, 1009 / 1024, 0, 63 / 1024)
-      if ns.CursorLight then ns.CursorLight.Copy(orb, "edge") end
-    end
-    local name = UI.Label(tile, def.title, "GameFontNormalLarge")
-    name:SetPoint("TOPLEFT", icon, "TOPRIGHT", 16, 2)
-    local desc = UI.Label(tile, def.desc)
-    desc:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -4)
-    desc:SetPoint("RIGHT", tile, "RIGHT", -30, 0)
-    desc:SetTextColor(0.72, 0.72, 0.72)
-    local sum = UI.Label(tile, "", "GameFontHighlightSmall")
-    sum:SetPoint("TOPLEFT", desc, "BOTTOMLEFT", 0, -6)
-    sum:SetPoint("RIGHT", tile, "RIGHT", -30, 0)
-    sum:SetWordWrap(false)
-    sum:SetTextColor(0.85, 0.75, 0.5)
-    local arrow = UI.Label(tile, ">", "GameFontNormalLarge")
-    arrow:SetPoint("RIGHT", tile, "RIGHT", -14, 0)
-    arrow:SetTextColor(1, 0.82, 0, 0.6)
-    tile:SetScript("OnClick", function() open(def.key) end)
-    tile.Refresh = function()
-      if def.iconFn then icon:SetTexture(def.iconFn()) icon:SetTexCoord(0, 1, 0, 1) end
-      if def.portrait and SetPortraitTexture then
-        SetPortraitTexture(icon, "player")
-        icon:SetTexCoord(0, 1, 0, 1)
+      UI.RoundBox(tile, { radius = 12, bottom = { 0, 0, 0, 0.45 }, top = { 0.2, 0.15, 0.09, 0.42 },
+        border = { 1, 0.82, 0, 0.22 } })
+      UI.HoverBox(tile, { radius = 10, inset = 3, color = { 1, 0.85, 0.4, 0.07 } })
+      -- A round icon (cropped and masked)
+      local icon = tile:CreateTexture(nil, "ARTWORK")
+      icon:SetSize(46, 46)
+      icon:SetPoint("LEFT", tile, "LEFT", 16, 0)
+      if def.icon then icon:SetTexture(def.icon) icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
+      local round
+      if tile.CreateMaskTexture then
+        local mask = tile:CreateMaskTexture()
+        mask:SetAllPoints(icon)
+        if pcall(mask.SetTexture, mask, "Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE") then
+          icon:AddMaskTexture(mask)
+          round = mask
+        end
       end
-      sum:SetText(def.summary and def.summary() or "")
+      -- Fixed icons catch the cursor light too (not the ones that change: portrait, moon phase).
+      -- The copy gets the same round mask, or its square corners light up (Dukul's screenshot).
+      if def.icon and not def.iconFn and not def.portrait and ns.CursorLight then
+        local lit = ns.CursorLight.Copy(icon, "art")
+        if lit and round then lit:AddMaskTexture(round) end
+      end
+      -- BigNoteBox's "Simple Glass Orb" frame round the icon (Dukul): ui-glyphframe-2, file 237655
+      -- (1024 x 1024), the frame at 946,0 63 x 63 with its round hole at 950.5,3.5 56 x 56. Not on
+      -- Time of day: its icons have a border of their own.
+      if not def.iconFn then
+        local F = 46 * 63 / 56
+        local orb = tile:CreateTexture(nil, "OVERLAY")
+        orb:SetSize(F, F)
+        orb:SetPoint("CENTER", icon, "CENTER", -F / 63, 0)
+        orb:SetTexture(237655)
+        orb:SetTexCoord(946 / 1024, 1009 / 1024, 0, 63 / 1024)
+        if ns.CursorLight then ns.CursorLight.Copy(orb, "edge") end
+      end
+      local name = UI.Label(tile, def.title, "GameFontNormalLarge")
+      name:SetPoint("TOPLEFT", icon, "TOPRIGHT", 16, 2)
+      local desc = UI.Label(tile, def.desc)
+      desc:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -4)
+      desc:SetPoint("RIGHT", tile, "RIGHT", -30, 0)
+      desc:SetTextColor(0.72, 0.72, 0.72)
+      local sum = UI.Label(tile, "", "GameFontHighlightSmall")
+      sum:SetPoint("TOPLEFT", desc, "BOTTOMLEFT", 0, -6)
+      sum:SetPoint("RIGHT", tile, "RIGHT", -30, 0)
+      sum:SetWordWrap(false)
+      sum:SetTextColor(0.85, 0.75, 0.5)
+      local arrow = UI.Label(tile, ">", "GameFontNormalLarge")
+      arrow:SetPoint("RIGHT", tile, "RIGHT", -14, 0)
+      arrow:SetTextColor(1, 0.82, 0, 0.6)
+      tile:SetScript("OnClick", function() open(def.key) end)
+      tile.Refresh = function()
+        if def.iconFn then icon:SetTexture(def.iconFn()) icon:SetTexCoord(0, 1, 0, 1) end
+        if def.portrait and SetPortraitTexture then
+          SetPortraitTexture(icon, "player")
+          icon:SetTexCoord(0, 1, 0, 1)
+        end
+        sum:SetText(def.summary and def.summary() or "")
+      end
+      tiles[#tiles + 1] = tile
     end
-    tiles[#tiles + 1] = tile
   end
 
   open = function(key)
@@ -1250,6 +1686,26 @@ W.AddTab("about", L["TAB_ABOUT"], function(page)
   gap:SetPoint("BOTTOM", rule, "TOP", 0, 0)
   gap:SetWidth(700)
   gap:SetFrameLevel(page:GetFrameLevel() + 20)
+  -- The note as far above the rule as the flags line is below it (Dukul, 1.4.0)
   local foot = UI.Label(gap, L["AB_FOOT"], "GameFontDisableSmall")
-  foot:SetPoint("CENTER", gap, "CENTER", 0, 0)
+  foot:SetPoint("BOTTOM", rule, "TOP", 0, 12)
+  -- Thanks (Dukul, 1.4.0): people who helped, names as they write them, in Duskfall blue; hover tells
+  -- what each helped with. More names later: maybe a page of its own.
+  local THANKS = { { "Siveon", "AB_THANKS_SIVEON" } }   --noloc
+  local names = {}
+  for _, t in ipairs(THANKS) do names[#names + 1] = t[1] end
+  local thanksF = CreateFrame("Frame", nil, gap)
+  local thanks = UI.Label(thanksF, L["AB_THANKS"]:format("|cff5c80ff" .. table.concat(names, ", ") .. "|r"), "GameFontHighlightSmall")
+  thanks:SetPoint("CENTER", thanksF, "CENTER", 0, 0)
+  thanks:SetTextColor(0.6, 0.6, 0.6)
+  thanksF:SetSize(thanks:GetUnboundedStringWidth() + 8, 16)
+  thanksF:SetPoint("BOTTOM", foot, "TOP", 0, 6)
+  thanksF:EnableMouse(true)
+  thanksF:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:AddLine(L["AB_THANKS_TITLE"], 1, 1, 1)
+    for _, t in ipairs(THANKS) do GameTooltip:AddDoubleLine(t[1], L[t[2]], 0.36, 0.5, 1, 0.8, 0.8, 0.8) end
+    GameTooltip:Show()
+  end)
+  thanksF:SetScript("OnLeave", function() GameTooltip:Hide() end)
 end, "right")

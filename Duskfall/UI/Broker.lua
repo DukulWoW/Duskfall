@@ -8,7 +8,7 @@
 -- day and weather; none ticked = the icon only.
 -- Bars that pass the wheel on call dataobj.OnMouseWheel (XIV_Databar_Continued); for the others the
 -- bar's button gets a wheel script while our tooltip shows on it, only when it has none of its own.
--- Public: ns.ActiveLooks(), ns.StateText(), ns.HereText(), ns.TimeText(), ns.ValuesText(), ns.LauncherClick(button),
+-- Public: ns.ActiveLooks(), ns.ChannelSet(k), ns.StateText(icons), ns.LooksText(r, g, b), ns.FillLooksTip(tt), ns.HereParts(), ns.HereText(), ns.TimeText(), ns.ValuesText(), ns.LauncherClick(button),
 --         ns.FillTooltip(tooltip), ns.UpdateMinimapButton(), ns.UpdateBroker()
 -- Globals for the TOC: Duskfall_OnAddonCompartmentClick / Enter / Leave
 local ADDON, ns = ...
@@ -20,7 +20,8 @@ local DBIcon = LibStub and LibStub("LibDBIcon-1.0", true)
 local NAME = "Duskfall"   --noloc
 local TITLE = "|cff9fb4ffDuskfall|r"
 
--- The Looks that set a channel right now, in channel order, each once.
+-- The Looks that set a channel right now, in channel order, each once, then those that add on top
+-- (1.4.0).
 function ns.ActiveLooks()
   local out, seen = {}, {}
   local src = D.state.source or {}
@@ -31,24 +32,132 @@ function ns.ActiveLooks()
       out[#out + 1] = look
     end
   end
+  for _, c in ipairs(ns.Resolver.LiveAdds(D.state.cands)) do
+    if not seen[c.look] then
+      seen[c.look] = true
+      out[#out + 1] = c.look
+    end
+  end
   return out
 end
 
+-- Does anything set or change channel k right now (a winner, or a Look adding on top)?
+function ns.ChannelSet(k)
+  if D.state.source and D.state.source[k] then return true end
+  for _, c in ipairs(ns.Resolver.LiveAdds(D.state.cands)) do
+    if c.look.values[k] ~= nil then return true end
+  end
+  return false
+end
+
 -- "Off", "Previewing", the names of the Looks in effect, or "Baseline".
-function ns.StateText()
+-- The settings in effect in reading order (1.4.0, Dukul): a part of a zone before the zone, before
+-- Everywhere; yours and each preset's stay together, the group with the most specific one first.
+-- { { look, cand, group ("" = yours) } }
+local function inOrder()
+  local cand, out, top = {}, {}, {}
+  for _, c in ipairs(D.state.cands or {}) do cand[c.look] = cand[c.look] or c end
+  for i, look in ipairs(ns.ActiveLooks()) do
+    local c = cand[look]
+    local e = { look = look, cand = c, rank = c and tonumber(c.where) or 0, i = i, group = look.preset or "" }
+    top[e.group] = math.max(top[e.group] or 0, e.rank)
+    out[#out + 1] = e
+  end
+  table.sort(out, function(a, b)
+    if a.group ~= b.group then
+      if top[a.group] ~= top[b.group] then return top[a.group] > top[b.group] end
+      return a.group < b.group
+    end
+    if a.rank ~= b.rank then return a.rank > b.rank end
+    return a.i < b.i
+  end)
+  return out
+end
+
+-- The same in one line with icons for our own frames (status display, Places box): a preset's icon
+-- in place of its name, and icons for the time of day, weather, indoors / outdoors. "" = none.
+-- r, g, b: the white icons' tint.
+function ns.LooksText(r, g, b)
+  local UI, SP = ns.UI, ns.SimplePlaces
+  local groups, byId = {}, {}
+  for _, e in ipairs(inOrder()) do
+    local grp = byId[e.group]
+    if not grp then
+      grp = { id = e.group, places = {}, icons = "" }
+      byId[e.group] = grp
+      groups[#groups + 1] = grp
+    end
+    local place, icons = SP.Parts(e.look, r, g, b)
+    if place then grp.places[#grp.places + 1] = place .. (icons ~= "" and (" " .. icons) or "")
+    elseif not grp.icons:find(icons, 1, true) then grp.icons = grp.icons .. icons end
+  end
+  local out = {}
+  for _, grp in ipairs(groups) do
+    local t = table.concat(grp.places, " + ")
+    if grp.icons ~= "" then t = t .. (t ~= "" and " + " or "") .. grp.icons end
+    if grp.id ~= "" then t = UI.IconText(grp.id, r, g, b, 14) .. " " .. t end
+    out[#out + 1] = t
+  end
+  return table.concat(out, " + ")
+end
+
+-- Tooltip lines: where you are, then each setting in effect in words with what it changes
+function ns.FillLooksTip(tt)
+  tt:AddLine(ns.HereText(), 1, 1, 1)
+  local list = inOrder()
+  if #list == 0 then tt:AddLine(L["BR_BASELINE"], 0.8, 0.8, 0.8) return end
+  local UI, SP, P, src = ns.UI, ns.SimplePlaces, ns.Presets, D.state.source or {}
+  for _, e in ipairs(list) do
+    local look, c = e.look, e.cand or {}
+    local own = look.preset and P.OwnedBy(look)
+    local vals = {}
+    for _, ch in ipairs(C.list) do
+      local k = ch.key
+      local x = look.values and tonumber(look.values[k])
+      local y = c.blendTo and c.blendTo.values and tonumber(c.blendTo.values[k])
+      if own and own.values[k] ~= nil then x = nil end   -- your own of the same shape replaces it
+      if (x or y) and (c.stack or src[k] == look) then
+        if c.blendTo then x = (x or 0) + ((y or 0) - (x or 0)) * (c.share or 0)
+        elseif c.stack then x = x * (c.share or 1) end
+        if look.preset then x = P.Adjust(k, x) end
+        local n = tonumber(C.Format(k, x)) or 0
+        if look.absolute then vals[#vals + 1] = UI.ShortIcon(k) .. " " .. C.Format(k, x)
+        elseif n ~= 0 then vals[#vals + 1] = UI.ShortIcon(k) .. " " .. (n > 0 and "+" or "") .. C.Format(k, n) end
+      end
+    end
+    tt:AddDoubleLine(SP.FullName(look), table.concat(vals, "  "), 1, 0.82, 0, 1, 1, 1)
+  end
+end
+
+-- icons = true: ns.LooksText's form (our own frames)
+function ns.StateText(icons)
   if D.state.comparing == "peek" then return L["BR_PEEK"] end
   if not ns.cfg or not ns.cfg.enabled then return L["WIN_OFF"] end
   if D.state.comparing then return L["BR_BEFORE"] end
   if D.state.preview then return L["BR_PREVIEWING"] end
-  local names = {}
-  for _, look in ipairs(ns.ActiveLooks()) do names[#names + 1] = look.name or "?" end
+  if icons then
+    local t = ns.LooksText(1, 0.82, 0)
+    return t ~= "" and t or L["BR_BASELINE"]
+  end
+  local names, last = {}, ""
+  for _, e in ipairs(inOrder()) do
+    -- "Recommended: Fargodeep Mine + Elwynn Forest": the preset is named once
+    names[#names + 1] = (e.group ~= "" and e.group == last and e.look.label) or e.look.name or "?"
+    last = e.group
+  end
   if #names == 0 then return L["BR_BASELINE"] end
   return table.concat(names, " + ")
 end
 
 -- The broker's parts, in the order they show (1.3.3; Settings > Display ticks them)
 -- "G +0.10  B +2": what is on screen less your own values (the baseline); "no change" when equal
-function ns.ChangeText(dim)
+-- icons (1.4.0): the values' icons instead of G B C Bl (our own frames; broker bars keep the letters)
+local function shortName(ch, dim, icons)
+  if icons then return dim and ns.UI.ShortIcon(ch.key, 0.63, 0.63, 0.63) or ns.UI.ShortIcon(ch.key) end
+  return dim and ("|cffa0a0a0" .. ch.short .. "|r") or ch.short
+end
+
+function ns.ChangeText(dim, icons)
   local cur, base = C.ReadAll() or {}, ns.db and ns.db.baseline or {}
   local out = {}
   for _, ch in ipairs(C.list) do
@@ -56,8 +165,7 @@ function ns.ChangeText(dim)
     if v and b then
       local d = tonumber(C.Format(ch.key, v - b)) or 0
       if d ~= 0 then
-        local name = dim and ("|cffa0a0a0" .. ch.short .. "|r") or ch.short
-        out[#out + 1] = name .. " " .. (d > 0 and "+" or "") .. C.Format(ch.key, d)
+        out[#out + 1] = shortName(ch, dim, icons) .. " " .. (d > 0 and "+" or "") .. C.Format(ch.key, d)
       end
     end
   end
@@ -107,23 +215,30 @@ function ns.TimeText()
   return t
 end
 
-function ns.HereText()
+-- Where you are, the part first (1.4.0, Dukul): "Fargodeep Mine", "Elwynn Forest"; the second is nil
+-- when there is no part or in an instance
+function ns.HereParts()
   local env = D.state.env
   if not env then return "?" end
   if env.instance then return env.instanceName or "?" end
-  if env.sub then return (env.zoneName or "?") .. " > " .. env.sub end
+  if env.sub then return env.sub, env.zoneName end
   return env.zoneName or "?"
+end
+
+-- In one line: "Fargodeep Mine, Elwynn Forest"
+function ns.HereText()
+  local main, zone = ns.HereParts()
+  return zone and (main .. ", " .. zone) or main
 end
 
 -- "G 1.40  B 48  C 65  Bl 1.00" from the values on screen.
 -- dim = true (the broker, 1.3.3): the letters a little grey, so the numbers stand out
-function ns.ValuesText(dim)
+function ns.ValuesText(dim, icons)
   local cur = C.ReadAll() or {}
   local out = {}
   for _, ch in ipairs(C.list) do
     local v = cur[ch.key]
-    local name = dim and ("|cffa0a0a0" .. ch.short .. "|r") or ch.short
-    out[#out + 1] = name .. " " .. (v and C.Format(ch.key, v) or "-")
+    out[#out + 1] = shortName(ch, dim, icons) .. " " .. (v and C.Format(ch.key, v) or "-")
   end
   return table.concat(out, "  ")
 end
@@ -139,7 +254,7 @@ function ns.LauncherClick(button)
   elseif IsShiftKeyDown() then
     if ns.OpenMiniHere then ns.OpenMiniHere() end
   else
-    if ns.OpenWindow then ns.OpenWindow("places") end
+    if ns.OpenWindow then ns.OpenWindow() end   -- the last main tab (Dukul, 1.4.0)
   end
 end
 
@@ -158,7 +273,7 @@ function ns.FillTooltip(tt)
   if ns.cfg.enabled then
     tt:AddDoubleLine(L["BR_LOOK"], ns.StateText(), 0.8, 0.8, 0.8, 1, 0.82, 0)
   end
-  tt:AddLine(ns.ValuesText(), 1, 1, 1)
+  tt:AddLine(ns.ValuesText(nil, true), 1, 1, 1)   -- our tooltip: icons
   tt:AddLine(" ")
   tt:AddLine(L["BR_LEFT"], 1, 1, 1)
   tt:AddLine(L["BR_SHIFT_LEFT"], 1, 1, 1)

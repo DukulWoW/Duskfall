@@ -3,11 +3,11 @@
 --
 -- Where (any one must match; no active Where = everywhere):
 --   "zone:<mapID>"            zone-level map, or the best map itself
---   "sub:<mapID>:<name>"      that zone + GetSubZoneText() (client language)
+--   "sub:<mapID>:<name>"      that zone + GetSubZoneText(), or the minimap's name for a building without one (client language)
 --   "instance:<instanceID>"   select(8, GetInstanceInfo())
 --   "itype:<party|raid|pvp|arena|scenario>"
 -- When (all must match):
---   indoors, outdoors, resting, combat, mounted, swimming, underwater, ghost, torch, weather,
+--   indoors, outdoors, resting, combat, mounted, swimming, underwater, ghost, torch, fishing, camping, weather,
 --   "time:<dawn|day|dusk|night>", "time:HH:MM-HH:MM" (may wrap past midnight),
 --   "weather:<rain|snow|sand|other>"
 -- "~" in front = switched off (kept, never matched). "!" in front of a When = negated.
@@ -79,15 +79,39 @@ local function hasTorch()
   return false
 end
 
+-- Fishing (1.4.0, Dukul's probe): UnitChannelInfo("player") gives spell 7620 "Fishing", icon 136245,
+-- a 30 s channel. Any rank by ID or by its icon (names differ per language). Held FISH_HOLD seconds
+-- after the cast ends, so the screen does not flicker between casts.
+local FISHING = { [7620] = true, [7731] = true, [7732] = true, [18248] = true }
+local FISH_ICON, FISH_HOLD = 136245, 10
+local fishSeen = nil
+local function isFishing()
+  if UnitChannelInfo then
+    local name, _, icon, _, _, _, _, spellID = UnitChannelInfo("player")
+    if name and (FISHING[spellID or 0] or icon == FISH_ICON) then fishSeen = GetTime() return true end
+  end
+  return fishSeen ~= nil and GetTime() - fishSeen < FISH_HOLD
+end
+
+-- Camping (1.4.0, Dukul's probes): the buff "Welcoming Campfire" (1229739), which the game gives after
+-- sitting by a campfire for 5 s, so walking past does not count. "Campfire Nearby" (1283391) is only near one.
+local CAMP_BUFF = 1229739
+local function isCamping()
+  local get = C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID
+  return (get and get(CAMP_BUFF)) and true or false
+end
+
 -- Weather (1.3.2): C_Weather.GetCurrentWeather() -> { type, intensity }; clear = 0, 0 (seen by Dukul).
 -- Types 1-4 from Night Watch Torch's notes, not seen by us yet. It counts while intensity > 0.
 -- The game reports no fog: mist and shade are not weather.
 S.WEATHER = { "rain", "snow", "sand", "other" }
 local WEATHER_OF = { [1] = "rain", [2] = "snow", [3] = "sand", [4] = "other" }
+-- Returns the kind and the intensity (a float, 0.85 seen in Stormwind rain; 1.4.0 scales "Adds on top").
 local function weatherNow()
   local w = C_Weather and C_Weather.GetCurrentWeather and C_Weather.GetCurrentWeather()
-  if type(w) ~= "table" or not w.type or (tonumber(w.intensity) or 0) <= 0 then return nil end
-  return WEATHER_OF[w.type] or (w.type ~= 0 and "other" or nil)
+  local i = type(w) == "table" and tonumber(w.intensity) or 0
+  if type(w) ~= "table" or not w.type or i <= 0 then return nil, 0 end
+  return WEATHER_OF[w.type] or (w.type ~= 0 and "other" or nil), i
 end
 
 -- A subzone named like its zone is no part of it: the game gives unnamed spots the city's own name
@@ -111,6 +135,14 @@ function S.Snapshot()
   env.zoneName = mapName(env.zone) or GetRealZoneText()
   local sub = GetSubZoneText()
   if sub and sub ~= "" and not sameName(sub, env.zoneName) and not sameName(sub, GetZoneText()) then env.sub = sub end
+  -- Some buildings have a name only on the minimap (1.4.0, Dukul's probe: in Lion's Pride Inn the subzone
+  -- is "", while the minimap, GetZoneText and GetRealZoneText all say "Lion's Pride Inn"). So with no
+  -- subzone, indoors and not in an instance, the minimap's name is the part; compared with the map's
+  -- own zone name only. Indoors only: at a zone's edge the text can be the next zone's name.
+  if (not sub or sub == "") and not env.instance and env.zone and IsIndoors() and GetMinimapZoneText then
+    local mini = GetMinimapZoneText()
+    if mini and mini ~= "" and not sameName(mini, env.zoneName) then env.sub = mini end
+  end
   env.indoors = (IsIndoors() or UNDERGROUND[best or 0] or UNDERGROUND[env.zone or 0]) and true or false
   env.resting = IsResting() and true or false
   env.combat = ns.inCombat and true or false
@@ -119,7 +151,9 @@ function S.Snapshot()
   env.underwater = (IsSubmerged and IsSubmerged()) and true or false
   env.ghost = UnitIsGhost("player") and true or false
   env.torch = hasTorch()
-  env.weather = weatherNow()   -- "rain" / "snow" / "sand" / "other", or nil (clear)
+  env.fishing = isFishing()
+  env.camping = isCamping()
+  env.weather, env.wxIntensity = weatherNow()   -- "rain" / "snow" / "sand" / "other", or nil (clear); 0 - 1
   env.hour, env.min = clock()
   env.period = S.Period(env.hour)
   return env
@@ -169,6 +203,8 @@ S.FLAGS = {
   underwater = function(env) return env.underwater end,
   ghost      = function(env) return env.ghost end,
   torch      = function(env) return env.torch end,
+  fishing    = function(env) return env.fishing end,   -- 1.4.0
+  camping    = function(env) return env.camping end,   -- 1.4.0
   weather    = function(env) return env.weather ~= nil end,   -- any bad weather
 }
 local WEATHER_KIND = {}
@@ -211,8 +247,17 @@ end
 
 S.WhenMatch = whenMatch   -- one When entry here: true / false / nil (the Look editor's amber edges)
 
--- The number of active When conditions when all match, nil when one does not.
+-- Under the open sky (1.4.0): not indoors, not in a dungeon, raid, arena or scenario (those report
+-- outdoors, A7). Battlegrounds have a sky (Dukul), so there indoors / outdoors decides.
+function S.UnderSky(env)
+  if env.indoors then return false end
+  return env.itype == nil or env.itype == "pvp"
+end
+
+-- The number of active When conditions when all match, nil when one does not. look.sky: presets only
+-- (Core/Presets.lua), never saved.
 function S.LookWhen(look, env)
+  if look.sky and not S.UnderSky(env) then return nil end
   local n = 0
   for _, s in ipairs(look.when or {}) do
     if s:sub(1, 1) ~= "~" then
@@ -221,6 +266,22 @@ function S.LookWhen(look, env)
     end
   end
   return n
+end
+
+-- Adds on top (1.4.0, Dukul): a Look with an active weather condition (any bad weather or one kind)
+-- follows how heavy the weather is: full from intensity WX_FULL up, less below, nothing when clear.
+-- 1 for every other Look. "Clear" (!weather) is no weather to follow.
+local WX_FULL = 0.8
+function S.HasWeather(look)
+  for _, s in ipairs(look.when or {}) do
+    if s == "weather" or s:match("^weather:") then return true end
+  end
+  return false
+end
+
+function S.WeatherShare(look, env)
+  if not S.HasWeather(look) then return 1 end
+  return math.max(0, math.min(1, (tonumber(env.wxIntensity) or 0) / WX_FULL))
 end
 
 function S.UsesTime(look)

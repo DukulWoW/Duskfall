@@ -177,11 +177,11 @@ function UI.Button(parent, text, w, onClick, h)
   end
   b:HookScript("OnSizeChanged", fit)
   local glyph
-  function b:SetGlyph(name, size)
+  function b:SetGlyph(name, size, file)   -- file: another white icon (UI.ICONS .. name)
     glyph = glyph or b:CreateTexture(nil, "OVERLAY")
     glyph:SetSize(size or 14, size or 14)
     glyph:SetPoint("CENTER")
-    glyph:SetTexture(UI.ART .. "Buttons\\glyph-" .. name)
+    glyph:SetTexture(file or UI.ART .. "Buttons\\glyph-" .. name)
     setText(self, "")
     cut = false
   end
@@ -349,13 +349,26 @@ end
 -- gradient when on and Duskfall blue to dark blue when off, with a white knob that slides across
 -- while the colours crossfade. o.big: larger, "On" / "Off" under the label and the moon's glow
 -- behind it while on (only the main Duskfall on / off). The label is part of the button.
--- o = { label, tip, get = fn() -> bool, set = fn(bool), onClick = fn(self, on), big }.
+-- o = { label, tip, get = fn() -> bool, set = fn(bool), onClick = fn(self, on), big, labelLeft }.
+-- o.labelLeft (1.4.0, Dukul): the label left of the switch, so switches anchored by their right
+-- edge line up in a column (cards, the main switches in tab corners).
 -- Returns the button: :Refresh(), :SetChecked(on, instant), :GetChecked(), :SetEnabled(on),
 -- :SetLabel(text), .Text, .onToggle = fn(self, on) (for list rows that are reused; never set
 -- OnClick, it does the toggling).
 local SWITCH_TIME = 0.2
 local GOLD_LO, GOLD_HI = { 0.6, 0.4, 0.04, 1 }, { 1, 0.86, 0.36, 1 }
 local BLUE_LO, BLUE_HI = { 0.03, 0.05, 0.2, 1 }, { 0.2, 0.33, 0.8, 1 }   -- 0x3355cc: the D in the title
+
+-- A big switch's label on the same line as a page title (Dukul, 1.4.0): the label's bottom level
+-- with the title's. The label's top sits 5 above the track, the track is centred in the button.
+function UI.AlignToTitle(sw, title, rightX)
+  local th = title:GetStringHeight() or 24
+  local lh = sw.Text:GetStringHeight() or 16
+  local _, ty = select(4, title:GetPoint(1))
+  local cy = (ty or -14) - th + lh - 5 - 14
+  sw:ClearAllPoints()
+  sw:SetPoint("RIGHT", title:GetParent(), "TOPRIGHT", rightX, cy)
+end
 
 function UI.Switch(parent, o)
   local big = o.big
@@ -366,7 +379,7 @@ function UI.Switch(parent, o)
   b:RegisterForClicks("LeftButtonUp")
   local track = CreateFrame("Frame", nil, b)
   track:SetSize(W, H)
-  track:SetPoint("LEFT", b, "LEFT", 0, 0)
+  track:SetPoint(o.labelLeft and "RIGHT" or "LEFT", b, o.labelLeft and "RIGHT" or "LEFT", 0, 0)
   local L = b:GetFrameLevel()
   local layers = {}
   local function layer(n, inset)
@@ -426,14 +439,32 @@ function UI.Switch(parent, o)
   if big then UI.Slug(text) end
   b.Text = text
   local state
-  if big then
+  if big and o.labelLeft then
+    text:SetPoint("TOPRIGHT", track, "TOPLEFT", -10, 5)
+    text:SetJustifyH("RIGHT")
+    state = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    state:SetPoint("TOPRIGHT", text, "BOTTOMRIGHT", 0, -2)
+    state:SetJustifyH("RIGHT")
+  elseif big then
     text:SetPoint("TOPLEFT", track, "TOPRIGHT", 10, 5)
     state = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     state:SetPoint("TOPLEFT", text, "BOTTOMLEFT", 0, -2)
+  elseif o.labelLeft then
+    text:SetPoint("RIGHT", track, "LEFT", -8, 0)
   else
     text:SetPoint("LEFT", track, "RIGHT", 8, 0)
   end
   local glow = big and UI.GlowRing(b, track, W * 2.2, { breath = 1.2, pill = { W + 60, H + 60 } }) or nil
+  -- Hover (1.4.0, Dukul / Siveon: no switch showed the mouse): a soft gold glow round the track, the
+  -- big switch's pill shape (Assets/Shapes/glow-pill: the switch plus 30 px of glow at 54 x 28) scaled
+  local hoverGlow = b:CreateTexture(nil, "BACKGROUND")
+  local pad = math.floor(30 * W / 54 + 0.5) * 2
+  hoverGlow:SetSize(W + pad, H + pad)
+  hoverGlow:SetPoint("CENTER", track, "CENTER")
+  hoverGlow:SetTexture(UI.ART .. "Shapes\\glow-pill")
+  hoverGlow:SetBlendMode("ADD")
+  hoverGlow:SetVertexColor(1, 0.78, 0.36, 0.55)
+  hoverGlow:Hide()
 
   local checked, pos, enabled = false, 0, true
   local function place()
@@ -505,8 +536,8 @@ function UI.Switch(parent, o)
     if o.onClick then ns.Safe(o.onClick, "switch", self, checked) end
     if self.onToggle then ns.Safe(self.onToggle, "switch", self, checked) end
   end)
-  b:SetScript("OnEnter", function() if enabled then hover:Show() end end)
-  b:SetScript("OnLeave", function() hover:Hide() end)
+  b:SetScript("OnEnter", function() if enabled then hover:Show() hoverGlow:Show() end end)
+  b:SetScript("OnLeave", function() hover:Hide() hoverGlow:Hide() end)
   b:HookScript("OnShow", function()
     levels()
     pos = checked and 1 or 0
@@ -559,8 +590,8 @@ function UI.Slider(parent, width, o)
   lbl:SetPoint("RIGHT", val, "LEFT", -8, 0)
   lbl:SetJustifyH("LEFT")
   lbl:SetWordWrap(false)
-  local text = o.label or ""
-  if o.default ~= nil then text = text .. "  |cff888888" .. L["W_DEFAULT"]:format(fmt(o.default)) .. "|r" end
+  local text = o.noLabel and "" or o.label or ""   -- noLabel (1.4.0): a header above names it already; the tooltip still does
+  if o.default ~= nil then text = text .. (text ~= "" and "  " or "") .. "|cff888888" .. L["W_DEFAULT"]:format(fmt(o.default)) .. "|r" end
   lbl:SetText(text)
 
   -- Reset as an icon (Dukul, 1.2.0: the word ran out of the button in German, and the icon leaves the
@@ -632,14 +663,28 @@ end
 --       set = fn(value) }. Returns a holder: :Refresh().
 function UI.Dropdown(parent, width, o)
   local h = CreateFrame("Frame", nil, parent)
-  h:SetSize(width, UI.DROPDOWN_H)
-  local lbl = h:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  -- o.big (1.4.0, the editor's When card): a bigger label, room for an 18 px icon
+  local LABEL_H = o.big and 20 or 16
+  h:SetSize(width, UI.DROPDOWN_H + LABEL_H - 16)
+  local lbl = h:CreateFontString(nil, "OVERLAY", o.big and "GameFontNormal" or "GameFontNormalSmall")
   lbl:SetPoint("TOPLEFT", h, "TOPLEFT", 0, 0)
   lbl:SetText(o.label or "")
+  if o.big then
+    local _, base = lbl:GetFont()
+    UI.FitText(lbl, width - 20, base)   -- clear of the now dot
+  end
   local dd = CreateFrame("DropdownButton", nil, h, "WowStyle1DropdownTemplate")
-  dd:SetPoint("TOPLEFT", h, "TOPLEFT", 0, -16)
+  dd:SetPoint("TOPLEFT", h, "TOPLEFT", 0, -LABEL_H)
   dd:SetWidth(width)
   tooltip(dd, o.tipTitle or o.label, o.tip)
+  -- The label (icon and word) shows the same tooltip (Dukul, 1.4.0: "what is Torch?" had no answer there)
+  if o.big and o.tip then
+    local hot = CreateFrame("Frame", nil, h)
+    hot:SetPoint("TOPLEFT", lbl, "TOPLEFT", -2, 2)
+    hot:SetPoint("BOTTOMRIGHT", lbl, "BOTTOMRIGHT", 2, -2)
+    hot:EnableMouse(true)
+    tooltip(hot, o.tipTitle or o.label, o.tip)
+  end
   local function items()
     if type(o.items) == "function" then return o.items() end
     return o.items
@@ -1010,10 +1055,12 @@ function UI.RoundBox(f, o)
     if w then w[method](w, ...) end
   end
   local c = {}
+  local I = o.inset or 0   -- the fill inset from the frame's edges (hover boxes; not with a border)
+  local INSET_XY = { TOPLEFT = { I, -I }, TOPRIGHT = { -I, -I }, BOTTOMLEFT = { I, I }, BOTTOMRIGHT = { -I, I } }
   for k, point in pairs(CORNER_POINT) do
     c[k] = tex(sub)
     c[k]:SetSize(R, R)
-    c[k]:SetPoint(point, f, point, 0, 0)
+    c[k]:SetPoint(point, f, point, INSET_XY[point][1], INSET_XY[point][2])
   end
   local top, mid, bot = tex(sub), tex(sub), tex(sub)
   top:SetPoint("TOPLEFT", c.tl, "TOPRIGHT")
@@ -1077,23 +1124,34 @@ function UI.RoundBox(f, o)
   end
 
   -- The fill is shaded per piece, each with its own slice of the bottom-to-top gradient
+  -- o.orient = "HORIZONTAL": bottom = the left colour, top = the right one (a selection fading out)
+  local HORIZ = o.orient == "HORIZONTAL"
   function box:Layout()
-    local H = f:GetHeight()
+    local H = ((HORIZ and f:GetWidth() or f:GetHeight()) or 0) - 2 * I
     if not H or H < 2 * R then H = 2 * R end
     local a, b = R / H, (H - R) / H
     local lo, hi = o.bottom, o.top or o.bottom
+    local orient = HORIZ and "HORIZONTAL" or "VERTICAL"
     local function shade(t, from, to, file)
-      UI.Gradient(t, "VERTICAL", lerp(lo, hi, from), lerp(lo, hi, to), file)
-      if twins[t] then UI.Gradient(twins[t], "VERTICAL", lerp(lo, hi, from), lerp(lo, hi, to), file) end
+      UI.Gradient(t, orient, lerp(lo, hi, from), lerp(lo, hi, to), file)
+      if twins[t] then UI.Gradient(twins[t], orient, lerp(lo, hi, from), lerp(lo, hi, to), file) end
     end
     for k, t in pairs(c) do
       local file = box.round[k] and (UI.ART .. "Shapes\\round-corner") or nil
-      if k == "tl" or k == "tr" then shade(t, b, 1, file) else shade(t, 0, a, file) end
+      if HORIZ then
+        if k == "tl" or k == "bl" then shade(t, 0, a, file) else shade(t, b, 1, file) end
+      elseif k == "tl" or k == "tr" then shade(t, b, 1, file) else shade(t, 0, a, file) end
       if file then both(t, "SetTexCoord", unpack(CORNERS[k])) else both(t, "SetTexCoord", 0, 1, 0, 1) end
     end
-    shade(top, b, 1)
-    shade(mid, a, b)
-    shade(bot, 0, a)
+    if HORIZ then
+      shade(top, a, b)
+      shade(mid, 0, 1)
+      shade(bot, a, b)
+    else
+      shade(top, b, 1)
+      shade(mid, a, b)
+      shade(bot, 0, a)
+    end
   end
   function box:SetCorners(tl, tr, bl, br)
     box.round = { tl = tl and true or false, tr = tr and true or false, bl = bl and true or false, br = br and true or false }
@@ -1106,8 +1164,56 @@ function UI.RoundBox(f, o)
     for _, t in ipairs(all) do t:SetShown(on) end
     if CL then for _, w in pairs(twins) do CL.Want(w, on) end end
   end
+  function box:Show() box:SetShown(true) end
+  function box:Hide() box:SetShown(false) end
   f:HookScript("OnSizeChanged", function() box:Layout() end)
   box:Layout()
+  return box
+end
+
+-- A row's or card's hover (1.4.0, Dukul: rounded like everything else, one strength for every row).
+-- Not the HIGHLIGHT layer: that goes out when the mouse moves onto a button in the row (Dukul: Delete
+-- took the row's highlight away). Shown on the row's OnEnter and kept while the mouse is anywhere
+-- over the row, checked each frame only while it is shown. o = { radius (6), inset (0), color }
+UI.ROW_HOVER = { 1, 1, 1, 0.07 }
+-- A row's selected look, rounded as the hover (1.4.0, Dukul). o = { color, right (fades to it
+-- left to right), radius (6) }. Has SetShown / Show / Hide like a texture.
+function UI.SelBox(f, o)
+  o = o or {}
+  return UI.RoundBox(f, { radius = o.radius or 6, layer = "BACKGROUND", sub = 2, unlit = true,
+    bottom = o.color or { 1, 0.82, 0, 0.2 }, top = o.right, orient = o.right and "HORIZONTAL" or nil })
+end
+function UI.HoverBox(f, o)
+  o = o or {}
+  local box = UI.RoundBox(f, { radius = o.radius or 6, inset = o.inset, layer = "BACKGROUND", sub = 3,
+    unlit = true, bottom = o.color or UI.ROW_HOVER })
+  local shownNow = false
+  box:SetShown(false)
+  local watch = CreateFrame("Frame", nil, f)
+  local function check()
+    local on = f:IsVisible() and f:IsMouseOver() and true or false
+    if on ~= shownNow then
+      shownNow = on
+      box:SetShown(on)
+    end
+    if not on then watch:SetScript("OnUpdate", nil) end
+  end
+  local function enter()
+    check()
+    watch:SetScript("OnUpdate", check)
+  end
+  f:HookScript("OnEnter", enter)
+  -- The mouse may come in straight onto a button in the row: its children (made after this) too
+  C_Timer.After(0, function()
+    for _, c in ipairs({ f:GetChildren() }) do
+      if c ~= watch and c.HookScript and c.IsMouseEnabled and c:IsMouseEnabled() then c:HookScript("OnEnter", enter) end
+    end
+  end)
+  f:HookScript("OnHide", function()
+    shownNow = false
+    box:SetShown(false)
+    watch:SetScript("OnUpdate", nil)
+  end)
   return box
 end
 
@@ -1265,9 +1371,7 @@ function UI.Segmented(parent, width, o)
     inner:SetPoint("TOPLEFT", b, "TOPLEFT", 1, -1)
     inner:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -1, 1)
     b.pick = UI.RoundBox(inner, { radius = 6, sub = 4, bottom = { 0.5, 0.33, 0.05, 0.95 }, top = { 0.93, 0.72, 0.24, 0.95 } })
-    local hl = b:CreateTexture(nil, "HIGHLIGHT")
-    hl:SetAllPoints()
-    hl:SetColorTexture(1, 1, 1, 0.08)
+    b.hover = UI.HoverBox(b, { inset = 1 })   -- rounded at the row's outer ends only, as the pick
     b.sep = b:CreateTexture(nil, "BORDER")
     b.sep:SetColorTexture(1, 0.82, 0, 0.3)
     b.sep:SetPoint("TOPLEFT", b, "TOPLEFT", 0, -3)
@@ -1371,6 +1475,7 @@ function UI.Segmented(parent, width, o)
       local on = it[1] == cur
       local first, last = i == 1, i == #items
       b.pick:SetCorners(first, last, first, last)
+      b.hover:SetCorners(first, last, first, last)
       b.pick:SetShown(on)
       -- Dark on the gold, without the drop shadow (it smeared the letters, Dukul)
       if on then
@@ -1418,6 +1523,35 @@ UI.CHANNEL_GRADIENT = {
 --       spacing joins stacked sliders' marks into one line), steppers = true for < > buttons at
 --       the ends (one step each; Advanced and Settings, Dukul) }. :Refresh(), :SetEnabled(on),
 --       :SetRange(min, max, mid), :SetValue(v, silent), :GetValue().
+-- A slider stepper arrow on its own (1.4.0, Dukul): the game's Minimal slider arrow, greyed and
+-- tinted (blue < and gold > on our sliders), a text < > where the atlas is missing; 1 px in while
+-- pressed. UI.LightSlider's steppers and Strength here on Simple Places. dir < 0 = left.
+-- The caller sets the point and OnClick.
+function UI.StepArrow(parent, dir, tint, w)
+  local b = CreateFrame("Button", nil, parent)
+  b:SetSize(w or 16, 18)
+  local atlas = dir < 0 and "Minimal_SliderBar_Button_Left" or "Minimal_SliderBar_Button_Right"
+  local has = C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(atlas)
+  local t = b:CreateTexture(nil, "ARTWORK")
+  t:SetPoint("CENTER")
+  if has then
+    t:SetAtlas(atlas, true)
+    if tint then t:SetDesaturated(true) t:SetVertexColor(tint[1], tint[2], tint[3]) end
+  else
+    t:Hide()
+    local fs = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    fs:SetPoint("CENTER")
+    fs:SetText(dir < 0 and "<" or ">")   --noloc
+    if tint then fs:SetTextColor(tint[1], tint[2], tint[3]) end
+  end
+  local hl = b:CreateTexture(nil, "HIGHLIGHT")
+  hl:SetAllPoints(t)
+  if has then hl:SetAtlas(atlas) hl:SetBlendMode("ADD") hl:SetAlpha(0.4) end
+  b:SetScript("OnMouseDown", function() t:SetPoint("CENTER", 1, -1) end)
+  b:SetScript("OnMouseUp", function() t:SetPoint("CENTER", 0, 0) end)
+  return b
+end
+
 function UI.LightSlider(parent, width, o)
   local LABEL_W, VALUE_W, H = o.labelW or 84, o.valueW or 96, 30
   local MID = o.mid or 0      -- the mark: "no change" (0) or, for fixed values, the game default
@@ -1435,6 +1569,12 @@ function UI.LightSlider(parent, width, o)
       lbl:SetWordWrap(true)
       if lbl.SetMaxLines then lbl:SetMaxLines(2) end
     end
+  end
+  -- o.icon (1.4.0, Dukul): the value's icon instead of its name (UI.IconLabel; hover: name and tip)
+  if o.icon then
+    lbl:Hide()
+    h.icon = UI.IconLabel(h, o.icon, 20, o.label, o.tip)
+    h.icon:SetPoint("LEFT", h, "LEFT", 2, 0)
   end
   local val = UI.Label(h, "", "GameFontHighlight")
   val:SetPoint("RIGHT", h, "RIGHT", 0, 0)
@@ -1592,7 +1732,42 @@ function UI.LightSlider(parent, width, o)
     show()
     if not muted then ns.Safe(o.set, "slider", v) end
   end)
+  -- Hover (1.4.0, Siveon: the arrows lit up, the middle did not): the diamond brightens and the
+  -- track glows faintly while the mouse is on the slider or drags it
+  local thumbHot = sl:CreateTexture(nil, "OVERLAY", nil, 7)
+  thumbHot:SetAllPoints(thumb)
+  thumbHot:SetTexture(UI.ART .. "Shapes\\diamond")
+  thumbHot:SetBlendMode("ADD")
+  thumbHot:SetAlpha(0.45)
+  local trackHot = sl:CreateTexture(nil, "ARTWORK", nil, 4)
+  trackHot:SetAllPoints(track)
+  trackHot:SetColorTexture(1, 0.9, 0.6, 0.14)
+  trackHot:SetBlendMode("ADD")
+  -- and over the rounded ends (Dukul's screenshot: the caps stayed dark)
+  local hotCaps = {}
+  for _, side in ipairs({ "LEFT", "RIGHT" }) do
+    local c = cap(trackHot, side, 4, 8, "ARTWORK", 4)
+    c:SetVertexColor(1, 0.9, 0.6, 0.14)
+    c:SetBlendMode("ADD")
+    hotCaps[#hotCaps + 1] = c
+  end
+  local dragging = false
+  local function hot()
+    local on = sl:IsEnabled() and (dragging or sl:IsMouseOver())
+    thumbHot:SetShown(on)
+    trackHot:SetShown(on)
+    for _, c in ipairs(hotCaps) do c:SetShown(on) end
+  end
+  hot()
+  sl:SetScript("OnEnter", hot)
+  sl:SetScript("OnLeave", hot)
+  sl:SetScript("OnMouseDown", function(_, button)
+    if button == "LeftButton" then dragging = true end
+    hot()
+  end)
   sl:SetScript("OnMouseUp", function(self, button)
+    dragging = false
+    hot()
     if button == "RightButton" and self:IsEnabled() then self:SetValue(MID) end
   end)
   sl:SetScript("OnSizeChanged", show)
@@ -1601,30 +1776,9 @@ function UI.LightSlider(parent, width, o)
   local steppers = {}
   if o.steppers then
     local function stepper(dir)
-      local b = CreateFrame("Button", nil, h)
-      b:SetSize(STEP_W, 18)
-      if dir < 0 then b:SetPoint("RIGHT", sl, "LEFT", 1, 0) else b:SetPoint("LEFT", sl, "RIGHT", -1, 0) end
-      local atlas = dir < 0 and "Minimal_SliderBar_Button_Left" or "Minimal_SliderBar_Button_Right"
-      local has = C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(atlas)
-      local t = b:CreateTexture(nil, "ARTWORK")
-      t:SetPoint("CENTER")
       -- o.stepColors = { left, right }: the arrows greyed, then tinted (blue < and gold >)
-      local tint = o.stepColors and o.stepColors[dir < 0 and 1 or 2]
-      if has then
-        t:SetAtlas(atlas, true)
-        if tint then t:SetDesaturated(true) t:SetVertexColor(tint[1], tint[2], tint[3]) end
-      else
-        t:Hide()
-        local fs = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        fs:SetPoint("CENTER")
-        fs:SetText(dir < 0 and "<" or ">")
-        if tint then fs:SetTextColor(tint[1], tint[2], tint[3]) end
-      end
-      local hl = b:CreateTexture(nil, "HIGHLIGHT")
-      hl:SetAllPoints(t)
-      if has then hl:SetAtlas(atlas) hl:SetBlendMode("ADD") hl:SetAlpha(0.4) end
-      b:SetScript("OnMouseDown", function() t:SetPoint("CENTER", 1, -1) end)
-      b:SetScript("OnMouseUp", function() t:SetPoint("CENTER", 0, 0) end)
+      local b = UI.StepArrow(h, dir, o.stepColors and o.stepColors[dir < 0 and 1 or 2], STEP_W)
+      if dir < 0 then b:SetPoint("RIGHT", sl, "LEFT", 1, 0) else b:SetPoint("LEFT", sl, "RIGHT", -1, 0) end
       b:SetScript("OnClick", function()
         if not sl:IsEnabled() then return end
         local lo, hi = sl:GetMinMaxValues()
@@ -1701,6 +1855,12 @@ function UI.SearchBox(parent, width, o)
     end
     UI.RoundBox(eb, { radius = 6, bottom = { 0, 0, 0, 0.7 }, top = { 0.04, 0.03, 0.02, 0.7 },
       border = { 0.8, 0.72, 0.55, 0.6 } })
+    -- Hover (1.4.0, Siveon): a gold edge over the plain one while the mouse is on the box
+    local hot = UI.RoundBox(eb, { radius = 6, layer = "BORDER", unlit = true, bottom = { 1, 1, 1, 0.03 },
+      border = { 1, 0.82, 0, 0.75 } })
+    hot:SetShown(false)
+    eb:HookScript("OnEnter", function() hot:SetShown(true) end)
+    eb:HookScript("OnLeave", function() hot:SetShown(false) end)
     inset = 9
   end
   eb:SetAutoFocus(false)
@@ -1736,6 +1896,103 @@ end
 -- and full on hover, in place of BigNoteBox's help art. Defined after UI.TitleButton is (call time).
 -- At rest grey and faint, so it never stands out (Dukul); its colours come back on hover.
 local HELP_REST = 0.35
+-- Icons for the four values and the Simple rows (1.4.0, Dukul's art, Assets/Icons/<key>: gamma,
+-- brightness, contrast, bloom, place, time, inside, weather; white, tinted here).
+UI.ICONS = UI.ART .. "Icons\\"
+-- Inline in text, as tall as the line: "|T...|t", tinted r, g, b (0-1; default light grey)
+function UI.IconText(key, r, g, b, size)   -- size: px, or 0 / nil = the text's height
+  return string.format("|T%s%s:%d:%d:0:0:64:64:0:64:0:64:%d:%d:%d|t", UI.ICONS, key, size or 0, size or 0,
+    math.floor((r or 0.85) * 255), math.floor((g or 0.85) * 255), math.floor((b or 0.85) * 255))
+end
+-- HDR (1.4.0, Dukul's badge Assets/Icons/hdr: gold on dark, 2:1, drawn as it is). UI.HDROn(): the
+-- game's HDR output is on. UI.HDRText(h): the badge in text, h px high.
+function UI.HDROn()
+  local ok, v = pcall(C_CVar.GetCVar, "HDROutput")   --noloc
+  return ok and tonumber(v) ~= nil and tonumber(v) ~= 0
+end
+function UI.HDRText(h)
+  h = h or 12
+  return string.format("|T%shdr:%d:%d:0:0:64:64:0:64:16:48|t", UI.ICONS, h, h * 2)
+end
+-- A place title (1.4.0, Dukul: the part first): the part big, its zone smaller and grey after it.
+-- big, small = font strings, big placed by the caller without a right edge; maxW = room for both.
+function UI.SetPlaceTitle(big, small, main, zone, maxW)
+  big:SetWordWrap(false)
+  small:SetWordWrap(false)
+  big:SetWidth(0)
+  big:SetText(main or "?")
+  small:SetText(zone or "")
+  local w = math.ceil(big:GetStringWidth())
+  if w > maxW then big:SetWidth(maxW) w = maxW end
+  small:ClearAllPoints()
+  small:SetPoint("BOTTOMLEFT", big, "BOTTOMRIGHT", 8, 2)
+  local left = maxW - w - 8
+  small:SetShown((zone or "") ~= "" and left >= 30)
+  if left >= 30 then small:SetWidth(left) end
+end
+-- The gradient line between parts of a list: blue at both ends, gold in the middle (as in Places)
+function UI.FadeRule(parent)
+  local f = CreateFrame("Frame", nil, parent)
+  f:SetHeight(1)
+  local B = { UI.RING_BLUE[1], UI.RING_BLUE[2], UI.RING_BLUE[3], 0.7 }
+  local G = { UI.RING_GOLD[1], UI.RING_GOLD[2], UI.RING_GOLD[3], 0.7 }
+  local l = f:CreateTexture(nil, "ARTWORK")
+  l:SetPoint("TOPLEFT")
+  l:SetPoint("BOTTOMRIGHT", f, "BOTTOM")
+  UI.Gradient(l, "HORIZONTAL", B, G)
+  local r = f:CreateTexture(nil, "ARTWORK")
+  r:SetPoint("TOPLEFT", f, "TOP")
+  r:SetPoint("BOTTOMRIGHT")
+  UI.Gradient(r, "HORIZONTAL", G, B)
+  return f
+end
+-- What the value icons mean, for a tooltip (1.4.0, Dukul: new players will not know them): one line per
+-- value, its icon and name, then what it does; the HDR badge last while HDR is on
+function UI.ValueLegend(tt)
+  local C, L = ns.Channels, ns.L
+  for _, ch in ipairs(C.list) do
+    tt:AddLine(UI.IconText(ch.key, 1, 0.82, 0) .. "  " .. ch.label, 1, 0.82, 0)
+    local tip = ns.HasL("SP_TIP_" .. ch.key:upper()) and L["SP_TIP_" .. ch.key:upper()]
+    if tip then tt:AddLine(tip, 0.75, 0.75, 0.75, true) end
+  end
+  if UI.HDROn() then tt:AddLine(UI.HDRText(12) .. "  " .. L["HDR_ON_LEGEND"], 1, 0.82, 0, true) end
+end
+-- A value's short name for value text: its icon (ch.short stays for chat and broker bars)
+function UI.ShortIcon(key, r, g, b) return UI.IconText(key, r, g, b) end
+
+-- An icon in place of a label: gold, the name and tip on hover; topic = a Help topic it opens on click
+function UI.IconLabel(parent, key, size, title, tip, topic)
+  local b = CreateFrame("Button", nil, parent)
+  b:SetSize(size or 20, size or 20)
+  local t = b:CreateTexture(nil, "ARTWORK")
+  t:SetAllPoints()
+  t:SetTexture(UI.ICONS .. key)
+  t:SetVertexColor(1, 0.82, 0)
+  b:SetScript("OnEnter", function(self)
+    t:SetVertexColor(1, 0.93, 0.55)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(title or "", 1, 1, 1)
+    if tip then GameTooltip:AddLine(tip, 0.8, 0.8, 0.8, true) end
+    if topic then GameTooltip:AddLine(L["W_MORE_HELP"], 0.62, 0.71, 1) end
+    GameTooltip:Show()
+  end)
+  b:SetScript("OnLeave", function(self)
+    t:SetVertexColor(1, 0.82, 0)
+    if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+  end)
+  if topic then b:SetScript("OnClick", function() if ns.Help then ns.Help.Open(topic) end end) end
+  b.tex = t
+  return b
+end
+
+-- Right-click menus (1.4.0): every Duskfall menu opens here, the game's own (MenuUtil). A rounded
+-- gold-to-blue border laid over it was tried and dropped (Dukul: the game's square background showed
+-- around it); a menu of our own (BigNoteBox's) may come later, and then only this changes.
+function UI.ContextMenu(owner, gen)
+  if not (MenuUtil and MenuUtil.CreateContextMenu) then return nil end
+  return MenuUtil.CreateContextMenu(owner, gen)
+end
+
 function UI.HelpIcon(parent, topic, title, text)
   local b = UI.TitleButton(parent, 16, "help", { onClick = function() if ns.Help then ns.Help.Open(topic) end end })
   local function grey(on)
@@ -1980,6 +2237,97 @@ end
 -- protected in combat (ADDON_ACTION_BLOCKED even inside pcall; Dukul 2026-11-27: the window first
 -- opened while the pet fought): in combat it waits for combat to end.
 local keyWait
+-- A key binding button (Dukul, 1.4.0; BigNoteBox's capture): click, then press a key (Shift, Ctrl and
+-- Alt count) to bind it; Esc or a second click cancels; right-click clears. Saved in the game's own key
+-- bindings, so Options > Key Bindings shows the same key. A key bound to something else moves here and
+-- chat says what it did before (Dukul: no question). SetBinding is blocked in combat.
+local MOD_KEYS = { LSHIFT = true, RSHIFT = true, LCTRL = true, RCTRL = true, LALT = true, RALT = true,
+  LMETA = true, RMETA = true }
+-- The keys' own labels, as printed on keyboards (not translated)
+local MOD_NAME = { SHIFT = "Shift", CTRL = "Ctrl", ALT = "Alt", META = "Cmd" }   --noloc
+local capturing   -- the key button waiting for a key, if any
+local kbEvents = CreateFrame("Frame")
+kbEvents:RegisterEvent("PLAYER_REGEN_DISABLED")   -- still allowed to stop it here
+kbEvents:SetScript("OnEvent", function() if capturing then capturing:StopCapture() end end)
+
+function UI.KeyBind(parent, w, action, tipTitle)
+  local b = UI.Button(parent, "", w, nil, 22)
+  b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  function b:Refresh()
+    if capturing == b then return end
+    local k = GetBindingKey(action)
+    local t = k and GetBindingText(k)
+    -- Modifiers written out: "SHIFT--" -> "Shift + -" (Dukul: the minus vanished in the dashes)
+    local mods = {}
+    while t do
+      local m, rest = t:match("^(%u+)%-(.+)$")
+      if not (m and MOD_NAME[m]) then break end
+      mods[#mods + 1] = MOD_NAME[m]
+      t = rest
+    end
+    if t and #mods > 0 then t = table.concat(mods, " + ") .. " + " .. t end
+    b:SetText(t or ("|cff9d9d9d" .. ns.L["KEY_NONE"] .. "|r"))
+    -- A key that is one character on its own ("." or "-") is a speck at the normal size: 1.8 x.
+    -- SetText fits the label at its base size again, so this only lasts until the next text.
+    if t and #t == 1 then
+      local fs = b:GetFontString()
+      local font, size, flags = fs:GetFont()
+      if font then fs:SetFont(font, size * 1.8, flags) end
+    end
+  end
+  function b:StopCapture()
+    if capturing == b then capturing = nil end
+    b:SetScript("OnKeyDown", nil)
+    if not InCombatLockdown() then b:EnableKeyboard(false) end
+    b:Refresh()
+  end
+  local function unbind()
+    local k1, k2 = GetBindingKey(action)
+    if k1 then SetBinding(k1, nil) end
+    if k2 then SetBinding(k2, nil) end
+    return k1 or k2
+  end
+  local function apply(key)
+    local was = GetBindingAction(key)
+    unbind()
+    SetBinding(key, action)
+    SaveBindings(GetCurrentBindingSet())
+    if was and was ~= "" and was ~= action then
+      ns.Print(ns.L["KEY_MOVED"], GetBindingText(key), GetBindingName(was) or was)
+    end
+  end
+  b:SetScript("OnClick", function(_, button)
+    if InCombatLockdown() then ns.Print(ns.L["KEY_COMBAT"]) return end
+    if capturing and capturing ~= b then capturing:StopCapture() end
+    if button == "RightButton" then
+      if capturing == b then b:StopCapture() end
+      if unbind() then SaveBindings(GetCurrentBindingSet()) end
+      b:Refresh()
+      return
+    end
+    if capturing == b then b:StopCapture() return end
+    capturing = b
+    b:SetText(ns.L["KEY_PRESS"])
+    b:EnableKeyboard(true)
+    b:SetPropagateKeyboardInput(false)
+    b:SetScript("OnKeyDown", function(_, key)
+      if MOD_KEYS[key] or InCombatLockdown() then return end
+      if key == "ESCAPE" then b:StopCapture() return end
+      local full = key
+      if IsShiftKeyDown() then full = "SHIFT-" .. full end
+      if IsControlKeyDown() then full = "CTRL-" .. full end
+      if IsAltKeyDown() then full = "ALT-" .. full end
+      b:StopCapture()
+      ns.Safe(apply, "key binding", full)
+      b:Refresh()
+    end)
+  end)
+  b:HookScript("OnHide", function() if capturing == b then b:StopCapture() end end)
+  tooltip(b, tipTitle, ns.L["KEY_TIP"])
+  b:Refresh()
+  return b
+end
+
 function UI.KeyboardOn(f)
   if not InCombatLockdown() then
     f:EnableKeyboard(true)

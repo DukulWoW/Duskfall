@@ -45,37 +45,75 @@ local function build()
 
   local title = UI.Label(f, L["WL_TITLE"], "GameFontNormalHuge")
   title:SetPoint("TOPLEFT", f, "TOPLEFT", 52, -16)
-  local body = UI.Label(f, L["WL_BODY"], "GameFontHighlight")
+  local body = UI.Label(f, L["WL_BODY2"], "GameFontHighlight")
   body:SetPoint("TOPLEFT", f, "TOPLEFT", 20, -58)
   body:SetPoint("RIGHT", f, "RIGHT", -20, 0)
   body:SetJustifyV("TOP")
   body:SetSpacing(2)
   body:SetTextColor(0.9, 0.88, 0.84)
 
-  -- The starter Style (Dukul): off unless ticked; used when the welcome is closed either way
-  local starter = UI.Check(f, { label = L["WL_STARTER"], tip = L["WL_STARTER_TIP"] })
+  -- The Recommended preset (1.4.0, Dukul): a live switch, it shows whether Recommended is on and
+  -- switching it shows the difference at once (that is the preview). A new install gets it on when the
+  -- welcome first appears (WL.Show(true)), so the player sees it and can switch it off right here.
+  local C, P = ns.Channels, ns.Presets
+  local starter = UI.Check(f, { label = L["WL_PRESET"], tip = L["WL_PRESET_TIP"],
+    get = function() return P and P.IsOn("recommended") and P.AllOn() end,
+    set = function(v)
+      if not P then return end
+      if v and not P.AllOn() then P.SetAll(true) end
+      P.Set("recommended", v)
+    end })
   starter:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 18, 50)
-  local function takeStarter()
-    if starter:GetChecked() and ns.AddonImport then
-      starter:SetChecked(false, true)
-      ns.AddonImport.AddStarter(false)
+
+  -- Your baseline (Dukul, 1.4.0): what the game is set to now, which Duskfall's changes start from;
+  -- hover for what the icons are
+  local baseLine = UI.Label(f, "", "GameFontHighlightSmall")
+  baseLine:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 20, 88)
+  baseLine:SetPoint("RIGHT", f, "RIGHT", -20, 0)
+  baseLine:SetJustifyH("LEFT")
+  baseLine:SetTextColor(0.75, 0.73, 0.68)
+  local baseHover = CreateFrame("Frame", nil, f)
+  baseHover:SetAllPoints(baseLine)
+  baseHover:EnableMouse(true)
+  baseHover:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:AddLine(L["WL_BASE_TIP"], 1, 1, 1, true)
+    UI.ValueLegend(GameTooltip)
+    GameTooltip:Show()
+  end)
+  baseHover:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  local function showBase()
+    local b = ns.db and ns.db.baseline
+    if not b then baseLine:SetText("") return end
+    local parts = {}
+    for _, ch in ipairs(C.list) do
+      if b[ch.key] then parts[#parts + 1] = UI.ShortIcon(ch.key) .. " " .. C.Format(ch.key, b[ch.key]) end
     end
+    local t = L["WL_BASE"]:format(table.concat(parts, "   "))
+    local g = tonumber(b.gamma)
+    if g and math.abs(tonumber(string.format("%.1f", g)) - g) > 0.004 then
+      t = t .. "  |cffff9f40" .. L["BL_GAME_SHOWS"]:format(string.format("%.1f", g)) .. "|r"
+    end
+    baseLine:SetText(t)
   end
+  f:HookScript("OnShow", function() showBase() starter:Refresh() end)
+  ns.Listen("BASELINE", function() if f:IsShown() then showBase() end end)
+  ns.Listen("PRESETS", function() if f:IsShown() then starter:Refresh() end end)
   local open = UI.Button(f, L["WL_OPEN"], 140, function()
-    takeStarter()
     f:FadeHide()
     if ns.OpenWindow then ns.OpenWindow("places", true) end
   end, 26)
   open:SetKind("main")
   open:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -16, 14)
-  local later = UI.Button(f, L["WL_LATER"], 90, function() takeStarter() f:FadeHide() end, 26)
+  local later = UI.Button(f, L["WL_LATER"], 90, function() f:FadeHide() end, 26)
   later:SetPoint("RIGHT", open, "LEFT", -8, 0)
 
-  -- The About tab's link buttons (sites and bug reports), bottom left (Dukul)
+  -- The About tab's link buttons, bottom left (Dukul); not the bug report one (Dukul, 1.4.0: no
+  -- one who has just installed needs it, and it crowded Later; it stays on About)
   local SZ, GAP = 28, 8
   local n = 0
   for _, l in ipairs(ns.LINKS or {}) do
-    if l.url then
+    if l.url and l.key ~= "bugs" then
       local b = UI.IconButton(f, SZ, l.key, {
         tip = l.name, tipSub = l.sub or L["LINK_COPY"]:format(l.name),
         onClick = function(self) UI.Copy(l.name, l.url, self) end,
@@ -89,7 +127,6 @@ local function build()
   if ns.CursorLight then ns.CursorLight.Attach(f) end
   UI.Fader(f, { esc = true })
   f:Hide()
-  f.takeStarter = takeStarter
   frame = f
 end
 
@@ -145,10 +182,7 @@ local function buildPointer()
   sub:SetJustifyH("LEFT")
   sub:SetSpacing(2)
   sub:SetTextColor(0.85, 0.83, 0.78)
-  local hl = box:CreateTexture(nil, "HIGHLIGHT")
-  hl:SetPoint("TOPLEFT", 3, -3)
-  hl:SetPoint("BOTTOMRIGHT", -3, 3)
-  hl:SetColorTexture(1, 1, 1, 0.05)
+  UI.HoverBox(box, { radius = 8, inset = 3, color = { 1, 1, 1, 0.05 } })
   p.arrow, p.box, p.head, p.sub = arrow, box, head, sub
 
   -- Lay it out on the side of the target that has room; the arrow points at the target.
@@ -243,7 +277,9 @@ function WL.Point(on)
   pointer:Show()
 end
 
-function WL.Show()
+-- first: the first welcome of a new install (not /dusk welcome): Recommended goes on as it appears
+function WL.Show(first)
+  if first and ns.Presets and ns.db and not ns.db.welcomed then ns.Presets.Set("recommended", true) end
   if not frame then
     build()
     frame:HookScript("OnHide", function() ns.Safe(hideIf, "welcome arrow", "welcome") end)
@@ -262,6 +298,6 @@ ns.Listen("ENABLE", function()
     return
   end
   C_Timer.After(DELAY, function()
-    if ns.db and not ns.db.welcomed and not InCombatLockdown() then WL.Show() end
+    if ns.db and not ns.db.welcomed and not InCombatLockdown() then WL.Show(true) end
   end)
 end)

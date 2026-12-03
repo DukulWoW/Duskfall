@@ -19,7 +19,8 @@ local ART = "Interface\\AddOns\\Duskfall\\Assets\\"
 local function PIC(file, size) return "|T" .. ART .. file .. ":" .. (size or 16) .. "|t" end
 -- Topic keys for ns.Help.Open (the "?" icons next to features)
 -- Order (1.3.2, Dukul): first steps, then everyday use, then extras, Commands last
-local KEYS = { start = 1, starter = 2, modes = 3, wins = 4, time = 5, own = 6, feel = 7, compare = 8, hdr = 9,
+-- (1.4.0: presets took the place of "starter", A head start)
+local KEYS = { start = 1, presets = 2, modes = 3, wins = 4, time = 5, own = 6, feel = 7, compare = 8, hdr = 9,
                indicator = 10, sounds = 11, sharing = 12, others = 13, commands = 14 }
 local PITCH, ROW_H = 32, 28   -- topic rows (14 topics fit the window: pages never scroll)
 
@@ -39,7 +40,7 @@ do
     local paras = {}
     local n = 1
     while ns.HasL(K .. "_" .. n) do
-      paras[#paras + 1] = expand(L[K .. "_" .. n])
+      paras[#paras + 1] = expand(ns.OSL(K .. "_" .. n))   -- a Mac text where there is one (1.4.0)
       n = n + 1
     end
     TOPICS[i] = { L[K], paras, key = key }
@@ -201,9 +202,7 @@ local function build()
     local inner = CreateFrame("Frame", nil, b)
     inner:SetAllPoints()
     b.pick = UI.RoundBox(inner, { radius = 8, bottom = { 0.5, 0.33, 0.05, 0.95 }, top = { 0.93, 0.72, 0.24, 0.95 } })
-    local hl = b:CreateTexture(nil, "HIGHLIGHT")
-    hl:SetAllPoints()
-    hl:SetColorTexture(1, 1, 1, 0.06)
+    UI.HoverBox(b, { radius = 8 })
     local top = CreateFrame("Frame", nil, b)
     top:SetAllPoints()
     top:SetFrameLevel(inner:GetFrameLevel() + 2)

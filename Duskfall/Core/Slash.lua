@@ -103,18 +103,19 @@ local function status()
   local tr = style.transition or {}
   ns.Print("%s %s  %s  %s(%s)|r", onoff, G .. ns.VERSION .. "|r", L["SL_STATUS_STYLE"]:format(style.name or "?"), G, tr.mode or "adapt")
   local place = {}
-  if env.instance then place[#place + 1] = string.format(L["SL_INSTANCE"], env.instanceName or "?", env.instance, env.itype or "?") end
-  if env.zone then place[#place + 1] = string.format(L["SL_ZONE"], env.zoneName or "?", env.zone) end
   if env.sub then place[#place + 1] = env.sub end
+  if env.zone then place[#place + 1] = string.format(L["SL_ZONE"], env.zoneName or "?", env.zone) end
+  if env.instance then place[#place + 1] = string.format(L["SL_INSTANCE"], env.instanceName or "?", env.instance, env.itype or "?") end
   if #place == 0 then place[1] = L["SL_UNKNOWN"] end
   local flags = {}
-  for _, f in ipairs({ "indoors", "resting", "combat", "mounted", "swimming", "underwater", "ghost", "torch" }) do
+  for _, f in ipairs({ "indoors", "resting", "combat", "mounted", "swimming", "underwater", "ghost", "torch", "fishing", "camping" }) do
     if env[f] then flags[#flags + 1] = f end
   end
-  if env.weather then flags[#flags + 1] = "weather:" .. env.weather end   --noloc
+  -- with its intensity, 0 - 1 (Dukul, 1.4.0: a thunderstorm is rain at 0.92, so "rain" alone hid it)
+  if env.weather then flags[#flags + 1] = "weather:" .. env.weather .. string.format(" %.2f", env.wxIntensity or 0) end   --noloc
   if not env.indoors then table.insert(flags, 1, "outdoors") end
   flags[#flags + 1] = string.format("%s %02d:%02d", env.period, env.hour, env.min)
-  print("  " .. table.concat(place, " > ") .. "  " .. G .. "[" .. table.concat(flags, ", ") .. "]|r")
+  print("  " .. table.concat(place, ", ") .. "  " .. G .. "[" .. table.concat(flags, ", ") .. "]|r")
   local cur = C.ReadAll() or {}
   local base = ns.db.baseline or {}
   for _, ch in ipairs(C.list) do
@@ -122,11 +123,62 @@ local function status()
     local src = st.source and st.source[k]
     local from = L["SL_FROM_BASELINE"]
     if src then from = L["SL_FROM_LOOK"]:format(src.name or "?") end
+    for _, c in ipairs(ns.Resolver.LiveAdds(st.cands)) do   -- adds on top (1.4.0)
+      if c.look.values[k] ~= nil then
+        from = from .. " + " .. (c.look.name or "?") .. ((c.share or 1) < 1 and string.format(" %d%%", c.share * 100 + 0.5) or "")   --noloc
+      end
+    end
     local held = ""
     if st.held[k] ~= nil then held = "  |cffff9f40" .. L["SL_HELD"]:format(fmtValue(k, st.held[k])) .. "|r" end
     print(string.format("  %s: %s  %s%s|r%s", ch.label, fmtValue(k, cur[k]), G,
       L["SL_CHANNEL_LINE"]:format(fmtValue(k, st.target and st.target[k]), fmtValue(k, base[k]), from), held))
   end
+  -- Presets that are on, and how much of their lifts gets through (1.4.0)
+  local P, on = ns.Presets, {}
+  for _, id in ipairs(ns.PRESET_ORDER or {}) do
+    if P.AllOn() and P.IsOn(id) then on[#on + 1] = L[ns.PRESETS[id].nameKey] end
+  end
+  if #on > 0 then
+    print("  " .. G .. L["SL_PRESETS"]:format(table.concat(on, ", "),
+      math.floor(P.Lift("gamma") * 100 + 0.5), math.floor(P.Lift("brightness") * 100 + 0.5)) .. "|r")
+  end
+end
+
+-- Presets (1.4.0; the Presets tab comes later, this is for testing):
+-- /dusk preset                      the list, headroom and strength
+-- /dusk preset <id> [on|off]        switch one (no on / off: toggle)
+-- /dusk preset all on|off           the main switch
+-- /dusk preset headroom on|off      /dusk preset room dark|dim|bright      /dusk preset taste -30 - 30
+local function presetCmd(args)
+  local P = ns.Presets
+  local a, b = args[2] and args[2]:lower(), args[3] and args[3]:lower()
+  if a == "all" and (b == "on" or b == "off") then
+    P.SetAll(b == "on")
+  elseif a == "headroom" and (b == "on" or b == "off") then
+    ns.cfg.presetHeadroom = b == "on"
+    D.Evaluate("edit")
+  elseif a == "room" and (b == "dark" or b == "dim" or b == "bright") then
+    ns.cfg.presetRoom = b
+    D.Evaluate("edit")
+  elseif a == "taste" and tonumber(b) then
+    ns.cfg.presetTaste = math.max(-30, math.min(30, tonumber(b))) / 100
+    D.Evaluate("edit")
+  elseif a and ns.PRESETS[a] then
+    local on = not P.IsOn(a)
+    if b == "on" then on = true elseif b == "off" then on = false end
+    P.Set(a, on)
+  elseif a then
+    ns.Print("/dusk preset [<id> [on|off] | all on|off | headroom on|off | room dark|dim|bright | taste -30..30]")   --noloc
+    return
+  end
+  for _, id in ipairs(ns.PRESET_ORDER) do
+    local onoff = P.IsOn(id) and ("|cff40ff40" .. L["SL_ON"] .. "|r") or ("|cffff4040" .. L["SL_OFF"] .. "|r")
+    print(string.format("  %s%s|r (%s): %s", G, L[ns.PRESETS[id].nameKey], id, onoff))   --noloc
+  end
+  print("  all: " .. (P.AllOn() and "on" or "off"))   --noloc
+  print(string.format("  headroom %s, room %s, strength %.2f, bloom cuts %.2f: lifts Gamma %d%%, Brightness %d%%",   --noloc
+    ns.cfg.presetHeadroom ~= false and "on" or "off", P.Room(), P.Strength(), P.BloomCut(),   --noloc
+    math.floor(P.Lift("gamma") * 100 + 0.5), math.floor(P.Lift("brightness") * 100 + 0.5)))
 end
 
 -- /dusk help opens the Help window on Getting started (Dukul); its Commands topic lists the commands.
@@ -134,7 +186,7 @@ local function help()
   local W = ns.Window
   if not (W and W.frame and W.frame:IsShown()) then
     if not ns.OpenWindow then return end
-    ns.OpenWindow("places", true)
+    ns.OpenWindow(W.DefaultTab(), true)
   end
   if ns.Help and ns.Help.Open then ns.Help.Open("start") end
 end
@@ -388,12 +440,13 @@ local function handler(msg)
   local cmd = args[1] and args[1]:lower() or ""
   if not ns.db or not D.state.started then ns.Print(L["SL_NOT_READY"]) return end
   if cmd == "" then
-    if ns.OpenWindow then ns.OpenWindow("places") else status() end
+    if ns.OpenWindow then ns.OpenWindow() else status() end   -- the last main tab (Dukul, 1.4.0)
   elseif cmd == "status" then status()
   elseif cmd == "help" or cmd == "?" then help()
   elseif cmd == "save" then save(args)
   elseif cmd == "clear" then clear(args)
   elseif cmd == "looks" then looks()
+  elseif cmd == "preset" or cmd == "presets" then presetCmd(args)
   elseif cmd == "on" then D.SetEnabled(true) ns.Print(L["SL_ADJUST_ON"])
   elseif cmd == "off" then D.SetEnabled(false) ns.Print(L["SL_ADJUST_OFF"])
   elseif cmd == "baseline" then
@@ -403,6 +456,10 @@ local function handler(msg)
   elseif cmd == "chars" or cmd == "characters" then charsCmd(args)
   elseif cmd == "mode" or cmd == "fade" or cmd == "adapt" or cmd == "timefade" then transitionCmd(args)
   elseif cmd == "transition" then showTransition()
+  elseif cmd == "stop" then   -- ends Try a report (1.4.0)
+    if ns.TryReport and ns.TryReport.Active() then ns.TryReport.Stop() end
+  elseif cmd == "share" then   -- Share my values (1.4.0)
+    if ns.OpenSettingsPage then ns.OpenSettingsPage("report") end
   elseif cmd == "config" or cmd == "settings" or cmd == "options" then
     if ns.OpenWindow then ns.OpenWindow("settings") end
   elseif cmd == "refresh" or cmd == "fix" then

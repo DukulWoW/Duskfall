@@ -17,7 +17,8 @@ ns.SimpleStyles = SS
 
 local GREY = "|cff9d9d9d"
 local CARD_H, CARD_GAP = 246, 14   -- the cards fill the page down to the Speed box (Dukul)
--- Whole-pixel columns (5 px bar + 2 px gap): fractional widths drew uneven gaps (Dukul)
+-- Columns of 5 + 2 (bar + gap). Laid out in real screen pixels when shown (1.4.0, Dukul: whole UI
+-- units are only whole pixels at 100 % UI scale, so bars and gaps came out uneven again)
 local COL_W, BAR_W, COLS = 7, 5, 30
 local GRAPH_W, GRAPH_H = COL_W * COLS - (COL_W - BAR_W), 92
 local SPEED_H = 112   -- Speed, then Clarity (1.3.0)
@@ -240,10 +241,7 @@ function SS.Create(parent)
     on:SetAllPoints()
     c.picked = UI.RoundBox(on, { radius = 12, sub = 3, bottom = { 0.3, 0.2, 0.04, 0.55 }, top = { 0.62, 0.46, 0.12, 0.55 },
       border = { 1, 0.85, 0.3, 0.9 } })
-    local hl = c:CreateTexture(nil, "HIGHLIGHT")
-    hl:SetPoint("TOPLEFT", c, "TOPLEFT", 3, -3)
-    hl:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", -3, 3)
-    hl:SetColorTexture(1, 1, 1, 0.05)
+    UI.HoverBox(c, { radius = 10, inset = 3, color = { 1, 1, 1, 0.05 } })
 
     -- The drawing: light over time
     local graph = CreateFrame("Frame", nil, on)
@@ -255,14 +253,32 @@ function SS.Create(parent)
     floor:SetPoint("BOTTOMRIGHT", graph, "BOTTOMRIGHT", 0, -2)
     floor:SetHeight(1)
     local curve = CURVES[def.mode]
+    local bars = {}
     for n = 0, COLS - 1 do
       local v = curve((n + 0.5) / COLS)
       local bar = graph:CreateTexture(nil, "ARTWORK", nil, 1)
-      bar:SetSize(BAR_W, math.floor(3 + v * (GRAPH_H - 3) + 0.5))
-      bar:SetPoint("BOTTOMLEFT", graph, "BOTTOMLEFT", n * COL_W, 0)
+      if bar.SetSnapToPixelGrid then bar:SetSnapToPixelGrid(false) bar:SetTexelSnappingBias(0) end
       UI.Gradient(bar, "VERTICAL", { 0.35 * v + 0.1, 0.25 * v + 0.08, 0.1 * v + 0.06, 0.95 },
         { 0.55 + 0.45 * v, 0.42 + 0.45 * v, 0.2 + 0.4 * v, 0.95 })
+      bars[n + 1] = { tex = bar, v = v }
     end
+    -- Whole screen pixels for every bar and gap: one UI unit is u pixels at this scale; the bar and the
+    -- gap get the nearest whole pixel counts (at least 1), each bar starts on a whole pixel from the left
+    local function layoutBars()
+      local u = 1
+      if PixelUtil and PixelUtil.GetPixelToUIUnitFactor then
+        u = PixelUtil.GetPixelToUIUnitFactor() / math.max(0.01, graph:GetEffectiveScale())   -- UI units per pixel
+      end
+      local barPx = math.max(1, math.floor(BAR_W / u + 0.5))
+      local gapPx = math.max(1, math.floor((COL_W - BAR_W) / u + 0.5))
+      for j, b in ipairs(bars) do
+        b.tex:ClearAllPoints()
+        b.tex:SetSize(barPx * u, math.floor((3 + b.v * (GRAPH_H - 3)) / u + 0.5) * u)
+        b.tex:SetPoint("BOTTOMLEFT", graph, "BOTTOMLEFT", (j - 1) * (barPx + gapPx) * u, 0)
+      end
+    end
+    graph:SetScript("OnShow", layoutBars)
+    layoutBars()
 
     local name = UI.Label(on, def.name, "GameFontNormalLarge")
     name:SetPoint("TOP", graph, "BOTTOM", 0, -22)
@@ -303,7 +319,7 @@ function SS.Create(parent)
   speedBox:SetHeight(SPEED_H)
   UI.RoundBox(speedBox, { radius = 10, bottom = { 0, 0, 0, 0.5 }, top = { 0.22, 0.17, 0.1, 0.4 },
     border = { 1, 0.82, 0, 0.12 } })   -- soft: strong gold is for controls (Dukul)
-  local speed = UI.LightSlider(speedBox, 550, { label = L["SS_SPEED"], min = -1, max = 1, step = 0.1,
+  local speed = UI.LightSlider(speedBox, 550, { label = L["SS_SPEED"], icon = "speed", labelW = 40, min = -1, max = 1, step = 0.1,
     from = { 1, 0.84, 0.45 }, to = { 0.2, 0.24, 0.5 },
     tip = L["SS_SPEED_TIP"],
     fmt = function(v) return summary(v) end,
@@ -316,10 +332,12 @@ function SS.Create(parent)
       t.adapt.toDark.duration = round1(BASE.dark * x)
       t.adapt.toLight.duration = round1(BASE.light * x)
     end })
-  -- Label, slider and Try it centred in the box; the note hangs below the slider (Dukul)
+  -- The note hangs below the slider (Dukul)
+  -- Both sliders as long as the box (1.4.0, Dukul): Try it sits between them at the right
   speed:SetPoint("TOPLEFT", speedBox, "TOPLEFT", 14, -8)
+  speed:SetPoint("TOPRIGHT", speedBox, "TOPRIGHT", -8, -8)
   local speedNote = UI.Label(speedBox, "")
-  speedNote:SetPoint("TOPLEFT", speed, "BOTTOMLEFT", 90, -2)
+  speedNote:SetPoint("TOPLEFT", speed, "BOTTOMLEFT", 46, -2)
   speedNote:SetTextColor(0.6, 0.6, 0.6)
 
   local tryBtn
@@ -334,7 +352,7 @@ function SS.Create(parent)
   UI.Tooltip(tryBtn, L["TRY_IT"], L["SS_TRY_TIP"])
 
   -- Clarity (1.3.0): Contrast rises with the light, under the speed
-  local clarity = UI.LightSlider(speedBox, 550, { label = L["CLARITY"], min = 0, max = 1, step = 0.05, mid = 0.5,
+  local clarity = UI.LightSlider(speedBox, 550, { label = L["CLARITY"], icon = "clarity", labelW = 40, min = 0, max = 1, step = 0.05, mid = 0.5,
     from = { 0.45, 0.45, 0.48 }, to = { 0.96, 0.62, 0.2 },
     tip = L["CLARITY_TIP"],
     fmt = function(v) return math.floor(v * 100 + 0.5) .. "%" end,
@@ -345,6 +363,7 @@ function SS.Create(parent)
       if style() == R.ActiveStyle() then ns.Detect.Evaluate("edit") end
     end })
   clarity:SetPoint("BOTTOMLEFT", speedBox, "BOTTOMLEFT", 14, 8)
+  clarity:SetPoint("BOTTOMRIGHT", speedBox, "BOTTOMRIGHT", -8, 8)
 
   -- Share --------------------------------------------------------------------------------------
   local share
@@ -365,14 +384,8 @@ function SS.Create(parent)
     AI.Report(st, matched, skipped, src.name, own)
     refresh()
   end)
-  -- The starter Style (Core/AddonImport.lua): our own values for dark places, as a new Style
-  local starter = UI.Button(f, L["SS_STARTER"], 120, function()
-    if ns.AddonImport then ns.AddonImport.AddStarter(true) end
-    refresh()
-  end)
-  starter:SetPoint("LEFT", import, "RIGHT", 8, 0)
-  UI.Tooltip(starter, L["SS_STARTER"], L["SS_STARTER_TIP"])
-  fromAddon:SetPoint("LEFT", starter, "RIGHT", 8, 0)
+  -- (The Starter Style button left in 1.4.0, Dukul: the Presets tab replaces it; Dark Places Styles stay)
+  fromAddon:SetPoint("LEFT", import, "RIGHT", 8, 0)
   UI.Tooltip(fromAddon, L["SS_FROM_ADDON"], L["SS_FROM_ADDON_TIP"])
   fromAddon:Hide()
   local foot = UI.Label(f, "")

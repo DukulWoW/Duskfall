@@ -60,39 +60,58 @@ local PAGE_TOP = 34                  -- page content starts this far below the w
 local tabs = {}          -- { id, title, builder, side, page, button }
 local frame
 
+-- The left tabs' order, whatever the TOC loads first (Dukul, 1.4.0: Presets first, then Places to
+-- change things). Tabs not listed keep their load order after these.
+local TAB_ORDER = { presets = 1, places = 2, styles = 3, hdr = 4 }
+-- The window opens on the last of these four that was open (also after a reload); Settings and
+-- About are not remembered, so after them it opens on Presets (Dukul, 1.4.0)
+local MAIN_TABS = { presets = true, places = true, styles = true, hdr = true }
+function W.DefaultTab()
+  local t = ns.cfg and ns.cfg.windowTab
+  return MAIN_TABS[t] and t or "presets"   --noloc
+end
+-- Each tab's icon before its name (Dukul's art in Assets/Icons, 1.4.0); gold like the tab text
+local TAB_ICON = { presets = "presets", places = "place", styles = "style", hdr = "hdr-icon",   --noloc
+                   settings = "settings", about = "about" }   --noloc
 function W.AddTab(id, title, builder, side)
-  tabs[#tabs + 1] = { id = id, title = title, builder = builder, side = side or "left" }
+  tabs[#tabs + 1] = { id = id, title = title, builder = builder, side = side or "left", n = #tabs + 1 }
+  table.sort(tabs, function(a, b)
+    local oa, ob = TAB_ORDER[a.id] or (100 + a.n), TAB_ORDER[b.id] or (100 + b.n)
+    return oa < ob
+  end)
 end
 
 local function statusText()
   local st = ns.Detect.state
-  local env = st.env
   local style = ns.Resolver.ActiveStyle()
-  local place = "?"
-  if env then
-    if env.instance then place = env.instanceName or "?"
-    elseif env.sub then place = (env.zoneName or "?") .. " > " .. env.sub
-    elseif env.zoneName then place = env.zoneName end
-  end
+  local place = ns.HereText()
   local cur = C.ReadAll() or {}
   local vals = {}
   for _, ch in ipairs(C.list) do
     local v = cur[ch.key]
-    local s = ch.short .. " " .. (v and C.Format(ch.key, v) or "-")
-    if st.held[ch.key] ~= nil then s = "|cffd09060" .. s .. "|r"
-    elseif st.source and st.source[ch.key] then s = "|cffc8b070" .. s .. "|r" end
+    -- The value's icon (1.4.0), tinted as its text: orange while held, gold while something sets it
+    local num = v and C.Format(ch.key, v) or "-"
+    local s
+    if st.held[ch.key] ~= nil then s = UI.ShortIcon(ch.key, 0.82, 0.56, 0.38) .. " |cffd09060" .. num .. "|r"
+    elseif ns.ChannelSet and ns.ChannelSet(ch.key) then s = UI.ShortIcon(ch.key, 0.78, 0.69, 0.44) .. " |cffc8b070" .. num .. "|r"
+    else s = UI.ShortIcon(ch.key, 0.75, 0.75, 0.75) .. " " .. num end
     vals[#vals + 1] = s
   end
   local onoff = ""
   if not ns.cfg.enabled then onoff = "|cffff4040" .. L["WIN_OFF"] .. "|r   " end
-  return onoff .. L["PL_STYLE"]:format("|cffc0c0c0" .. (style.name or "?") .. "|r") .. "     "
-    .. L["WIN_HERE"]:format("|cffc0c0c0" .. place .. "|r") .. "     " .. table.concat(vals, "  ")
+  -- Style and Here as Dukul's icons in place of words (1.4.0; named in the strip's hover)
+  return onoff .. UI.IconText("style", 0.75, 0.75, 0.75) .. " |cffc0c0c0" .. (style.name or "?") .. "|r     "   --noloc
+    .. UI.IconText("here", 0.75, 0.75, 0.75) .. " |cffc0c0c0" .. place .. "|r     " .. table.concat(vals, "  ")   --noloc
+    .. (UI.HDROn() and ("   " .. UI.HDRText(12)) or "")   -- HDR on (1.4.0, Dukul)
 end
 
 function W.UpdateTitle()
   if not frame then return end
   local t = "Duskfall"   --noloc
-  if not ns.cfg.enabled then t = "Duskfall  |cffff6060" .. L["WIN_TITLE_OFF"] .. "|r" end   --noloc
+  if not ns.cfg.enabled then t = "Duskfall  |cffff6060" .. L["WIN_TITLE_OFF"] .. "|r"   --noloc
+  elseif ns.TryReport and ns.TryReport.Active() then
+    t = "Duskfall  |cffff6060" .. L["WIN_TITLE_TRY"] .. "|r"   --noloc   (1.4.0, Dukul: so a test is not forgotten)
+  end
   if frame.SetTitle then frame:SetTitle(t)
   elseif frame.TitleContainer and frame.TitleContainer.TitleText then frame.TitleContainer.TitleText:SetText(t) end
   local tt = frame.TitleContainer and frame.TitleContainer.TitleText or frame.TitleText
@@ -211,7 +230,7 @@ function W.Select(id)
         if bg then bg:SetTexture(file, "REPEAT", "REPEAT") bg:SetHorizTile(true) bg:SetVertTile(true) end
       end
       frame.selected = id
-      ns.cfg.windowTab = id
+      if MAIN_TABS[id] then ns.cfg.windowTab = id end
       W.UpdateStrip()
     else
       t.page:Hide()
@@ -260,6 +279,7 @@ local function build()
     local top = f:GetFrameLevel()
     for _, child in ipairs({ f:GetChildren() }) do
       if child ~= badge and child ~= f.advCheck and child ~= f.helpBtn and child ~= f.closeBtn
+        and child ~= f.shareBtn
         and child ~= f.snowLayer
         and child:GetFrameLevel() > top then
         top = child:GetFrameLevel()
@@ -269,6 +289,7 @@ local function build()
     if f.snowLayer then f.snowLayer:SetFrameLevel(top + 4) end   -- winter: over the border, under the badge
     if f.advCheck then raise(f.advCheck, top + 5) end
     if f.helpBtn then f.helpBtn:SetFrameLevel(top + 5) end
+    if f.shareBtn then f.shareBtn:SetFrameLevel(top + 5) end
     if f.closeBtn then f.closeBtn:SetFrameLevel(top + 5) end
   end
   badge.Lift = liftBadge
@@ -324,7 +345,21 @@ local function build()
     onClick = function() if ns.Help then ns.Help.Toggle() end end })
   help:SetPoint("RIGHT", close, "LEFT", -4, 0)
   f.helpBtn = help
-  adv:SetPoint("RIGHT", help, "LEFT", -8, 0)
+  -- Share my values (1.4.0, Dukul): Dukul's raven, left of Help; found from every tab. It glows with
+  -- an arrow once the player has values worth sharing (UI/ShareNudge.lua)
+  local share = UI.TitleButton(f, TB + 2, "raven", { tip = L["REP_BTN"], tipSub = L["REP_BTN_TIP"],
+    onClick = function() ns.OpenSettingsPage("report") end })
+  share:SetPoint("RIGHT", help, "LEFT", -4, 0)
+  f.shareBtn = share
+  f:HookScript("OnShow", function()
+    C_Timer.After(0.3, function()
+      if f:IsShown() and ns.ShareNudge then ns.Safe(ns.ShareNudge.WindowShown, "share arrow", share) end
+    end)
+  end)
+  f:HookScript("OnHide", function()
+    if ns.ShareNudge then ns.ShareNudge.HideArrow() ns.Safe(ns.ShareNudge.Check, "share nudge") end
+  end)
+  adv:SetPoint("RIGHT", share, "LEFT", -8, 0)
   adv:Refresh()   -- the picker makes its buttons in Refresh
   f.advCheck = adv
   pcall(ButtonFrameTemplate_HideButtonBar, f)
@@ -386,7 +421,8 @@ local function build()
     -- Not named <window>Tab<n>: Blizzard's tab code finds tabs by that name and lines them all up
     -- in one row, which stretched Settings between Styles and About (Dukul's screenshots)
     local b = CreateFrame("Button", "DuskfallTabButton" .. i, f, "PanelTabButtonTemplate")
-    b:SetText(t.title)
+    local icon = TAB_ICON[t.id]
+    b:SetText(icon and (UI.IconText(icon, 1, 0.82, 0, 15) .. " " .. t.title) or t.title)
     b:SetID(i)
     b:SetScript("OnClick", function() W.Select(t.id) end)
     pcall(PanelTemplates_TabResize, b, 12)
@@ -430,6 +466,19 @@ local function build()
   status:SetTextColor(0.6, 0.6, 0.6)
   status:SetWordWrap(false)
   f.status = status
+  -- Hover: what the icons in it are (1.4.0, Dukul)
+  strip:EnableMouse(true)
+  strip:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:AddLine(L["WIN_STRIP_TIP"], 1, 1, 1, true)
+    GameTooltip:AddLine(UI.IconText("style", 1, 0.82, 0) .. "  " .. L["WIN_STRIP_STYLE"], 1, 0.82, 0)   --noloc
+    GameTooltip:AddLine(L["WIN_STRIP_STYLE_TIP"], 0.75, 0.75, 0.75, true)
+    GameTooltip:AddLine(UI.IconText("here", 1, 0.82, 0) .. "  " .. L["WIN_STRIP_HERE"], 1, 0.82, 0)   --noloc
+    GameTooltip:AddLine(L["WIN_STRIP_HERE_TIP"], 0.75, 0.75, 0.75, true)
+    UI.ValueLegend(GameTooltip)
+    GameTooltip:Show()
+  end)
+  strip:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
   -- The tab template sets its own look when it is first shown (every tab gold): select again
   -- after that, on the next frame
@@ -443,11 +492,7 @@ local function build()
       C_Timer.After(0, function() if self:IsShown() and self.selected then W.Select(self.selected) end end)
     end
   end)
-  local want = ns.cfg.windowTab
-  local known = false
-  for _, t in ipairs(tabs) do if t.id == want then known = true end end
-  if not known then want = tabs[1].id end
-  W.Select(want)
+  W.Select(W.DefaultTab())
   UI.Fader(f, { esc = true })   -- after every SetScript above (it hooks OnShow / OnKeyDown)
   -- A new frame starts shown: hide it, or the first toggle below hides it again (two clicks to open)
   f:Hide()
@@ -457,7 +502,8 @@ end
 function W.SetAdvanced(on)
   ns.cfg.advanced = on and true or false
   if frame and frame.advCheck then frame.advCheck:Refresh() end
-  if frame and frame.selected ~= "places" and frame.selected ~= "styles" then W.Select("places") end
+  -- The open tab stays (Dukul, 1.4.0: it jumped to Places from Presets; Places, Styles and Presets
+  -- follow the mode, the other tabs have none)
   ns.Fire("MODE", ns.cfg.advanced)
 end
 
@@ -487,6 +533,7 @@ function ns.OpenWindow(tabID, keepOpen)
   elseif frame:IsOpen() then
     frame:FadeHide()
   else
+    W.Select(W.DefaultTab())   -- no tab asked for: the last of the main four (or Presets)
     frame:Show()
   end
   W.UpdateStatus()

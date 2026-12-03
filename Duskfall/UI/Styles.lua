@@ -110,7 +110,7 @@ W.AddTab("styles", L["TAB_STYLES"], function(tab)
   page:SetAllPoints()
   page:Hide()
   local sel
-  local refresh, refreshList, refreshUse
+  local refresh, refreshList, refreshUse, styleMenu
 
   -- Left: the list ---------------------------------------------------------------------------
   local left = CreateFrame("Frame", nil, page)
@@ -135,12 +135,8 @@ W.AddTab("styles", L["TAB_STYLES"], function(tab)
   view:SetElementExtent(ROW_H)
   view:SetElementInitializer("Button", function(row, st)
     if not row.name then
-      row.sel = row:CreateTexture(nil, "BACKGROUND", nil, 2)
-      row.sel:SetAllPoints()
-      row.sel:SetColorTexture(1, 0.82, 0, 0.2)
-      local hl = row:CreateTexture(nil, "HIGHLIGHT")
-      hl:SetAllPoints()
-      hl:SetColorTexture(1, 1, 1, 0.08)
+      row.sel = UI.SelBox(row)
+      UI.HoverBox(row)
       row.name = UI.Label(row, "", "GameFontHighlight")
       row.name:SetPoint("TOPLEFT", row, "TOPLEFT", 8, -4)
       row.name:SetPoint("RIGHT", row, "RIGHT", -6, 0)
@@ -159,15 +155,39 @@ W.AddTab("styles", L["TAB_STYLES"], function(tab)
     local n = #(st.looks or {})
     row.info:SetText(n == 1 and L["ST_LOOKS_ONE"]:format(who) or L["ST_LOOKS_MANY"]:format(who, n))
     row.sel:SetShown(st == sel)
-    row:SetScript("OnClick", function()
+    row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    row:SetScript("OnClick", function(self, button)
       sel = st
       refresh(true)
+      if button == "RightButton" and row.menu then row.menu(self, st) end
     end)
+    row.menu = styleMenu
   end)
   ScrollUtil.InitScrollBoxListWithScrollBar(box, scroll, view)
   UI.AutoHideScroll(box, scroll)
 
   local styles = function() return ns.db.styles end
+  local dupBtn, delBtn
+
+  -- Right-click on a Style (1.4.0, Dukul): use it, duplicate, rename, export, delete
+  styleMenu = function(owner, st)
+    if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
+    UI.ContextMenu(owner, function(_, root)
+      root:CreateTitle(st.name or "?")
+      if st ~= R.ActiveStyle() and ns.UseStyle then
+        root:CreateButton(L["ST_M_USE"], function() ns.UseStyle(st) changed("style") refresh(true) end)
+      end
+      root:CreateButton(L["LE_DUPLICATE"], function() sel = st dupBtn:Click() end)
+      root:CreateButton(L["ST_M_RENAME"], function()
+        StaticPopup_Show("DUSKFALL_RENAME_STYLE", nil, nil, { st = st, done = function() refresh(true) end })
+      end)
+      root:CreateButton(L["ST_M_EXPORT"], function() UI.Copy(st.name, ns.Share.ExportStyle(st), owner) end)
+      if #styles() > 1 then
+        root:CreateDivider()
+        root:CreateButton(L["BTN_DELETE"], function() sel = st delBtn:Click() end)
+      end
+    end)
+  end
 
   local newBtn = UI.Button(left, L["BTN_NEW"], 76, function()
     local st = ns.NewStyle(L["SL_STYLE_NEW_NAME"]:format(#styles() + 1))
@@ -178,7 +198,7 @@ W.AddTab("styles", L["TAB_STYLES"], function(tab)
   end)
   newBtn:SetPoint("BOTTOMLEFT", left, "BOTTOMLEFT", 8, 10)   -- 76 + 6 + 80 + 6 + 76 = the list's 244
   UI.Tooltip(newBtn, L["SS_NEW_STYLE"], L["ST_NEW_TIP"])
-  local dupBtn = UI.Button(left, L["LE_DUPLICATE"], 80, function()
+  dupBtn = UI.Button(left, L["LE_DUPLICATE"], 80, function()
     if not sel then return end
     local c = copyStyle(sel)
     local at = #styles() + 1
@@ -189,7 +209,7 @@ W.AddTab("styles", L["TAB_STYLES"], function(tab)
   end)
   dupBtn:SetPoint("LEFT", newBtn, "RIGHT", 6, 0)
   UI.Tooltip(dupBtn, L["LE_DUPLICATE"], L["ST_DUP_TIP"])
-  local delBtn = UI.Button(left, L["BTN_DELETE"], 76, function()
+  delBtn = UI.Button(left, L["BTN_DELETE"], 76, function()
     if not sel or #styles() <= 1 then return end
     local st = sel
     local n = #(st.looks or {})
@@ -340,11 +360,12 @@ W.AddTab("styles", L["TAB_STYLES"], function(tab)
   -- Clarity (1.3.0): a card of its own under the transition
   local c3 = UI.Card(page, LEFT_W + 8, -388, 10, 74)
   c3:SetPoint("RIGHT", page, "RIGHT", -2, 0)
+  c3:SetPoint("BOTTOM", page, "BOTTOM", 0, 10)   -- level with the buttons under the list (1.4.0, Dukul)
   local clHead = UI.Header(right, L["CLARITY"])
   clHead:SetPoint("TOPLEFT", right, "TOPLEFT", 4, -396)
   local clSub = UI.Label(right, L["CLARITY_SUB"])
   clSub:SetPoint("LEFT", clHead, "RIGHT", 8, 0)
-  clSub:SetPoint("RIGHT", right, "LEFT", COL - 8, 0)
+  clSub:SetPoint("RIGHT", c3, "RIGHT", -12, 0)
   clSub:SetJustifyH("LEFT")
   clSub:SetWordWrap(false)
   clSub:SetTextColor(0.65, 0.65, 0.65)
@@ -358,8 +379,9 @@ W.AddTab("styles", L["TAB_STYLES"], function(tab)
       sel.between = v ~= "blend" and v or nil
       if sel == R.ActiveStyle() then changed("edit") end
     end }))
-  between:SetPoint("TOPLEFT", right, "TOPLEFT", 4 + COL, -396)
-  local clarity = add(UI.Slider(right, SW, { label = L["CLARITY"], min = 0, max = 1, step = 0.05, default = 0.5,
+  -- Centred top to bottom in the card, the header stays on top (1.4.0, Dukul); their first lines level
+  between:SetPoint("LEFT", c3, "LEFT", 10 + COL, 0)
+  local clarity = add(UI.Slider(right, SW, { label = L["CLARITY"], noLabel = true, min = 0, max = 1, step = 0.05, default = 0.5,
     fmt = pct, tip = L["CLARITY_TIP"],
     get = function() return sel and tonumber(sel.clarity) or 0 end,
     onChange = function(v)
@@ -367,7 +389,7 @@ W.AddTab("styles", L["TAB_STYLES"], function(tab)
       sel.clarity = v
       if sel == R.ActiveStyle() then D.Evaluate("edit") end
     end }))
-  clarity:SetPoint("TOPLEFT", right, "TOPLEFT", 4, -414)
+  clarity:SetPoint("LEFT", c3, "LEFT", 10, (UI.DROPDOWN_H - UI.SLIDER_H) / 2)
 
   local tryBtn
   local function tryIt()

@@ -32,7 +32,7 @@ W.AddTab("hdr", "HDR", function(page)
   title:SetPoint("TOPLEFT", page, "TOPLEFT", 14, -14)
   local help = UI.HelpIcon(page, "hdr", "HDR", L["HDR_HELP_TIP"])   --noloc
   help:SetPoint("LEFT", title, "RIGHT", 8, 0)
-  local intro = UI.Label(page, L["HDR_INTRO"])
+  local intro = UI.Label(page, ns.OSL("HDR_INTRO"))
   intro:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
   intro:SetWidth(FULL_W)
   intro:SetTextColor(0.7, 0.7, 0.7)
@@ -59,8 +59,8 @@ W.AddTab("hdr", "HDR", function(page)
   local outD = UI.Label(top, L["HDR_OUTPUT_DESC"])
   outD:SetPoint("TOPLEFT", outT, "BOTTOMLEFT", 0, -6)
   outD:SetTextColor(0.68, 0.68, 0.68)
-  local out = UI.Switch(page, { label = "HDR", big = true,   --noloc
-    tip = L["HDR_OUTPUT_TIP"],
+  local out = UI.Switch(page, { label = "HDR", big = true, labelLeft = true,   --noloc
+    tip = ns.OSL("HDR_OUTPUT_TIP"),
     get = function() return on("HDROutput") end,
     set = function(v) set("HDROutput", v and 1 or 0) refresh() end })
   out:SetPoint("RIGHT", top, "RIGHT", -24, 0)
@@ -86,13 +86,14 @@ W.AddTab("hdr", "HDR", function(page)
     sl:SetPoint("TOPLEFT", box, "TOPLEFT", 16, y)
     controls[#controls + 1] = sl
     if useCvar then
-      local use = UI.Check(page, { label = L["HDR_USE"], tip = L["HDR_USE_TIP"],
+      -- Label left, switch at the box's right edge under the HDR switch (Dukul, 1.4.0: one column)
+      local use = UI.Check(page, { label = L["HDR_USE"], tip = L["HDR_USE_TIP"], labelLeft = true,
         get = function() return on(useCvar) end,
         set = function(v)
           set(useCvar, v and 1 or 0)
           sl:SetEnabled(v)
         end })
-      use:SetPoint("LEFT", sl, "RIGHT", 24, -6)
+      use:SetPoint("RIGHT", box, "TOPRIGHT", -24, y - math.floor(UI.SLIDER_H / 2) - 6)
       controls[#controls + 1] = use
       local oldRefresh = sl.Refresh
       function sl:Refresh()

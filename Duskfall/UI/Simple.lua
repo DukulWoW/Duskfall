@@ -17,7 +17,6 @@ local SP = {}
 ns.SimplePlaces = SP
 
 local LEFT_W = 440
-local LABEL_W = 62       -- at least; wider when a translated label needs it
 local LIST_ROW_H = 40
 local ROW_GAP = 40       -- Place / Time / Inside rows
 local SLIDER_GAP = 44    -- the sliders (the mini panel keeps 36)
@@ -27,6 +26,8 @@ local EVERYWHERE = "*"
 local GREY = "|cff9d9d9d"
 local ORANGE = "|cffff9f40"
 local GREEN = "|cff40ff40"
+local PRESET_C = "|cff8fb0ff"   -- values that come from a preset (step D)
+local HELD_C = "|cffa6e6a6"     -- values that come from a wider setting of yours (1.4.0)
 
 local SLIDERS = {
   { key = "gamma", min = -1, max = 1, step = 0.05,
@@ -107,6 +108,19 @@ local function findLook(sh)
   return nil
 end
 
+-- The preset setting with this shape (C-09 step D), from the presets that are on, or nil. The sliders
+-- show its values (blue) where the player has none of their own.
+local function presetLook(sh)
+  local P = ns.Presets
+  if not P then return nil end
+  for _, look in ipairs(P.Looks()) do
+    local s = shapeOf(look)
+    if s and sameShape(s, sh) then return look end
+  end
+  return nil
+end
+local function presetName(look) return look and ns.PRESETS[look.preset] and L[ns.PRESETS[look.preset].nameKey] or "?" end
+
 -- For the status display's Light slider (UI/StatusDisplay.lua): the same settings simple mode makes
 SP.FindLook = findLook
 
@@ -151,7 +165,39 @@ local function lookLabel(look)
   return look.name or "?"
 end
 
+function SP.IsSimple(look) return shapeOf(look) ~= nil end   -- its label says its conditions too
 SP.LookLabel = lookLabel   -- the Characters page names a Look as the places list does
+
+-- A name the player typed (Advanced editor): kept as it is, never turned into icons
+local function typedName(look, sh)
+  if look.preset or not look.name then return nil end
+  if look.name == describe(sh) or look.name == describe(sh, true) then return nil end
+  return look.name
+end
+
+-- In words: "Recommended: Duskwood", a typed name, or what describes it
+function SP.FullName(look)
+  local sh = not look.preset and shapeOf(look)
+  return sh and (typedName(look, sh) or describe(sh, true)) or look.name or "?"
+end
+
+-- For one line with icons (1.4.0, Dukul: less text, easier to translate): the place (nil = everywhere
+-- and the icons say it all), then icons for indoors / outdoors, time of day and weather. r, g, b tint
+-- the white ones (Assets/Icons/inside-icon, outside, underwater); time and weather have their own colours.
+function SP.Parts(look, r, g, b)
+  local sh = shapeOf(look)
+  if not sh then return look.label or look.name or "?", "" end
+  local typed = typedName(look, sh)
+  if typed then return typed, "" end
+  local icons = {}
+  if sh.io == "indoors" then icons[#icons + 1] = UI.IconText("inside-icon", r, g, b, 14)
+  elseif sh.io == "outdoors" then icons[#icons + 1] = UI.IconText("outside", r, g, b, 14)
+  elseif sh.io == "underwater" then icons[#icons + 1] = UI.IconText("underwater", r, g, b, 14) end
+  if sh.time then icons[#icons + 1] = "|T" .. UI.ART .. "Day\\ui-" .. sh.time .. "-small:14|t" end   --noloc
+  if sh.weather then icons[#icons + 1] = "|T" .. UI.ART .. "Weather\\ui-" .. sh.weather .. ":14|t" end   --noloc
+  local place = sh.key and placeLabel(sh.key, true) or (#icons == 0 and L["EVERYWHERE"]) or nil
+  return place, table.concat(icons, " ")
+end
 
 local function valuesLine(look)
   local out = {}
@@ -160,7 +206,7 @@ local function valuesLine(look)
     if v ~= nil then
       local s = C.Format(ch.key, v)
       if not look.absolute and v > 0 then s = "+" .. s end
-      out[#out + 1] = ch.label .. " " .. s
+      out[#out + 1] = UI.ShortIcon(ch.key) .. " " .. s   -- the value's icon (1.4.0; was its name)
     end
   end
   if #out == 0 then return L["SP_NOTHING_SET"] end
@@ -175,13 +221,19 @@ local function whyAdvanced(look)
   return L["SP_WHY_WHEN"]
 end
 
-local function newLook(sh)
+local function whenOf(sh)
   local when = {}
   if sh.time then when[#when + 1] = "time:" .. sh.time end
   if sh.io then when[#when + 1] = sh.io end
   if sh.weather then when[#when + 1] = WEATHER_WHEN[sh.weather] end
+  return when
+end
+
+local function newLook(sh)
   local look = { id = ns.NewID("l"), name = describe(sh), on = true, scope = { global = true }, absolute = false,
-                 where = sh.key and { sh.key } or {}, when = when, values = {} }
+                 where = sh.key and { sh.key } or {}, when = whenOf(sh), values = {} }
+  -- Everywhere with a weather or time of day adds on top (1.4.0), as the Everywhere buttons make it
+  if not sh.key and (sh.weather or sh.time) then look.stack = true end
   table.insert(R.ActiveStyle().looks, look)
   return look
 end
@@ -201,9 +253,16 @@ function ns.OpenMiniHere()
   if SP.OpenMiniHere then SP.OpenMiniHere() end
 end
 
+-- Its key binding (1.4.0): open it for here, or close it when it is open
+function ns.ToggleMiniHere()
+  if SP.MiniShown and SP.MiniShown() then SP.CloseMini() return end
+  ns.OpenMiniHere()
+end
+
 -- Does the Look set every one of its values where the player is now?
 local function wins(look, env)
   if S.LookWhere(look, env) == nil or S.LookWhen(look, env) == nil then return false, false end
+  if look.stack then return true, true end   -- adds on top (1.4.0): never outranked
   local _, source = R.Resolve(env)
   for k in pairs(look.values or {}) do
     if source[k] ~= look then return false, true end
@@ -216,15 +275,26 @@ local function defaultShape(env)
   local count, best, n = {}, nil, 0
   for _, ch in ipairs(C.list) do
     local look = D.state.source and D.state.source[ch.key]
-    if look then
+    if look and not look.preset then   -- a preset's setting (1.4.0) is no page of the player's
       count[look] = (count[look] or 0) + 1
       if count[look] > n then best, n = look, count[look] end
     end
   end
   local sh = best and shapeOf(best)
-  if sh then return sh end
-  if env.instance then return { key = "instance:" .. env.instance } end
-  return { key = S.PlaceKey("zone", env) }
+  local now = ns.cfg.openNow ~= false
+  -- Open on what's true now (1.4.0, Siveon's idea; Dukul): an Everywhere setting in effect gives way
+  -- to the place, so a change counts for here and now, not for the whole world at this time of day
+  if sh and not (now and not sh.key) then
+    -- keeps sh
+  elseif env.instance then sh = { key = "instance:" .. env.instance }
+  else sh = { key = S.PlaceKey("zone", env) } end
+  if not now then return sh end
+  -- Rows left on Any get what is true now: the time of day; indoors / outdoors (never Underwater, a
+  -- swim is short); the weather only when it changes the light (rain, snow, sand: never Clear)
+  if not sh.time then sh.time = env.period end
+  if not sh.io and not noIndoors(sh.key) then sh.io = env.indoors and "indoors" or "outdoors" end
+  if not sh.weather and WEATHER_WHEN[env.weather or ""] and env.weather ~= "clear" then sh.weather = env.weather end
+  return sh
 end
 
 local function placeID(env)
@@ -247,6 +317,63 @@ function SP.Create(parent, hooks)
   local refreshRows   -- the four rows only (their dots), safe while a slider is dragged
 
   local function current() return findLook(sel) end
+
+  -- The values you get without this setting's own (1.4.0): where the choice is true here and now, what
+  -- the screen shows from your wider settings and the presets, so the sliders start from it and the
+  -- first nudge does not jump (Dukul: Simple opens on the time of day, which often has no setting
+  -- yet). Only from settings this one would win over; never for one that adds on top (it starts at
+  -- 0). Elsewhere, the preset setting of the same shape, as before. { [k] = { v, look } }, worked out
+  -- once a frame per choice.
+  local heldVer, heldMemo, heldKey, heldAt = 0, nil, nil, nil
+  local function held()
+    if heldMemo and heldKey == sel and heldAt == GetTime() and heldMemo.ver == heldVer then return heldMemo end
+    local out = { ver = heldVer }
+    heldMemo, heldKey, heldAt = out, sel, GetTime()
+    local env = D.state.env or S.Snapshot()
+    local fake = { where = sel.key and { sel.key } or {}, when = whenOf(sel) }
+    local w = S.LookWhere(fake, env)
+    local n = w and S.LookWhen(fake, env)
+    if not (sel.key or not (sel.time or sel.weather)) then w = nil end   -- adds on top
+    if w and n then
+      local mine = current()
+      if mine then mine.on = false end
+      local ok, target, source, _, cands = pcall(R.Resolve, env)
+      if mine then mine.on = true end
+      if not ok then return out end
+      local base = ns.db.baseline or {}
+      local me = { where = w, when = n, char = 0, index = math.huge }
+      for _, ch in ipairs(C.list) do
+        local k, src = ch.key, source[ch.key]
+        if src and not src.absolute then
+          local c
+          for _, x in ipairs(cands) do if x.look == src and not x.stack then c = x break end end
+          -- Only from settings at most as wide as this one: yours when this one would outrank it, a
+          -- preset also at the same rank (yours always beat presets). Everywhere never starts from a
+          -- zone's preset: it counts in every zone.
+          local under = c and (c.where < me.where or (c.where == me.where
+            and (c.when < me.when or (c.preset and c.when == me.when))))
+          if under then
+            local v = (target[k] or 0) - (base[k] or 0) - R.Adds(cands, k)
+            out[k] = { tonumber(C.Format(k, v)) or 0, src }
+          end
+        end
+      end
+      return out
+    end
+    local pl = presetLook(sel)
+    for k, x in pairs(pl and pl.values or {}) do
+      local v = tonumber(x)
+      if v then out[k] = { tonumber(C.Format(k, ns.Presets.Adjust(k, v))) or 0, pl } end
+    end
+    return out
+  end
+  -- The first preset / own setting the held values come from (hints, Reset's tooltip)
+  local function heldFrom(isPreset)
+    for _, ch in ipairs(C.list) do
+      local h = held()[ch.key]
+      if h and (h[2].preset and true or false) == isPreset then return h[2] end
+    end
+  end
 
   -- "Has a setting here" (1.3.3, Dukul): would this choice, with the other rows as they are picked,
   -- show a saved setting? The rows' dots say so (UI.Segmented o.saved).
@@ -324,6 +451,19 @@ function SP.Create(parent, hooks)
     v = tonumber(C.Format(k, v)) or 0
     remember()
     local look = current()
+    local h = held()[k]
+    heldVer = heldVer + 1
+    if math.abs(v) < 1e-6 and h and math.abs(h[1]) > 1e-6 then
+      -- 0 over a preset value is a choice (step D): kept, so the preset does not count for it here;
+      -- the same over a wider setting of yours (1.4.0)
+      local made = not look
+      look = look or newLook(sel)
+      look.values = look.values or {}
+      look.values[k] = 0
+      if made and refreshRows then refreshRows() end
+      show()
+      return
+    end
     if math.abs(v) < 1e-6 then
       if not look then return end
       look.values[k] = nil
@@ -364,8 +504,7 @@ function SP.Create(parent, hooks)
     border = { 1, 0.82, 0, 0.12 } })   -- soft: strong gold is for controls (Dukul)
   local placeText = UI.Label(card, "", "GameFontNormalHuge")
   placeText:SetPoint("TOPLEFT", card, "TOPLEFT", 14, -12)
-  placeText:SetPoint("RIGHT", card, "RIGHT", -14, 0)
-  placeText:SetWordWrap(false)
+  local zoneText = UI.Label(card, "", "GameFontDisable")   -- the zone, after its part (UI.SetPlaceTitle)
   local subText = UI.Label(card, "", "GameFontHighlight")
   subText:SetPoint("TOPLEFT", placeText, "BOTTOMLEFT", 0, -7)
   subText:SetPoint("RIGHT", card, "RIGHT", -14, 0)
@@ -374,26 +513,169 @@ function SP.Create(parent, hooks)
   nowText:SetPoint("TOPLEFT", subText, "BOTTOMLEFT", 0, -7)
   nowText:SetPoint("RIGHT", card, "RIGHT", -14, 0)
   nowText:SetWordWrap(false)
+  -- Its icons in words, and what each setting changes (1.4.0)
+  local nowHot = CreateFrame("Frame", nil, card)
+  nowHot:SetAllPoints(nowText)
+  nowHot:EnableMouse(true)
+  nowHot:SetScript("OnEnter", function(self)
+    if not ns.cfg.enabled then return end
+    GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
+    ns.FillLooksTip(GameTooltip)
+    GameTooltip:Show()
+  end)
+  nowHot:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+  -- The Advanced badge (Dukul, 1.4.0): shown while a setting in effect here can only be changed in
+  -- Advanced mode. Hover lists them and why; a click opens the first in Advanced mode. Art:
+  -- Assets/Buttons/badge-advanced (a placeholder, _work/tools/advanced_badge.py; Dukul may replace it).
+  local badge = CreateFrame("Button", nil, card)
+  badge:SetSize(26, 26)
+  badge:SetPoint("TOPRIGHT", card, "TOPRIGHT", -12, -12)
+  local bTex = badge:CreateTexture(nil, "ARTWORK")
+  bTex:SetAllPoints()
+  bTex:SetTexture(UI.ART .. "Buttons\\badge-advanced")
+  local bHot = badge:CreateTexture(nil, "HIGHLIGHT")
+  bHot:SetAllPoints()
+  bHot:SetTexture(UI.ART .. "Buttons\\badge-advanced")
+  bHot:SetBlendMode("ADD")
+  bHot:SetAlpha(0.5)
+  local advLive = {}
+  local function advancedLive()
+    local out = {}
+    for _, look in ipairs(ns.ActiveLooks()) do
+      if not look.preset and not shapeOf(look) then out[#out + 1] = look end
+    end
+    return out
+  end
+  badge:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(L["SP_ADV_BADGE"], 1, 1, 1)
+    for _, look in ipairs(advLive) do
+      GameTooltip:AddLine(lookLabel(look), 0.25, 1, 0.25)
+      GameTooltip:AddLine("   " .. whyAdvanced(look), 0.62, 0.71, 1, true)
+    end
+    GameTooltip:AddLine(L["SP_ADV_BADGE_CLICK"], 0.6, 0.6, 0.6)
+    GameTooltip:Show()
+  end)
+  badge:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  badge:SetScript("OnClick", function()
+    if advLive[1] and hooks.openAdvanced then ns.Safe(hooks.openAdvanced, "open advanced", advLive[1]) end
+  end)
+  badge.Refresh = function()
+    advLive = (ns.cfg.enabled and advancedLive()) or {}
+    badge:SetShown(#advLive > 0)
+  end
+  badge:Hide()
+
+  -- Strength here (D2, Siveon's idea; Dukul: option A): "Strength  < +10% >" at the right end of
+  -- the "In effect" line while a preset is on (the presets' names in the hover). < > (the sliders'
+  -- arrows, blue and gold) step 5 %; a click on the number turns it into a small input box (only
+  -- while typing: Enter takes it, Esc or clicking away keeps the old value); right-click = 0 %.
+  local P = ns.Presets
+  local str = CreateFrame("Frame", nil, card)
+  str:SetSize(96, 18)
+  -- Level with the "In effect" line: hung from the line above it (the "In effect" text ends at
+  -- this control, so it can't hang from that line itself); the offset is set in Refresh
+  local function placeStr()
+    local _, fh = nowText:GetFont()
+    str:ClearAllPoints()
+    str:SetPoint("TOPRIGHT", subText, "BOTTOMRIGHT", 2, -7 - math.floor(((fh or 10) - 18) / 2 + 0.5))
+  end
+  placeStr()
+  local strUp = UI.StepArrow(str, 1, UI.RING_GOLD)
+  strUp:SetPoint("RIGHT", str, "RIGHT", 0, 0)
+  local strNum = CreateFrame("Button", nil, str)
+  strNum:SetSize(40, 18)
+  strNum:SetPoint("RIGHT", strUp, "LEFT", -1, 0)
+  strNum:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  local strText = strNum:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  strText:SetAllPoints()
+  strText:SetJustifyH("CENTER")
+  UI.HoverBox(strNum, { radius = 4 })
+  local strDown = UI.StepArrow(str, -1, UI.RING_BLUE)
+  strDown:SetPoint("RIGHT", strNum, "LEFT", -1, 0)
+  local strIcon = UI.IconLabel(str, "strength", 16, L["PRE_SCALE"])   -- Dukul's icon in place of the word
+  strIcon:SetPoint("RIGHT", strDown, "LEFT", -5, 0)
+  local strEdit = CreateFrame("EditBox", nil, str, "InputBoxTemplate")
+  strEdit:SetSize(42, 18)
+  strEdit:SetPoint("CENTER", strNum, "CENTER", 3, 0)
+  strEdit:SetAutoFocus(false)
+  strEdit:SetMaxLetters(5)
+  strEdit:SetJustifyH("CENTER")
+  strEdit:Hide()
+  local function pctText(s)
+    local n = P.Pct(s)
+    return (n > 0 and "+" or "") .. n .. "%"
+  end
+  local function setStrength(s) P.SetScale(nil, s) end
+  local function stepBy(d) setStrength((P.Pct(P.Scale()) + d * 100) / 100) end
+  strUp:SetScript("OnClick", function() stepBy(0.05) end)
+  strDown:SetScript("OnClick", function() stepBy(-0.05) end)
+  local function closeEdit()
+    strEdit:ClearFocus()
+    strEdit:Hide()
+    strText:Show()
+  end
+  strNum:SetScript("OnClick", function(_, button)
+    if button == "RightButton" then setStrength(0) return end
+    strText:Hide()
+    strEdit:SetText(tostring(P.Pct(P.Scale())))
+    strEdit:Show()
+    strEdit:SetFocus()
+    strEdit:HighlightText()
+  end)
+  strEdit:SetScript("OnEnterPressed", function(self)
+    local n = tonumber(((self:GetText() or ""):gsub("[%%%s+]", "")))
+    if n then setStrength(n / 100) end
+    closeEdit()
+  end)
+  strEdit:SetScript("OnEscapePressed", closeEdit)
+  strEdit:SetScript("OnEditFocusLost", closeEdit)
+  local strOn = {}
+  local strTip = function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(L["PRE_SCALE"], 1, 1, 1)
+    if strOn[1] then GameTooltip:AddLine(L["TAB_PRESETS"] .. ": " .. table.concat(strOn, ", "), 1, 0.82, 0, true) end
+    GameTooltip:AddLine(L["PRE_SCALE_TIP"], 0.8, 0.8, 0.8, true)
+    GameTooltip:AddLine(L["SP_SCALE_CLICK"], 0.62, 0.71, 1, true)
+    GameTooltip:Show()
+  end
+  strNum:SetScript("OnEnter", strTip)
+  strIcon:HookScript("OnEnter", strTip)
+  strNum:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  str.Refresh = function()
+    local on = {}
+    for _, id in ipairs(ns.PRESET_ORDER or {}) do
+      if P.AllOn() and P.IsOn(id) then on[#on + 1] = L[ns.PRESETS[id].nameKey] end
+    end
+    strOn = on
+    local show = #on > 0 and P.Here() ~= nil and ns.cfg.enabled
+    str:SetShown(show)
+    placeStr()
+    nowText:ClearAllPoints()
+    nowText:SetPoint("TOPLEFT", subText, "BOTTOMLEFT", 0, -7)
+    nowText:SetPoint("RIGHT", show and str or card, show and "LEFT" or "RIGHT", show and -8 or -14, 0)
+    if not show then return end
+    if not strEdit:IsShown() then strText:SetText(pctText(P.Scale())) end
+    local s = P.Scale()
+    if s > 0 then strText:SetTextColor(1, 0.82, 0.3) elseif s < 0 then strText:SetTextColor(0.55, 0.65, 1)
+    else strText:SetTextColor(0.85, 0.85, 0.85) end
+  end
+  str:Hide()
 
   -- Left: which setting ------------------------------------------------------------------------
   local y = -112
-  -- The label column fits the longest label and its help icon (German "Umgebung" ran into it)
-  local labelW = LABEL_W
-  do
-    local m = left:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    for _, k in ipairs({ "SP_PLACE", "SP_TIME", "SP_INSIDE" }) do
-      m:SetText(L[k])
-      labelW = math.max(labelW, math.ceil(m:GetUnboundedStringWidth()) + 3 + 16 + 6)
-    end
-    m:Hide()
-  end
+  -- The rows' names are icons since 1.4.0 (Dukul's art): hover shows the name and what it does, a
+  -- click opens its Help topic (the "?" icons beside the names went with them)
+  local ICON_S = 22
+  local labelW = ICON_S + 10
   local SEG_W = LEFT_W - labelW
-  local function row(label, seg)
-    local l = UI.Label(left, label, "GameFontNormal")
-    l:SetPoint("TOPLEFT", left, "TOPLEFT", 12, y - 5)
+  local function row(key, title, tip, topic, seg)
+    local ic = UI.IconLabel(left, key, ICON_S, title, tip, topic)
+    ic:SetPoint("TOPLEFT", left, "TOPLEFT", 12, y - 1)
     seg:SetPoint("TOPLEFT", left, "TOPLEFT", 12 + labelW, y)
     y = y - ROW_GAP
-    return l
+    return ic
   end
 
   local placeSeg = UI.Segmented(left, SEG_W, {
@@ -435,19 +717,15 @@ function SP.Create(parent, hooks)
       -- A place where you are follows you; only the Your places pick (first button) stays put
       pick({ key = key, time = sel.time, io = sel.io, weather = sel.weather }, (picked and key == sel.key) and "list" or "row")
     end })
-  local function tip(label, topic, title, text)
-    local q = UI.HelpIcon(left, topic, title, text)
-    q:SetPoint("LEFT", label, "RIGHT", 3, 0)
-  end
-  tip(row(L["SP_PLACE"], placeSeg), "wins", L["SP_PLACE"], L["SP_PLACE_TIP"])
+  row("place", L["SP_PLACE"], L["SP_PLACE_TIP"], "wins", placeSeg)
 
   -- Time and Weather share a row (1.3.2, Dukul): the times of day as icons only (names in their
   -- tooltips), then "Weather" and its icons. Both 32 x 32 for the 20 px buttons: Assets/Weather/ui-<kind>
   -- and Assets/Day/ui-<period>-small (placeholders until Dukul's art; the big Day medallions stay for
   -- the Time of day page)
   local GAPX = 12
-  local wLabel = UI.Label(left, L["LE_WEATHER"], "GameFontNormal")
-  local wLabelW = math.ceil(wLabel:GetUnboundedStringWidth()) + 6
+  local wLabel = UI.IconLabel(left, "weather", ICON_S, L["LE_WEATHER"], L["SP_WEATHER_TIP"], "time")
+  local wLabelW = ICON_S + 8
   local HALF_W = math.floor((SEG_W - GAPX - wLabelW) / 2)
   local timeSeg = UI.Segmented(left, HALF_W, {
     items = function()
@@ -465,7 +743,7 @@ function SP.Create(parent, hooks)
       pick({ key = sel.key, time = v, io = sel.io, weather = sel.weather }, picked and "list" or "row")
     end })
   local weatherY = y
-  tip(row(L["SP_TIME"], timeSeg), "time", L["SP_TIME"], L["SP_TIME_TIP"])
+  row("time", L["SP_TIME"], L["SP_TIME_TIP"], "time", timeSeg)
   local WX_NAME = { rain = L["WX_RAIN"], snow = L["WX_SNOW"], sand = L["WX_SAND"], clear = L["WX_CLEAR"] }
   local weatherSeg = UI.Segmented(left, SEG_W - HALF_W - GAPX - wLabelW, {
     items = function()
@@ -483,7 +761,7 @@ function SP.Create(parent, hooks)
       if v == "any" then v = nil end
       pick({ key = sel.key, time = sel.time, io = sel.io, weather = v }, picked and "list" or "row")
     end })
-  wLabel:SetPoint("TOPLEFT", left, "TOPLEFT", 12 + labelW + HALF_W + GAPX, weatherY - 5)
+  wLabel:SetPoint("TOPLEFT", left, "TOPLEFT", 12 + labelW + HALF_W + GAPX, weatherY - 1)
   weatherSeg:SetPoint("TOPLEFT", left, "TOPLEFT", 12 + labelW + HALF_W + GAPX + wLabelW, weatherY)
 
   local ioSeg = UI.Segmented(left, SEG_W, {
@@ -508,7 +786,7 @@ function SP.Create(parent, hooks)
       if v == "any" then v = nil end
       pick({ key = sel.key, time = sel.time, io = v, weather = sel.weather }, picked and "list" or "row")
     end })
-  tip(row(L["SP_INSIDE"], ioSeg), "wins", L["SP_INSIDE"], L["SP_INSIDE_TIP"])
+  row("inside", L["SP_INSIDE"], L["SP_INSIDE_TIP"], "wins", ioSeg)
   refreshRows = function()
     placeSeg:Refresh()
     timeSeg:Refresh()
@@ -542,7 +820,7 @@ function SP.Create(parent, hooks)
   end
   local function sliderOpts(def, lineH)
     local ch = C.byKey[def.key]
-    return { label = ch.label, min = def.min, max = def.max, step = def.step,
+    return { label = ch.label, icon = def.key, labelW = 32, min = def.min, max = def.max, step = def.step,
       from = UI.CHANNEL_GRADIENT[def.key].from, to = UI.CHANNEL_GRADIENT[def.key].to,
       tip = def.tip .. "\n\n" .. L["SP_TIP_CAP"]:format(C.Format(def.key, ch.min), C.Format(def.key, ch.max)),
       -- What you get, as the game's own slider shows it, and under it the change from your baseline
@@ -561,6 +839,13 @@ function SP.Create(parent, hooks)
         if cap then return ORANGE .. L[cap == "max" and "SP_CAP_MAX" or "SP_CAP_MIN"] .. "|r" end
         local t = C.Format(def.key, v)
         if v > 0 then t = "+" .. t end
+        -- A preset's value where you have none of your own: blue (step D; the hint line says whose);
+        -- a wider setting of yours: soft green (1.4.0)
+        local look = current()
+        if not (look and look.values and look.values[def.key] ~= nil) then
+          local h = held()[def.key]
+          if h then return (h[2].preset and PRESET_C or HELD_C) .. "(" .. t .. ")|r" end
+        end
         return "(" .. t .. ")"
       end,
       zero = function()
@@ -570,7 +855,10 @@ function SP.Create(parent, hooks)
       lineH = lineH or SLIDER_GAP,
       get = function()
         local look = current()
-        return look and look.values and tonumber(look.values[def.key]) or 0
+        local v = look and look.values and tonumber(look.values[def.key])
+        if v ~= nil then return v end
+        local h = held()[def.key]   -- else what you get here now (a preset's after headroom)
+        return h and h[1] or 0
       end,
       set = function(v) setValue(def.key, v) end }
   end
@@ -631,7 +919,21 @@ function SP.Create(parent, hooks)
   end)
   reset:SetKind("danger")
   reset:SetPoint("LEFT", actions, "LEFT", 10, 0)
-  UI.Tooltip(reset, L["BTN_RESET"], L["SP_RESET_TIP"])
+  -- Where a preset covers this setting, Reset is "Back to Recommended" (step D): removing yours lets it count
+  reset.hasTip = true
+  reset:HookScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    local pl = heldFrom(true)
+    if pl and not heldFrom(false) then
+      GameTooltip:AddLine(L["SP_BACK_PRESET"]:format(presetName(pl)), 1, 1, 1)
+      GameTooltip:AddLine(L["SP_BACK_PRESET_TIP"]:format(presetName(pl)), 0.8, 0.8, 0.8, true)
+    else
+      GameTooltip:AddLine(L["BTN_RESET"], 1, 1, 1)
+      GameTooltip:AddLine(L["SP_RESET_TIP"], 0.8, 0.8, 0.8, true)
+    end
+    GameTooltip:Show()
+  end)
+  reset:HookScript("OnLeave", function() GameTooltip:Hide() end)
   -- Mini panel (Dukul): the window steps aside for a small panel with only the sliders, so the
   -- whole screen shows the change. Back (or closing it) brings the window back.
   local mini, miniSliders, miniTitle, miniHint = nil, {}, nil, nil
@@ -643,7 +945,10 @@ function SP.Create(parent, hooks)
     for _, sl in ipairs(miniSliders) do sl:Refresh() end
     local look = current()
     local env = S.Snapshot()
-    if not look then miniHint:SetText(GREY .. L["SP_MINI_NOTHING"] .. "|r")
+    local own, pl = heldFrom(false), heldFrom(true)
+    if not look and own then miniHint:SetText(HELD_C .. L["SP_HINT_HELD"]:format(lookLabel(own)) .. "|r")
+    elseif not look and pl then miniHint:SetText(PRESET_C .. L["SP_HINT_PRESET"]:format(presetName(pl)) .. "|r")
+    elseif not look then miniHint:SetText(GREY .. L["SP_MINI_NOTHING"] .. "|r")
     elseif wins(look, env) then miniHint:SetText(GREEN .. L["SP_IN_EFFECT_HERE"] .. "|r")
     else miniHint:SetText(GREY .. L["SP_MINI_NOT"] .. "|r") end
   end
@@ -759,6 +1064,9 @@ function SP.Create(parent, hooks)
     refreshMini()
   end
   SP.OpenMiniHere = function() openMini(true) end
+  SP.PickPlace = function(sh) pick(sh, "list") end   -- Advanced Places' right-click Open in Simple mode (1.4.0)
+  SP.MiniShown = function() return mini and mini:IsShown() end
+  SP.CloseMini = function() if mini then mini:FadeHide() end end
   local miniBtn = UI.Button(actions, L["SP_MINI"], 104, function() openMini(false) end)
   miniBtn:SetPoint("LEFT", reset, "RIGHT", 8, 0)
   UI.Tooltip(miniBtn, L["SP_MINI"], L["SP_MINI_TIP"])
@@ -823,7 +1131,10 @@ function SP.Create(parent, hooks)
   local import = UI.Button(right, L["BTN_IMPORT"], 90, function()
     ns.Share.ImportDialog(function() evaluate() refresh(true) end)
   end)
-  import:SetPoint("TOPRIGHT", right, "TOPRIGHT", -16, -16)
+  -- On the title's line, centred on it (Dukul, 1.4.0: it hung lower and covered the German line
+  -- under the title), so the line under it has the whole width
+  local th = head:GetStringHeight() or 18
+  import:SetPoint("TOPRIGHT", right, "TOPRIGHT", -16, -14 - math.floor((th - import:GetHeight()) / 2 + 0.5))
   UI.Tooltip(import, L["BTN_IMPORT"], L["SP_IMPORT_TIP"])
   local headHelp = UI.HelpIcon(right, "start", L["SP_YOUR_PLACES"], L["SP_YOUR_PLACES_TIP"])
   headHelp:SetPoint("LEFT", head, "RIGHT", 6, 0)
@@ -856,7 +1167,7 @@ function SP.Create(parent, hooks)
 
   local function removeMenu(owner, look)
     if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
-    MenuUtil.CreateContextMenu(owner, function(_, root)
+    UI.ContextMenu(owner, function(_, root)
       root:CreateTitle(lookLabel(look))
       -- The same clipboard as the Look editor's Copy / Paste values (ns.valueClip)
       root:CreateButton(L["COPY_VALUES"], function() copyValues(look) end)
@@ -912,12 +1223,8 @@ function SP.Create(parent, hooks)
     if e.divider then r.data = nil return end
     if not r.name then
       r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-      r.sel = r:CreateTexture(nil, "BACKGROUND", nil, 2)
-      r.sel:SetAllPoints()
-      UI.Gradient(r.sel, "HORIZONTAL", { 1, 0.82, 0, 0.28 }, { 1, 0.82, 0, 0.04 })
-      local hl = r:CreateTexture(nil, "HIGHLIGHT")
-      hl:SetAllPoints()
-      hl:SetColorTexture(1, 1, 1, 0.07)
+      r.sel = UI.SelBox(r, { color = { 1, 0.82, 0, 0.28 }, right = { 1, 0.82, 0, 0.04 } })
+      UI.HoverBox(r)
       r.dot = r:CreateTexture(nil, "ARTWORK")
       r.dot:SetSize(9, 9)
       r.dot:SetPoint("TOPLEFT", r, "TOPLEFT", 7, -9)
@@ -993,7 +1300,7 @@ function SP.Create(parent, hooks)
 
   local function refreshList()
     local live = {}
-    for _, look in pairs(D.state.source or {}) do live[look] = true end
+    for _, look in ipairs(ns.ActiveLooks()) do live[look] = true end
     local rows = {}
     local function hit(label) return query == "" or label:find(query, 1, true) ~= nil end
     for _, look in ipairs(R.ActiveStyle().looks) do
@@ -1038,11 +1345,14 @@ function SP.Create(parent, hooks)
 
   -- Refresh ------------------------------------------------------------------------------------
   local function refreshCard(env)
-    placeText:SetText((env.instance and env.instanceName) or env.zoneName or "?")
+    local main, zone = ns.HereParts()
+    UI.SetPlaceTitle(placeText, zoneText, main, zone, math.max(200, (card:GetWidth() or 0) - 14 - 46))   -- 46: the Advanced badge
     local parts = {}
     if not env.instance then
-      if env.sub then parts[#parts + 1] = env.sub end
-      parts[#parts + 1] = env.indoors and L["INDOORS"] or L["OUTDOORS"]
+      local icon, word = "outside", L["OUTDOORS"]
+      if env.underwater then icon, word = "underwater", L["UNDERWATER"]   -- while you dive (Dukul, 1.4.0)
+      elseif env.indoors then icon, word = "inside-icon", L["INDOORS"] end
+      parts[#parts + 1] = UI.IconText(icon, 1, 0.82, 0, 16) .. " " .. word
     end
     parts[#parts + 1] = "|T" .. UI.ART .. "Day\\ui-" .. env.period .. "-small:16|t " .. PERIOD_NAME[env.period] ..
       " " .. ns.FormatHour(env.hour, env.min)
@@ -1056,22 +1366,18 @@ function SP.Create(parent, hooks)
       nowText:SetText("|cffff4040" .. L["SP_OFF"] .. "|r")
       return
     end
-    local names, seen = {}, {}
-    for _, ch in ipairs(C.list) do
-      local look = D.state.source and D.state.source[ch.key]
-      if look and not seen[look] then
-        seen[look] = true
-        names[#names + 1] = lookLabel(look)
-      end
-    end
-    if #names == 0 then nowText:SetText(L["SP_IN_EFFECT"]:format(GREY .. L["SP_NORMAL"] .. "|r"))
-    else nowText:SetText(L["SP_IN_EFFECT"]:format(GREEN .. table.concat(names, ", ") .. "|r")) end
+    local t = ns.LooksText(0.25, 1, 0.25)
+    if t == "" then nowText:SetText(L["SP_IN_EFFECT"]:format(GREY .. L["SP_NORMAL"] .. "|r"))
+    else nowText:SetText(L["SP_IN_EFFECT"]:format(GREEN .. t .. "|r")) end
   end
 
   local function refreshHint(env)
     local look = current()
     if not look then
-      hint:SetText(GREY .. L["SP_HINT_NOTHING"] .. "|r")
+      local own, pl = heldFrom(false), heldFrom(true)
+      if own then hint:SetText(HELD_C .. L["SP_HINT_HELD"]:format(lookLabel(own)) .. "|r")
+      elseif pl then hint:SetText(PRESET_C .. L["SP_HINT_PRESET"]:format(presetName(pl)) .. "|r")
+      else hint:SetText(GREY .. L["SP_HINT_NOTHING"] .. "|r") end
       return
     end
     local won, matches = wins(look, env)
@@ -1090,6 +1396,8 @@ function SP.Create(parent, hooks)
     if not f:IsVisible() then return end
     local env = D.state.env or S.Snapshot()
     refreshCard(env)
+    badge.Refresh()
+    str.Refresh()
     if full then
       placeSeg:Refresh()
       timeSeg:Refresh()
@@ -1148,6 +1456,7 @@ function SP.Create(parent, hooks)
     refresh(true)
   end)
   ns.Listen("MODE", function() if f:IsVisible() then refresh(true) end end)
+  ns.Listen("PRESETS", function() if f:IsVisible() then refresh(true) end end)   -- the sliders' preset values
 
   return f
 end
