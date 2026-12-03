@@ -33,7 +33,7 @@ for _, it in ipairs(ITYPES) do ITYPE_NAME[it.key] = it.name end
 -- menu lists them all, visited or not). Names come from the game in the player's language
 -- (GetRealZoneText(id), probed: 36 = "Deadmines"); an ID the client does not know is left out.
 -- Forever's own instances by their instance map IDs (Dukul's list and probes, 2026-12-03); the ones
--- with no known ID yet (Barrow Deeps, Hyjal Summit) join the menu once visited (db.places[...].itype). Raids of a later phase
+-- with no known ID yet (Barrow Deeps; Battle for Gilneas 3005 is not out) join the menu once visited (db.places[...].itype). Raids of a later phase
 -- (Molten Core 409, Blackwing Lair 469, Zul'Gurub 309, AQ 509 / 531, Naxxramas 533) are left out until
 -- they open (Dukul): visiting one adds it the same way.
 local INSTANCES = {
@@ -41,7 +41,7 @@ local INSTANCES = {
             2970, 3039, 2994, 2974, 3001,   -- Drowned City, Krol'dok, Alcaz Prison, Blackmaw Hold, Shaper's Terrace
             2999, 2959, 2998, 3065 },   -- Ruins of Lordaeron, City of Dalaran, Excavation Site: Wetlands,
                                         -- The Hall of Thanes (Dukul's probes, GetRealZoneText 2900-3200)
-  raid = { 249 },   -- Onyxia's Lair (opens 9 Dec)
+  raid = { 249, 2995 },   -- Onyxia's Lair, Hyjal Crater (= Hyjal Summit, Dukul; both open 9 Dec)
   pvp = { 489, 529, 30, 2997, 2996 },   -- + Darkspear Islands, Warsong Gulch (Winter)
 }
 local INST_KIND = {}
