@@ -38,7 +38,6 @@ local TIMES = { { "any", L["LE_ANY"] }, { "dawn", L["PERIOD_DAWN"] }, { "day", L
                 { "night", L["PERIOD_NIGHT"] }, { "custom", L["LE_CUSTOM"] } }
 local ITYPES = { "itype:party", "itype:raid", "itype:pvp", "itype:arena", "itype:scenario" }
 local KIND_LABEL = { sub = L["KIND_SUB"], zone = L["KIND_ZONE"], instance = L["KIND_INSTANCE"] }
-local KIND_LOWER = { zone = L["LE_IN_ZONE"], instance = L["LE_IN_INSTANCE"] }
 
 -- Helpers ----------------------------------------------------------------------------------------
 local deepCopy = UI.DeepCopy
@@ -151,12 +150,15 @@ local function customString(h1, m1, h2, m2)
 end
 
 -- "Raven Hill (Duskwood)", "Duskwood (zone)", "The Deadmines (instance)", "All dungeons".
+-- The kind of place as an icon before the name (1.4.1, Dukul), gold as in the Presets list; so no
+-- "(zone)" after it. A part of a zone still names its zone.
 local function whereLabel(key)
   local P = ns.PlaceUI
   local k = P.kindOf(key)
-  if k == "itype" then return P.placeName(key) end
-  if k == "sub" then return P.placeName(key) .. GREY .. "  (" .. P.zoneName(P.zoneKeyOf(key)) .. ")|r" end
-  return P.placeName(key) .. GREY .. "  (" .. (KIND_LOWER[k] or "?") .. ")|r"
+  local icon = P.placeIcon(key)
+  icon = icon ~= "" and (icon .. " ") or ""
+  if k == "sub" then return icon .. P.placeName(key) .. GREY .. "  (" .. P.zoneName(P.zoneKeyOf(key)) .. ")|r" end
+  return icon .. P.placeName(key)
 end
 
 -- Create -----------------------------------------------------------------------------------------
@@ -682,11 +684,40 @@ function E.Create(parent, hooks)
     end)
   end)
   addHere:SetPoint("TOPLEFT", wArea, "BOTTOMLEFT", 0, -6)
-  local addType = UI.Button(col1, L["LE_ADD_TYPE"], 150, function(self)
+  -- Add instance (1.4.1, Dukul): the instance types, then every dungeon, raid and battleground (the
+  -- classic ones by ID, Forever's once visited), each kind in its own submenu, by name
+  local addType = UI.Button(col1, L["LE_ADD_INSTANCE"], 150, function(self)
     if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
+    local PU = ns.PlaceUI
     UI.ContextMenu(self, function(_, root)
       for _, key in ipairs(ITYPES) do
-        root:CreateButton(ns.PlaceUI.placeName(key), function() addWhere(key) end)
+        root:CreateButton(PU.placeIcon(key) .. " " .. PU.placeName(key), function() addWhere(key) end)
+      end
+      root:CreateDivider()
+      local lists = { party = {}, raid = {}, pvp = {} }
+      local seen = {}
+      for kind, ids in pairs(PU.INSTANCES) do
+        for _, id in ipairs(ids) do
+          local name = PU.instanceName(id)
+          if name then
+            lists[kind][#lists[kind] + 1] = { key = "instance:" .. id, name = name }
+            seen["instance:" .. id] = true
+          end
+        end
+      end
+      for key in pairs(ns.db.places or {}) do
+        local kind = key:match("^instance:%d+$") and PU.instanceKind(key)
+        if kind and lists[kind] and not seen[key] then
+          lists[kind][#lists[kind] + 1] = { key = key, name = PU.placeName(key) }
+        end
+      end
+      for _, kind in ipairs({ "party", "raid", "pvp" }) do
+        local list = lists[kind]
+        table.sort(list, function(a, b) return a.name < b.name end)
+        if #list > 0 then
+          local sub = root:CreateButton(PU.placeIcon("itype:" .. kind) .. " " .. L["LE_INST_" .. kind:upper()])
+          for _, it in ipairs(list) do sub:CreateButton(it.name, function() addWhere(it.key) end) end
+        end
       end
     end)
   end)

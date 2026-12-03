@@ -29,6 +29,40 @@ local ITYPES = {
 local ITYPE_NAME = {}
 for _, it in ipairs(ITYPES) do ITYPE_NAME[it.key] = it.name end
 
+-- Every classic dungeon, raid and battleground by instance ID (1.4.1, Dukul: the editor's Add instance
+-- menu lists them all, visited or not). Names come from the game in the player's language
+-- (GetRealZoneText(id), probed: 36 = "Deadmines"); an ID the client does not know is left out.
+-- Forever's own instances join the menu once visited (db.places[...].itype).
+local INSTANCES = {
+  party = { 389, 43, 36, 33, 48, 34, 90, 47, 189, 129, 70, 209, 349, 109, 230, 229, 429, 329, 289 },
+  raid = { 409, 249, 469, 309, 509, 531, 533 },
+  pvp = { 489, 529, 30 },
+}
+local INST_KIND = {}
+for kind, list in pairs(INSTANCES) do for _, id in ipairs(list) do INST_KIND[id] = kind end end
+local function instanceName(id)
+  local n = GetRealZoneText and GetRealZoneText(tonumber(id) or 0)
+  return (n and n ~= "") and n or nil
+end
+-- party / raid / pvp for "instance:<id>", from the list or what was seen there; nil when unknown
+local function instanceKind(key)
+  local id = tonumber(key:match("^instance:(%d+)$") or "")
+  if not id then return nil end
+  local p = ns.db and ns.db.places and ns.db.places[key]
+  return INST_KIND[id] or (p and p.itype)
+end
+-- The icon for a kind of place (Dukul's art): zone, part of a zone (the zone's icon until there is one
+-- of its own), an instance or instance type by its kind. "" for none.
+local ITYPE_ICON = { party = "dungeon", raid = "raid", pvp = "battleground", arena = "dungeon", scenario = "dungeon" }   --noloc
+local function placeIcon(key, r, g, b, size)
+  local kind, rest = key:match("^(%a+):(.+)$")
+  local icon
+  if kind == "zone" or kind == "sub" then icon = "zone"   --noloc
+  elseif kind == "itype" then icon = ITYPE_ICON[rest]
+  elseif kind == "instance" then icon = ITYPE_ICON[instanceKind(key) or "party"] end   --noloc
+  return icon and UI.IconText(icon, r or 1, g or 0.82, b or 0, size or 14) or ""
+end
+
 local KIND_TEXT = { sub = L["KIND_SUB"], zone = L["KIND_ZONE"], instance = L["KIND_INSTANCE"], itype = L["KIND_ITYPE"] }
 
 -- Everywhere (1.3.2, Dukul): the Looks with no place on (weather only, night only, ...) get a row of
@@ -75,6 +109,8 @@ local function placeName(key)
   if ITYPE_NAME[key] then return ITYPE_NAME[key] end
   local p = ns.db.places[key]
   if p and p.name then return p.name end
+  local iid = key:match("^instance:(%d+)$")   -- not visited yet (1.4.1, Add instance): the game's name
+  if iid and instanceName(iid) then return instanceName(iid) end
   local _, sub = subParts(key)
   if sub then return sub end
   -- A zone not visited yet (the starter Style, an import): the game's map name
@@ -281,7 +317,8 @@ local function detailText(look, key)
 end
 
 -- Shared with the Look editor
-ns.PlaceUI = { kindOf = kindOf, placeName = placeName, zoneName = zoneName, zoneKeyOf = zoneKeyOf, liveSets = liveSets }
+ns.PlaceUI = { kindOf = kindOf, placeName = placeName, zoneName = zoneName, zoneKeyOf = zoneKeyOf, liveSets = liveSets,
+                INSTANCES = INSTANCES, instanceName = instanceName, instanceKind = instanceKind, placeIcon = placeIcon }
 
 local function changed(why)
   D.ClearHolds()

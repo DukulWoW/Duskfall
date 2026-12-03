@@ -323,6 +323,7 @@ function S.Discover(env)
       end
       p.name = S.PlaceName(kind, env) or p.name
       if kind == "sub" then p.zoneName = env.zoneName end
+      if kind == "instance" then p.itype = env.itype end   -- party / raid / pvp (1.4.1: its icon, Add instance)
       p.last = now
     end
   end
