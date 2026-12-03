@@ -214,7 +214,7 @@ local function whenWords(look)
 end
 
 -- The live row's tag (Dukul, 1.4.0): which of the place's Looks is in effect, as its conditions
--- ("indoors", "night, outdoors"), best-ranked first, "+1" for each more. "" when none applies.
+-- (icons, the words are in the row's hover), best-ranked first, "+1" for each more. "" when none applies.
 local function liveTag(key)
   local active = liveSets()
   local first, more, seen = nil, 0, {}
@@ -231,10 +231,14 @@ local function liveTag(key)
   if not first then return "" end
   local parts = {}
   for _, s in ipairs(first.when or {}) do
-    if s:sub(1, 1) ~= "~" then parts[#parts + 1] = whenText(s) end
+    if s:sub(1, 1) ~= "~" then
+      local t = whenIcon(s)
+      if not t:find("|", 1, true) then t = GREY .. t .. "|r" end   -- a word: what has no icon
+      parts[#parts + 1] = t
+    end
   end
-  local tag = table.concat(parts, ", ")
-  if more > 0 then tag = (tag ~= "" and (tag .. " ") or "") .. "+" .. more end
+  local tag = table.concat(parts, " ")
+  if more > 0 then tag = (tag ~= "" and (tag .. " ") or "") .. GREY .. "+" .. more .. "|r" end
   return tag
 end
 
@@ -631,6 +635,9 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
             else
               GameTooltip:AddLine(name, 0.8, 0.8, 0.8)
             end
+            -- An Advanced setting's name does not say its conditions, so the icons in words
+            local words = not (SP and SP.IsSimple and SP.IsSimple(look)) and whenWords(look) or ""
+            if words ~= "" then GameTooltip:AddLine("   " .. words, 0.6, 0.6, 0.6, true) end
           end
         end
         if not d.fixed then GameTooltip:AddLine(L["PL_FORGET_TIP"], 0.6, 0.6, 0.6) end
@@ -668,7 +675,7 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
     else
       row.name:SetFontObject("GameFontHighlightSmall")
       local tag = (e.live and e.pinned) and liveTag(e.key) or ""
-      if tag ~= "" then tag = "  " .. GREY .. tag .. "|r" end   -- cut first when the row is narrow
+      if tag ~= "" then tag = "  " .. tag end   -- cut first when the row is narrow
       if e.n > 0 then row.name:SetText(e.name .. tag) else row.name:SetText(GREY .. e.name .. "|r") end
       if e.n > 0 then
         if e.live then row.count:SetText("|cff40ff40(" .. e.n .. ")|r")

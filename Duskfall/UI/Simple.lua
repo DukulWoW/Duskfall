@@ -165,6 +165,7 @@ local function lookLabel(look)
   return look.name or "?"
 end
 
+function SP.IsSimple(look) return shapeOf(look) ~= nil end   -- its label says its conditions too
 SP.LookLabel = lookLabel   -- the Characters page names a Look as the places list does
 
 -- A name the player typed (Advanced editor): kept as it is, never turned into icons
