@@ -1020,6 +1020,7 @@ L["PN_140_11"] = "Cambiar entre sencillo y avanzado mantiene la pestaña abierta
 L["PN_140_14"] = "Intensidad aquí: un control (pestaña Ajustes predefinidos) o < > (recuadro del lugar en modo sencillo) para cuánto de los predefinidos recibes en la zona o instancia donde estás, de -100% a +100%."
 L["PN_140_16"] = "Los dibujos de la pestaña Estilos tienen barras y huecos uniformes a cualquier escala de interfaz."
 L["PN_140_25"] = "El lugar donde estás nombra primero la parte y luego la zona. El indicador de estado y el cuadro del lugar muestran iconos para la hora, el clima e interior o exterior en vez de nombres largos; pasa el ratón para ver cada ajuste activo y lo que cambia."
+L["PN_140_26"] = "Las posadas y otros edificios cuyo nombre solo muestra el minimapa ahora son lugares propios."
 L["PN_133_03"] = "Ajustes > Valores de referencia muestra los nuevos valores en cuanto los guardas en la calibración o cambias tus valores de referencia de otra forma."
 L["PN_130_04"] = "Duskfall también está disponible en español, coreano, japonés y ucraniano. El japonés y el ucraniano (el juego no tiene cliente en esos idiomas) se eligen en los Ajustes."
 L["PN_130_06"] = "Claridad: el contraste sube con la luz, para que una pantalla más clara siga nítida en lugar de gris. Un control por estilo (pestaña Estilos); los estilos nuevos empiezan en la mitad."

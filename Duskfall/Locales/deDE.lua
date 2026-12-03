@@ -1020,6 +1020,7 @@ L["PN_140_11"] = "Der Wechsel zwischen einfach und erweitert bleibt auf dem geö
 L["PN_140_14"] = "Stärke hier: ein Regler (Tab Voreinstellungen) oder < > (Ortsfeld im einfachen Modus) dafür, wie viel der Voreinstellungen du in der Zone oder Instanz bekommst, in der du stehst, -100% bis +100%."
 L["PN_140_16"] = "Die Zeichnungen im Tab Stile haben bei jeder UI-Skalierung gleichmäßige Balken und Abstände."
 L["PN_140_25"] = "Wo du bist, nennt zuerst den Teil, dann die Zone. Die Statusanzeige und das Ortsfeld zeigen Symbole für Tageszeit, Wetter und drinnen oder draußen statt langer Namen; fahre mit der Maus darüber für jede wirksame Einstellung und was sie ändert."
+L["PN_140_26"] = "Gasthäuser und andere Gebäude, deren Namen nur die Minikarte zeigt, sind jetzt eigene Orte."
 L["PN_133_03"] = "Einstellungen > Ausgangswerte zeigt die neuen Werte, sobald du sie in der Kalibrierung speicherst oder deine Ausgangswerte auf andere Weise änderst."
 L["PN_130_04"] = "Duskfall spricht jetzt auch Spanisch, Koreanisch, Japanisch und Ukrainisch. Japanisch und Ukrainisch (dafür gibt es keinen Spielclient) wählst du in den Einstellungen."
 L["PN_130_06"] = "Klarheit: Der Kontrast steigt mit dem Licht, damit ein helleres Bild klar bleibt statt grau. Ein Regler pro Stil (Reiter Stile); neue Stile beginnen bei der Hälfte."

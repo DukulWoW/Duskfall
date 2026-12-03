@@ -3,7 +3,7 @@
 --
 -- Where (any one must match; no active Where = everywhere):
 --   "zone:<mapID>"            zone-level map, or the best map itself
---   "sub:<mapID>:<name>"      that zone + GetSubZoneText() (client language)
+--   "sub:<mapID>:<name>"      that zone + GetSubZoneText(), or the minimap's name for a building without one (client language)
 --   "instance:<instanceID>"   select(8, GetInstanceInfo())
 --   "itype:<party|raid|pvp|arena|scenario>"
 -- When (all must match):
@@ -113,6 +113,14 @@ function S.Snapshot()
   env.zoneName = mapName(env.zone) or GetRealZoneText()
   local sub = GetSubZoneText()
   if sub and sub ~= "" and not sameName(sub, env.zoneName) and not sameName(sub, GetZoneText()) then env.sub = sub end
+  -- Some buildings have a name only on the minimap (1.4.0, Dukul's probe: in Lion's Pride Inn the subzone
+  -- is "", while the minimap, GetZoneText and GetRealZoneText all say "Lion's Pride Inn"). So with no
+  -- subzone, indoors and not in an instance, the minimap's name is the part; compared with the map's
+  -- own zone name only. Indoors only: at a zone's edge the text can be the next zone's name.
+  if (not sub or sub == "") and not env.instance and env.zone and IsIndoors() and GetMinimapZoneText then
+    local mini = GetMinimapZoneText()
+    if mini and mini ~= "" and not sameName(mini, env.zoneName) then env.sub = mini end
+  end
   env.indoors = (IsIndoors() or UNDERGROUND[best or 0] or UNDERGROUND[env.zone or 0]) and true or false
   env.resting = IsResting() and true or false
   env.combat = ns.inCombat and true or false

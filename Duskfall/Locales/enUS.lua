@@ -1160,6 +1160,7 @@ L["PN_140_22"] = "The welcome shows the screen values Duskfall starts from (hove
 L["PN_140_23"] = "On a Mac, the HDR tab and Help name the Mac's display settings for HDR."
 L["PN_140_24"] = "Everything you can click shows it under the mouse: switches glow, sliders light up, the search box gets a gold edge, and list rows light up with rounded corners like the rest of the window. Delete on a setting in Advanced Places is an icon that shows under the mouse."
 L["PN_140_25"] = "Where you are reads the part first, then its zone: Fargodeep Mine, Elwynn Forest. The status display and the place box show icons for the time of day, weather and indoors or outdoors instead of long names; hover them for every setting in effect and what it changes."
+L["PN_140_26"] = "Inns and other buildings whose name only the minimap shows (Lion's Pride Inn) are places of their own now."
 L["PN_133_03"] = "Settings > Baseline shows the new values as soon as you save them in Calibrate, or change your baseline any other way."
 L["PN_130_04"] = "Duskfall speaks Spanish, Korean, Japanese and Ukrainian too. Japanese and Ukrainian (the game has no client for them) are picked in Settings."
 L["PN_130_06"] = "Clarity: Contrast rises with the light, so a brighter screen stays crisp instead of grey. One slider per Style (Styles tab); new Styles start at half."

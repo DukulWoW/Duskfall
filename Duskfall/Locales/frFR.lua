@@ -1020,6 +1020,7 @@ L["PN_140_11"] = "Passer de simple à avancé garde l'onglet ouvert (il sautait 
 L["PN_140_14"] = "Intensité ici : un curseur (onglet Préréglages) ou < > (cadre du lieu en mode simple) pour la part des préréglages reçue dans la zone ou l'instance où vous êtes, de -100% à +100%."
 L["PN_140_16"] = "Les dessins de l'onglet Styles ont des barres et des écarts réguliers à toute échelle d'interface."
 L["PN_140_25"] = "L’endroit où vous êtes commence par la partie, puis la zone. L’affichage d’état et le cadre du lieu montrent des icônes pour l’heure, la météo et l’intérieur ou l’extérieur au lieu de longs noms ; survolez-les pour voir chaque réglage actif et ce qu’il change."
+L["PN_140_26"] = "Les auberges et autres bâtiments dont seule la minicarte affiche le nom sont maintenant des lieux à part entière."
 L["PN_133_03"] = "Paramètres > Référence affiche les nouvelles valeurs dès que vous les enregistrez dans l’étalonnage, ou que vous changez votre référence d’une autre façon."
 L["PN_130_04"] = "Duskfall parle aussi espagnol, coréen, japonais et ukrainien. Le japonais et l’ukrainien (le jeu n’a pas de client dans ces langues) se choisissent dans les Paramètres."
 L["PN_130_06"] = "Clarté : le contraste monte avec la lumière, pour qu’une image plus claire reste nette au lieu de grise. Un curseur par style (onglet Styles) ; les nouveaux styles commencent à la moitié."
