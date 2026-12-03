@@ -537,7 +537,12 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
       local on = P.RowOn(id, look.key) and gOn
       -- Made your own (Dukul): grey, "replaced by yours", no switch or copy icon while your copy exists
       row.owned = P.OwnedBy(look) ~= nil
-      row.sw:SetLabel((on and not row.owned) and look.label or ("|cff9d9d9d" .. look.label .. "|r"))
+      -- Night, Indoors...: the condition's icon before the word, as on the Here now card (Dukul)
+      local lit = on and not row.owned
+      local shade = lit and 0.85 or 0.5
+      local _, icons = ns.SimplePlaces.Parts(look, shade, shade, shade)
+      local text = (icons ~= "" and (icons .. " ") or "") .. look.label
+      row.sw:SetLabel(lit and text or ("|cff9d9d9d" .. text .. "|r"))
       row.sw:SetChecked(on, true)
       row.sw:SetEnabled(not row.owned and gOn)   -- a part that is off: its rows greyed, not hidden
       row.own:SetAlpha(0)

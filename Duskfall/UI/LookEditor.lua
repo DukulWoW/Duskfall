@@ -22,7 +22,7 @@ local GREY = "|cff9d9d9d"
 
 -- Icon file per row (Assets/Icons, Dukul, 1.4.0), before the word
 local FLAG_ICON = { indoors = "inside-icon", combat = "in-combat" }
-local function iconLabel(key, text) return UI.IconText(key, 1, 0.82, 0, 14) .. " " .. text end
+local function iconLabel(key, text) return UI.IconText(key, 1, 0.82, 0, 18) .. " " .. text end
 local FLAGS = {
   { "indoors", L["INDOORS"] }, { "resting", L["LE_RESTING"] }, { "combat", L["LE_COMBAT"] }, { "mounted", L["LE_MOUNTED"] },
   { "swimming", L["LE_SWIMMING"] }, { "underwater", L["UNDERWATER"] }, { "ghost", L["LE_GHOST"] },
@@ -732,21 +732,23 @@ function E.Create(parent, hooks)
 
   -- Rows (1.3.2: Torch and Weather added, rows 2 px tighter so "Here now" still fits the card):
   -- 0-3 the yes / no switches (Torch beside Ghost), 4 Weather | Time, 5 custom time, 6 Here now
-  local DD_W, DD_STEP = 160, 46
+  -- Bigger labels and icons, and more air between the rows while the custom hours are hidden (1.4.0,
+  -- Dukul): DD_AIR apart then, DD_STEP with the custom row; Here now never moves
+  local DD_W, DD_STEP, DD_AIR, DD_Y = 166, 50, 60, -26
   local whenDD = {}   -- row ("indoors", ..., "time", "weather") -> its dropdown (now dots, red edges)
   for i, f in ipairs(FLAGS) do
     local c = (i - 1) % 2
     local r = math.floor((i - 1) / 2)
-    local dd = add(UI.Dropdown(col2, DD_W, { label = iconLabel(FLAG_ICON[f[1]] or f[1], f[2]), tipTitle = f[2], items = ANY_YES_NO,
+    local dd = add(UI.Dropdown(col2, DD_W, { label = iconLabel(FLAG_ICON[f[1]] or f[1], f[2]), tipTitle = f[2], big = true, items = ANY_YES_NO,
       tip = (f[1] == "indoors") and L["LE_INDOORS_TIP"] or f[3],
       get = function() return flagState(look, f[1]) end,
       set = function(v) setFlag(look, f[1], v) apply() end }))
-    dd:SetPoint("TOPLEFT", col2, "TOPLEFT", c * (DD_W + 20), -24 - r * DD_STEP)
+    dd.col, dd.row = c, r   -- placed by layoutWhen
     whenDD[f[1]] = dd
   end
 
   local custom
-  local timeDD = add(UI.Dropdown(col2, DD_W, { label = iconLabel("time", L["SP_TIME"]), tipTitle = L["SP_TIME"],
+  local timeDD = add(UI.Dropdown(col2, DD_W, { label = iconLabel("time", L["SP_TIME"]), tipTitle = L["SP_TIME"], big = true,
     tip = L["LE_TIME_TIP"],
     items = function()
       local list = {}
@@ -764,18 +766,26 @@ function E.Create(parent, hooks)
       custom:Refresh()
       apply()
     end }))
-  timeDD:SetPoint("TOPLEFT", col2, "TOPLEFT", DD_W + 20, -24 - 4 * DD_STEP)
+  timeDD.col, timeDD.row = 1, 4
   whenDD.time = timeDD
 
-  local weatherDD = add(UI.Dropdown(col2, DD_W, { label = iconLabel("weather", L["LE_WEATHER"]), tipTitle = L["LE_WEATHER"], tip = L["LE_WEATHER_TIP"], items = WEATHERS,
+  local weatherDD = add(UI.Dropdown(col2, DD_W, { label = iconLabel("weather", L["LE_WEATHER"]), tipTitle = L["LE_WEATHER"], big = true, tip = L["LE_WEATHER_TIP"], items = WEATHERS,
     get = function() return weatherState(look) end,
     set = function(v) setWeather(look, v) apply() end }))
-  weatherDD:SetPoint("TOPLEFT", col2, "TOPLEFT", 0, -24 - 4 * DD_STEP)
+  weatherDD.col, weatherDD.row = 0, 4
   whenDD.weather = weatherDD
+  local function layoutWhen(withCustom)
+    local step = withCustom and DD_STEP or DD_AIR
+    for _, dd in pairs(whenDD) do
+      dd:ClearAllPoints()
+      dd:SetPoint("TOPLEFT", col2, "TOPLEFT", dd.col * (DD_W + 20), DD_Y - dd.row * step)
+    end
+  end
+  layoutWhen(false)
 
   -- Custom From / To: hour + minute, as BNB's alarm picker
   custom = CreateFrame("Frame", nil, col2)
-  custom:SetPoint("TOPLEFT", col2, "TOPLEFT", 0, -24 - 5 * DD_STEP)
+  custom:SetPoint("TOPLEFT", col2, "TOPLEFT", 0, DD_Y - 5 * DD_STEP)
   custom:SetSize(COL_W, UI.DROPDOWN_H)
   local HOURS, MINS = {}, {}
   local function hourItems()
@@ -812,13 +822,14 @@ function E.Create(parent, hooks)
   function custom:Refresh()
     local on = timeState(look) == "custom"
     self:SetShown(on)
+    layoutWhen(on)
     if on then for _, p in ipairs(pickers) do p:Refresh() end end
   end
   add(custom)
 
   -- What the Look does where you stand
   local nowHead = UI.Header(col2, L["LE_HERE_NOW"])
-  nowHead:SetPoint("TOPLEFT", col2, "TOPLEFT", 0, -24 - 6 * DD_STEP - 8 - 22)   -- with the taller card
+  nowHead:SetPoint("TOPLEFT", col2, "TOPLEFT", 0, DD_Y - 6 * DD_STEP - 8)   -- under the custom hours row
   local nowText = UI.Label(col2, "", "GameFontHighlight")
   nowText:SetPoint("TOPLEFT", nowHead, "BOTTOMLEFT", 0, -6)
   nowText:SetPoint("RIGHT", col2, "RIGHT", 0, 0)

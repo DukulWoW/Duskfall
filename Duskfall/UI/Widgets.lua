@@ -663,12 +663,18 @@ end
 --       set = fn(value) }. Returns a holder: :Refresh().
 function UI.Dropdown(parent, width, o)
   local h = CreateFrame("Frame", nil, parent)
-  h:SetSize(width, UI.DROPDOWN_H)
-  local lbl = h:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  -- o.big (1.4.0, the editor's When card): a bigger label, room for an 18 px icon
+  local LABEL_H = o.big and 20 or 16
+  h:SetSize(width, UI.DROPDOWN_H + LABEL_H - 16)
+  local lbl = h:CreateFontString(nil, "OVERLAY", o.big and "GameFontNormal" or "GameFontNormalSmall")
   lbl:SetPoint("TOPLEFT", h, "TOPLEFT", 0, 0)
   lbl:SetText(o.label or "")
+  if o.big then
+    local _, base = lbl:GetFont()
+    UI.FitText(lbl, width - 20, base)   -- clear of the now dot
+  end
   local dd = CreateFrame("DropdownButton", nil, h, "WowStyle1DropdownTemplate")
-  dd:SetPoint("TOPLEFT", h, "TOPLEFT", 0, -16)
+  dd:SetPoint("TOPLEFT", h, "TOPLEFT", 0, -LABEL_H)
   dd:SetWidth(width)
   tooltip(dd, o.tipTitle or o.label, o.tip)
   local function items()
