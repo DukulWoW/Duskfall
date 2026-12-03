@@ -51,7 +51,8 @@ ns.DEFAULTS = {
   keepAsk = true,               -- 1.3.2: ask to keep a game slider change for here / as default (UI/KeepHere.lua)
   presetsOn = true,             -- 1.4.0: the Presets tab's main switch (each preset keeps its own in db.presets)
   presetHeadroom = true,        -- 1.4.0: preset lifts shrink when the baseline is already raised (Core/Presets.lua)
-  presetStrength = 1,           -- 1.4.0: scales every preset lift, 0.5 - 1.5 (the setup questions set it later)
+  presetTaste = 0,              -- 1.4.0: Your setup (Presets tab), atmosphere -0.3 .. 0.3 visibility, scales preset lifts
+  -- presetRoom: "dark" / "dim" / "bright", 1.4.0; not set until the player picks one (works as dim)
 }
 
 -- Output ---------------------------------------------------------------------------------------

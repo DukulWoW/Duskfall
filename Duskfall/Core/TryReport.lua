@@ -71,6 +71,7 @@ function TR.Parse(text)
         if k == "all" then r.all = v ~= "off"
         elseif k == "headroom" then r.headroom = v ~= "off"
         elseif k == "strength" then r.strength = tonumber(v)
+        elseif k == "bloom" then r.bloom = tonumber(v)
         elseif k and ns.PRESETS[k] then r.presets[k] = v == "on"
         elseif k and groupIds[k] then r.groups[k] = v == "on" end
       end
@@ -119,7 +120,8 @@ end
 local function applyPresets()
   if active and theirs then
     ns.Presets.override = { presets = active.presets, groups = active.groups, off = active.off, scale = active.scale,
-                            all = active.all, headroom = active.headroom, strength = active.strength }
+                            all = active.all, headroom = active.headroom, strength = active.strength,
+                            bloom = active.bloom }
   else
     ns.Presets.override = nil
   end

@@ -6,12 +6,13 @@
 --
 -- Headroom: a preset's lifts (positive Gamma / Brightness changes) shrink the more the player's
 -- baseline already sits above the game's default, so someone who raised everything does not get the
--- full lift again. settings.presetStrength (hidden for now, 0.5 - 1.5) scales the lifts too.
+-- full lift again. Your setup (the Presets tab) scales the lifts too: P.Strength, P.BloomCut.
 --
 -- The values are our own starting values ("Duskfall draft v1"), compiled from what players report.
 --
 -- Public: ns.PRESETS, ns.PRESET_ORDER, P.Looks() -> the settings of the presets that are on,
---         P.Adjust(k, x) -> a preset change after headroom and strength, P.Lift(k) -> that share (0 - 1),
+--         P.Adjust(k, x) -> a preset change after headroom and strength, P.Lift(k) -> that share (0 - 1.5),
+--         P.Room(), P.Strength() (0.5 - 1.5), P.BloomCut() (1 or 1.25) (Your setup),
 --         P.LooksOf(id) -> one preset's settings (named), P.IsOn(id), P.Set(id, on), P.Changed(),
 --         P.AllOn(), P.SetAll(on) (the main switch), P.RowOn(id, key), P.SetRow(id, key, on) (one setting),
 --         P.KeyOf(look) (shape string), P.MakeOwn(look) -> the player's copy, P.OwnedBy(look),
@@ -135,7 +136,7 @@ local GROUP_OFF = {}
 for _, g in ipairs(P.GROUPS) do GROUP_OFF[g.id] = g.off and true or false end
 
 -- Try a report (1.4.0, Core/TryReport.lua): while P.override is set, the presets read the reported
--- choices from it instead of the player's own ({ presets, groups, off, scale, all, headroom, strength })
+-- choices from it instead of the player's own ({ presets, groups, off, scale, all, headroom, strength, bloom })
 P.override = nil
 
 function P.GroupOn(gid)
@@ -354,6 +355,24 @@ function P.SetScale(key, s)
   ns.Fire("PRESETS")
 end
 
+-- Your setup (step G, Dukul 2026-12-03): the room and atmosphere / visibility scale every preset lift,
+-- a dark room also deepens preset Bloom cuts (glare hurts adapted eyes). Rules of thumb, tuned from reports.
+local ROOM = { dark = -0.2, dim = 0, bright = 0.2 }
+local ROOM_BLOOM = { dark = 1.25 }
+function P.Room()
+  local r = ns.cfg and ns.cfg.presetRoom
+  return ROOM[r] and r or "dim"
+end
+function P.Strength()
+  if P.override and P.override.strength then return P.override.strength end
+  local taste = math.max(-0.3, math.min(0.3, tonumber(ns.cfg and ns.cfg.presetTaste) or 0))
+  return 1 + ROOM[P.Room()] + taste
+end
+function P.BloomCut()
+  if P.override then return P.override.bloom or 1 end   -- reports from before Your setup have none
+  return ROOM_BLOOM[P.Room()] or 1
+end
+
 -- Headroom -------------------------------------------------------------------------------------
 -- share = 1 - (baseline - default) / span, 0 - 1. Gamma 1.0 / 0.4: 1.1 -> 75 %; Brightness 50 / 20: 55 -> 75 %.
 local HEAD = { gamma = { def = 1.0, span = 0.4 }, brightness = { def = 50, span = 20 } }
@@ -362,7 +381,7 @@ function P.Lift(k)
   local h = HEAD[k]
   if not h then return 1 end
   local o = P.override
-  local s = tonumber(o and o.strength or (ns.cfg and ns.cfg.presetStrength)) or 1
+  local s = P.Strength()
   local head
   if o and o.headroom ~= nil then head = o.headroom else head = ns.cfg and ns.cfg.presetHeadroom ~= false end
   if head then   -- always against your own baseline, a report's values included
@@ -385,5 +404,6 @@ function P.Adjust(k, x)
   if not x then return x end
   x = x * (1 + P.Scale())   -- strength here (D2): every value, lifts and lowering alike
   if x > 0 and HEAD[k] then x = x * P.Lift(k) end
+  if x < 0 and k == "bloom" then x = x * P.BloomCut() end
   return round(k, x)
 end

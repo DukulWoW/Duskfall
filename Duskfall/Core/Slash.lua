@@ -148,7 +148,7 @@ end
 -- /dusk preset                      the list, headroom and strength
 -- /dusk preset <id> [on|off]        switch one (no on / off: toggle)
 -- /dusk preset all on|off           the main switch
--- /dusk preset headroom on|off      /dusk preset strength 0.5 - 1.5
+-- /dusk preset headroom on|off      /dusk preset room dark|dim|bright      /dusk preset taste -30 - 30
 local function presetCmd(args)
   local P = ns.Presets
   local a, b = args[2] and args[2]:lower(), args[3] and args[3]:lower()
@@ -157,15 +157,18 @@ local function presetCmd(args)
   elseif a == "headroom" and (b == "on" or b == "off") then
     ns.cfg.presetHeadroom = b == "on"
     D.Evaluate("edit")
-  elseif a == "strength" and tonumber(b) then
-    ns.cfg.presetStrength = math.max(0.5, math.min(1.5, tonumber(b)))
+  elseif a == "room" and (b == "dark" or b == "dim" or b == "bright") then
+    ns.cfg.presetRoom = b
+    D.Evaluate("edit")
+  elseif a == "taste" and tonumber(b) then
+    ns.cfg.presetTaste = math.max(-30, math.min(30, tonumber(b))) / 100
     D.Evaluate("edit")
   elseif a and ns.PRESETS[a] then
     local on = not P.IsOn(a)
     if b == "on" then on = true elseif b == "off" then on = false end
     P.Set(a, on)
   elseif a then
-    ns.Print("/dusk preset [<id> [on|off] | all on|off | headroom on|off | strength 0.5-1.5]")   --noloc
+    ns.Print("/dusk preset [<id> [on|off] | all on|off | headroom on|off | room dark|dim|bright | taste -30..30]")   --noloc
     return
   end
   for _, id in ipairs(ns.PRESET_ORDER) do
@@ -173,8 +176,8 @@ local function presetCmd(args)
     print(string.format("  %s%s|r (%s): %s", G, L[ns.PRESETS[id].nameKey], id, onoff))   --noloc
   end
   print("  all: " .. (P.AllOn() and "on" or "off"))   --noloc
-  print(string.format("  headroom %s, strength %.2f: lifts Gamma %d%%, Brightness %d%%",   --noloc
-    ns.cfg.presetHeadroom ~= false and "on" or "off", tonumber(ns.cfg.presetStrength) or 1,   --noloc
+  print(string.format("  headroom %s, room %s, strength %.2f, bloom cuts %.2f: lifts Gamma %d%%, Brightness %d%%",   --noloc
+    ns.cfg.presetHeadroom ~= false and "on" or "off", P.Room(), P.Strength(), P.BloomCut(),   --noloc
     math.floor(P.Lift("gamma") * 100 + 0.5), math.floor(P.Lift("brightness") * 100 + 0.5)))
 end
 

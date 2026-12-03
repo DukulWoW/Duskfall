@@ -1,7 +1,7 @@
 -- Duskfall UI/PresetsTab.lua: the Presets tab, between Styles and HDR (C-09 step C, 1.4.0, Dukul).
 -- One card per preset (switch, what it holds, what it changes where you stand), a notice when one of
 -- the player's own settings stops presets for a value everywhere ("Make it add on top"), and the
--- headroom switch with what it lets through for this baseline. The presets themselves:
+-- Your setup card (room, atmosphere or visibility, headroom). The presets themselves:
 -- Core/Presets.lua; the layer: Core/Resolver.lua.
 local ADDON, ns = ...
 local L = ns.L
@@ -596,8 +596,8 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
   end
 
   -- The first card moves up when there is no notice (Dukul: too much room under the title). In
-  -- Advanced mode Headroom sits at the page's bottom and the last card stretches down to it (Dukul:
-  -- the list had room to grow); in Simple mode Headroom follows the cards.
+  -- Advanced mode Your setup sits at the page's bottom and the last card stretches down to it (Dukul:
+  -- the list had room to grow); in Simple mode it follows the cards.
   local hc
   local PAGE_BOTTOM = 12   -- content ends this far above the page's bottom (the status strip)
   local function place()
@@ -621,47 +621,67 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
   end
   controls[#controls + 1] = { Refresh = place }
 
-  -- Headroom, under the last card whatever its height
-  hc = UI.Card(page, 12, y, FULL_W, 80)
+  -- Your setup (step G, Dukul 2026-12-03), under the last card whatever its height: the room,
+  -- atmosphere or visibility and headroom, with what they let through. Two rows, in both modes.
+  hc = UI.Card(page, 12, y, FULL_W, 92)
   hc:ClearAllPoints()
   hc:SetPoint("TOPLEFT", lastCard, "BOTTOMLEFT", 0, -12)
-  local hT = UI.Label(hc, L["PRE_HEADROOM"], "GameFontNormalLarge")
-  hT:SetPoint("TOPLEFT", hc, "TOPLEFT", 16, -14)
-  local hD = UI.Label(hc, L["PRE_HEAD_DESC"])
-  hD:SetPoint("LEFT", hT, "RIGHT", 12, -1)
-  hD:SetTextColor(0.68, 0.68, 0.68)
-  local hLine = UI.Label(hc, "", "GameFontHighlightSmall")
-  hLine:SetPoint("TOPLEFT", hT, "BOTTOMLEFT", 0, -10)
-  hLine:SetTextColor(0.85, 0.75, 0.5)
-  local hsw = UI.Switch(page, { label = L["HDR_USE"], labelLeft = true, tip = L["PRE_HEADROOM_TIP"],
+  local function edited() D.Evaluate("edit") refresh() end
+  local hT = UI.Label(hc, L["PRE_SETUP"], "GameFontNormalLarge")
+  hT:SetPoint("TOPLEFT", hc, "TOPLEFT", 16, -12)
+  local hsw = UI.Switch(page, { label = L["PRE_HEADROOM"], labelLeft = true, tip = L["PRE_HEADROOM_TIP"],
     get = function() return ns.cfg.presetHeadroom ~= false end,
-    set = function(v) ns.cfg.presetHeadroom = v and true or false D.Evaluate("edit") refresh() end })
-  hsw:SetPoint("TOPRIGHT", hc, "TOPRIGHT", -24, -16)
+    set = function(v) ns.cfg.presetHeadroom = v and true or false edited() end })
+  hsw:SetPoint("TOPRIGHT", hc, "TOPRIGHT", -24, -8)
   controls[#controls + 1] = hsw
-  -- Advanced: one line (title, what it lets through, switch), the description in the switch's hover
-  hc.Layout = function(adv)
-    hc:SetHeight(adv and 48 or 80)
-    hD:SetShown(not adv)
-    hLine:ClearAllPoints()
-    if adv then hLine:SetPoint("LEFT", hT, "RIGHT", 14, -1)
-    else hLine:SetPoint("TOPLEFT", hT, "BOTTOMLEFT", 0, -10) end
-    hsw:ClearAllPoints()
-    hsw:SetPoint("TOPRIGHT", hc, "TOPRIGHT", -24, adv and -11 or -16)
-  end
+  local hLine = UI.Label(hc, "", "GameFontHighlightSmall")
+  hLine:SetPoint("LEFT", hT, "RIGHT", 14, -1)
+  hLine:SetPoint("RIGHT", hsw.Text, "LEFT", -14, 0)
+  hLine:SetWordWrap(false)
+  hLine:SetTextColor(0.85, 0.75, 0.5)
+  local hHot = CreateFrame("Frame", nil, hc)
+  hHot:SetPoint("TOPLEFT", hT, "TOPLEFT", 0, 2)
+  hHot:SetPoint("BOTTOMRIGHT", hLine, "BOTTOMRIGHT", 0, -2)
+  hHot:EnableMouse(true)
+  UI.Tooltip(hHot, L["PRE_SETUP"], L["PRE_SETUP_TIP"])
+
+  local rT = UI.Label(hc, L["PRE_ROOM"], "GameFontNormalSmall")
+  rT:SetPoint("TOPLEFT", hc, "TOPLEFT", 16, -40)
+  local room = UI.Segmented(page, 230, {
+    items = function()
+      return { { "dark", L["PRE_ROOM_DARK"], nil, L["PRE_ROOM_DARK_TIP"] },
+               { "dim", L["PRE_ROOM_DIM"], nil, L["PRE_ROOM_DIM_TIP"] },
+               { "bright", L["PRE_ROOM_BRIGHT"], nil, L["PRE_ROOM_BRIGHT_TIP"] } }
+    end,
+    get = function() return P.Room() end,
+    set = function(v) ns.cfg.presetRoom = v edited() end })
+  room:SetPoint("TOPLEFT", hc, "TOPLEFT", 16, -55)   -- level with the slider's track
+  controls[#controls + 1] = room
+  local taste = UI.Slider(page, 300, { label = L["PRE_TASTE"], min = -0.3, max = 0.3, step = 0.05, default = 0,
+    fmt = pct, tip = L["PRE_TASTE_TIP"],
+    get = function() return tonumber(ns.cfg.presetTaste) or 0 end,
+    onChange = function(v) ns.cfg.presetTaste = P.Pct(v) / 100 edited() end })
+  taste:SetPoint("TOPLEFT", hc, "TOPLEFT", 270, -40)
+  controls[#controls + 1] = taste
+  local calib = UI.Button(page, L["BL_CALIBRATE"], 118, function() if ns.Calibrate then ns.Calibrate.Open() end end)
+  calib:SetPoint("RIGHT", hc, "TOPRIGHT", -20, -67)
+  UI.Tooltip(calib, L["BL_CALIBRATE"], L["BL_CALIBRATE_TIP"])
   hc.Refresh = function()
-    local base, parts = ns.db.baseline or {}, {}
+    local parts = {}
     for _, k in ipairs({ "gamma", "brightness" }) do
-      local ch = C.byKey[k]
-      parts[#parts + 1] = L["PRE_HEAD_ONE"]:format(ch.label, C.Format(k, base[k] or 0), math.floor(P.Lift(k) * 100 + 0.5))
+      parts[#parts + 1] = C.byKey[k].label .. " " .. math.floor(P.Lift(k) * 100 + 0.5) .. "%"
     end
-    hLine:SetText(L["PRE_HEAD_BASE"] .. "  " .. table.concat(parts, "     "))
+    local text = L["PRE_LIFTS"]:format(table.concat(parts, ", "))
+    if P.BloomCut() ~= 1 then
+      text = text .. "     " .. L["PRE_BLOOM_CUTS"]:format(math.floor(P.BloomCut() * 100 + 0.5))
+    end
+    hLine:SetText(text)
   end
   controls[#controls + 1] = hc
 
   local function layout()
     local adv = ns.cfg.advanced and true or false
     for _, c in ipairs(cards) do c.Layout(adv) end
-    hc.Layout(adv)
     intro:SetShown(not adv)
     refresh()
   end

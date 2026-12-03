@@ -1143,7 +1143,9 @@ local function reportLines()
   for _, g in ipairs(P.GROUPS or {}) do pre[#pre + 1] = g.id .. "=" .. (P.GroupOn(g.id) and "on" or "off") end   --noloc
   add("presets: " .. table.concat(pre, " ") .. " all=" .. (P.AllOn() and "on" or "off")   --noloc
     .. " headroom=" .. (ns.cfg.presetHeadroom ~= false and "on" or "off")   --noloc
-    .. " strength=" .. string.format("%.2f", tonumber(ns.cfg.presetStrength) or 1))   --noloc
+    -- Your setup: what it comes to, and the choices behind it ("-" = no room picked)
+    .. string.format(" strength=%.2f bloom=%.2f room=%s taste=%+d%%", P.Strength(), P.BloomCut(),   --noloc
+      ns.cfg.presetRoom or "-", P.Pct(ns.cfg.presetTaste)))   --noloc
   for id, keys in pairs(ns.db.presetOff or {}) do
     for k in pairs(keys) do add("preset off: " .. id .. " " .. k) end   --noloc
   end
@@ -1267,7 +1269,7 @@ local function buildReport(p)
     -- Above it, only in the copied text, a few lines to fill in (English: the posts are read in English)
     local head = "**Monitor:** OLED / LED / other\n"   --noloc
       .. "**HDR:** " .. (UI.HDROn() and "On" or "Off") .. "\n"   --noloc
-      .. "**Room:** dark / dim / bright\n"   --noloc
+      .. "**Room:** " .. (ns.cfg.presetRoom or "dark / dim / bright") .. "\n"   --noloc
       .. "**What looked wrong without Duskfall:** \n\n"   --noloc
     UI.Copy(L["REP_BTN"], head .. "```\n" .. table.concat(lines, "\n") .. "\n```", self)   --noloc
   end, 26)
