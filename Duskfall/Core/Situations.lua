@@ -93,8 +93,9 @@ local function isFishing()
   return fishSeen ~= nil and GetTime() - fishSeen < FISH_HOLD
 end
 
--- Camping (1.4.0, Dukul's probe in a camp): the buff "Campfire Nearby" (1283391) is on you.
-local CAMP_BUFF = 1283391
+-- Camping (1.4.0, Dukul's probes): the buff "Welcoming Campfire" (1229739), which the game gives after
+-- sitting by a campfire for 5 s, so walking past does not count. "Campfire Nearby" (1283391) is only near one.
+local CAMP_BUFF = 1229739
 local function isCamping()
   local get = C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID
   return (get and get(CAMP_BUFF)) and true or false
