@@ -32,10 +32,15 @@ for _, it in ipairs(ITYPES) do ITYPE_NAME[it.key] = it.name end
 -- Every classic dungeon, raid and battleground by instance ID (1.4.1, Dukul: the editor's Add instance
 -- menu lists them all, visited or not). Names come from the game in the player's language
 -- (GetRealZoneText(id), probed: 36 = "Deadmines"); an ID the client does not know is left out.
--- Forever's own instances join the menu once visited (db.places[...].itype).
+-- Forever's own instances by the instance map IDs Dukul listed (2026-12-03); the ones with no known ID
+-- (Hall of Thanes, Ruins of Lordaeron, Excavation Site: Wetlands, City of Dalaran, Darkspear Islands,
+-- Barrow Deeps, Hyjal Summit) join the menu once visited (db.places[...].itype). Raids of a later phase
+-- (Molten Core 409, Blackwing Lair 469, Zul'Gurub 309, AQ 509 / 531, Naxxramas 533) are left out until
+-- they open (Dukul): visiting one adds it the same way.
 local INSTANCES = {
-  party = { 389, 43, 36, 33, 48, 34, 90, 47, 189, 129, 70, 209, 349, 109, 230, 229, 429, 329, 289 },
-  raid = { 409, 249, 469, 309, 509, 531, 533 },
+  party = { 389, 43, 36, 33, 48, 34, 90, 47, 189, 129, 70, 209, 349, 109, 230, 229, 429, 329, 289,
+            2970, 3039, 2994, 2974, 3001 },   -- Drowned City, Krol'dok, Alcaz Prison, Blackmaw Hold, Shaper's Terrace
+  raid = { 249 },   -- Onyxia's Lair (opens 9 Dec)
   pvp = { 489, 529, 30 },
 }
 local INST_KIND = {}
