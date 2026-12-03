@@ -24,8 +24,9 @@ local GREY = "|cff9d9d9d"
 local FLAG_ICON = { indoors = "inside-icon", combat = "in-combat" }
 local function iconLabel(key, text) return UI.IconText(key, 1, 0.82, 0, 18) .. " " .. text end
 local FLAGS = {
-  { "indoors", L["INDOORS"] }, { "resting", L["LE_RESTING"] }, { "combat", L["LE_COMBAT"] }, { "mounted", L["LE_MOUNTED"] },
-  { "swimming", L["LE_SWIMMING"] }, { "underwater", L["UNDERWATER"] }, { "ghost", L["LE_GHOST"] },
+  { "indoors", L["INDOORS"] }, { "resting", L["LE_RESTING"], L["LE_RESTING_TIP"] }, { "combat", L["LE_COMBAT"], L["LE_COMBAT_TIP"] },
+  { "mounted", L["LE_MOUNTED"], L["LE_MOUNTED_TIP"] }, { "swimming", L["LE_SWIMMING"], L["LE_SWIMMING_TIP"] },
+  { "underwater", L["UNDERWATER"], L["LE_UNDERWATER_TIP"] }, { "ghost", L["LE_GHOST"], L["LE_GHOST_TIP"] },
   { "torch", L["LE_TORCH"], L["LE_TORCH_TIP"] },   -- 1.3.2
   { "fishing", L["LE_FISHING"], L["LE_FISHING_TIP"] }, { "camping", L["LE_CAMPING"], L["LE_CAMPING_TIP"] },   -- 1.4.0
 }
@@ -736,13 +737,18 @@ function E.Create(parent, hooks)
   -- 6 custom time, 7 Here now
   -- Bigger labels and icons, and more air between the rows while the custom hours are hidden (1.4.0,
   -- Dukul): DD_AIR apart then, DD_STEP with the custom row; Here now never moves
-  local DD_W, DD_STEP, DD_AIR, DD_Y = 166, 50, 60, -26
+  -- Six rows since Fishing / Camping (1.4.0): 50 apart, 44 with the custom hours (Dukul's screenshot: Here
+  -- now ran out of the card at 60); Here now follows the last row
+  local DD_W, DD_STEP, DD_AIR, DD_Y = 166, 44, 50, -26
+  local DD_H = 48   -- a big dropdown: label and box
+  local nowHead, nowSub   -- made further down, placed by layoutWhen
   local whenDD = {}   -- row ("indoors", ..., "time", "weather") -> its dropdown (now dots, red edges)
   for i, f in ipairs(FLAGS) do
     local c = (i - 1) % 2
     local r = math.floor((i - 1) / 2)
     local dd = add(UI.Dropdown(col2, DD_W, { label = iconLabel(FLAG_ICON[f[1]] or f[1], f[2]), tipTitle = f[2], big = true, items = ANY_YES_NO,
-      tip = (f[1] == "indoors") and L["LE_INDOORS_TIP"] or f[3],
+      -- every row says what it is and what Any / Yes / No mean (Dukul, 1.4.0); Indoors says it itself
+      tip = (f[1] == "indoors") and L["LE_INDOORS_TIP"] or ((f[3] or "") .. "\n\n" .. L["LE_YESNO_TIP"]),
       get = function() return flagState(look, f[1]) end,
       set = function(v) setFlag(look, f[1], v) apply() end }))
     dd.col, dd.row = c, r   -- placed by layoutWhen
@@ -781,6 +787,13 @@ function E.Create(parent, hooks)
     for _, dd in pairs(whenDD) do
       dd:ClearAllPoints()
       dd:SetPoint("TOPLEFT", col2, "TOPLEFT", dd.col * (DD_W + 20), DD_Y - dd.row * step)
+    end
+    if nowHead then
+      -- under the last row, or under the custom hours; with the hours only the first line (room)
+      local y = withCustom and (DD_Y - 6 * step - UI.DROPDOWN_H - 6) or (DD_Y - 5 * step - DD_H - 6)
+      nowHead:ClearAllPoints()
+      nowHead:SetPoint("TOPLEFT", col2, "TOPLEFT", 0, y)
+      nowSub:SetShown(not withCustom)
     end
   end
   layoutWhen(false)
@@ -830,14 +843,14 @@ function E.Create(parent, hooks)
   add(custom)
 
   -- What the Look does where you stand
-  local nowHead = UI.Header(col2, L["LE_HERE_NOW"])
-  nowHead:SetPoint("TOPLEFT", col2, "TOPLEFT", 0, DD_Y - 7 * DD_STEP - 8)   -- under the custom hours row
+  nowHead = UI.Header(col2, L["LE_HERE_NOW"])
   local nowText = UI.Label(col2, "", "GameFontHighlight")
   nowText:SetPoint("TOPLEFT", nowHead, "BOTTOMLEFT", 0, -6)
   nowText:SetPoint("RIGHT", col2, "RIGHT", 0, 0)
-  local nowSub = UI.Label(col2, "")
+  nowSub = UI.Label(col2, "")
   nowSub:SetPoint("TOPLEFT", nowText, "BOTTOMLEFT", 0, -4)
   nowSub:SetPoint("RIGHT", col2, "RIGHT", 0, 0)
+  layoutWhen(false)
   nowSub:SetTextColor(0.65, 0.65, 0.65)
 
   -- What is true where you stand (1.3.2, Dukul): a now dot after each When label that is true here (Time

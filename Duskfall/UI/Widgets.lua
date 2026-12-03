@@ -677,6 +677,14 @@ function UI.Dropdown(parent, width, o)
   dd:SetPoint("TOPLEFT", h, "TOPLEFT", 0, -LABEL_H)
   dd:SetWidth(width)
   tooltip(dd, o.tipTitle or o.label, o.tip)
+  -- The label (icon and word) shows the same tooltip (Dukul, 1.4.0: "what is Torch?" had no answer there)
+  if o.big and o.tip then
+    local hot = CreateFrame("Frame", nil, h)
+    hot:SetPoint("TOPLEFT", lbl, "TOPLEFT", -2, 2)
+    hot:SetPoint("BOTTOMRIGHT", lbl, "BOTTOMRIGHT", 2, -2)
+    hot:EnableMouse(true)
+    tooltip(hot, o.tipTitle or o.label, o.tip)
+  end
   local function items()
     if type(o.items) == "function" then return o.items() end
     return o.items
