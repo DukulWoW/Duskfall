@@ -89,6 +89,18 @@ local function greenValues(look)
 end
 
 -- Where you stand: what preset `id` changes (its settings, as "Name +0.08"), and which of its values
+-- The kind of place a preset setting is for, as an icon (Dukul's art, 1.4.1): zone, cave (the presets'
+-- parts of zones are caves), dungeon, raid. "" for one with no place (Night, Indoors: their own icons)
+local PLACE_ICON = { zone = "zone", sub = "cave" }   --noloc
+local ITYPE_ICON = { party = "dungeon", raid = "raid" }   --noloc
+local function placeIcon(look)
+  local w = look.where and look.where[1]
+  if not w then return "" end
+  local kind, rest = w:match("^(%a+):(.+)$")
+  local key = PLACE_ICON[kind] or (kind == "itype" and ITYPE_ICON[rest])
+  return key and UI.IconText(key, 1, 0.82, 0, 14) or ""
+end
+
 -- your own settings decide ({ [your look] = { value labels } })
 local function hereInfo(id)
   local st = D.state
@@ -112,8 +124,11 @@ local function hereInfo(id)
       if counts then
         local v = greenValues(look)
         if v ~= "" then
-          -- Indoors, Night...: the condition's icon before the word (Dukul, 1.4.0)
+          -- Indoors, Night...: the condition's icon before the word (Dukul, 1.4.0); the place's kind
+          -- first (1.4.1), so every name starts with an icon and needs no bullet between them
           local _, icons = ns.SimplePlaces.Parts(look, 1, 0.82, 0)
+          local pi = placeIcon(look)
+          if pi ~= "" then icons = pi .. (icons ~= "" and (" " .. icons) or "") end
           local label = (icons ~= "" and (icons .. " ") or "") .. look.label
           parts[#parts + 1] = "|cffffffff" .. label .. "|r  " .. v
           names[#names + 1] = label
@@ -275,10 +290,10 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
         anyOn = true
         local parts, yours, names, totals = hereInfo(id)
         if #parts > 0 then
-          -- "Recommended: Silverpine Forest * Night" (a bullet between the names)
-          -- the preset's icon in place of its name (Dukul, 1.4.0: Assets/Icons/<id>; the name is in the hover)
+          -- the preset's icon in place of its name (Dukul, 1.4.0: Assets/Icons/<id>; the name is in the
+          -- hover), then the names, each after its own icon (1.4.1: no bullet between them)
           lines[#lines + 1] = UI.IconText(id, 1, 0.82, 0, 16) .. "  |cffffffff"
-            .. table.concat(names, "  \226\128\162  ") .. "|r"
+            .. table.concat(names, "     ") .. "|r"
           breakdown[#breakdown + 1] = L[ns.PRESETS[id].nameKey]
           for _, part in ipairs(parts) do breakdown[#breakdown + 1] = "   " .. part end
           for k, v in pairs(totals) do sum[k] = (sum[k] or 0) + v end
