@@ -365,7 +365,7 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
         s:ClearAllPoints()
         s:SetPoint("TOPLEFT", holds, "TOPLEFT", col * colW, -row * PART_ROW)
       end
-      card.simpleH = SIMPLE_H + (rows - 1) * PART_ROW
+      card.simpleH = SIMPLE_H + 18 + (rows - 1) * PART_ROW   -- 18: the line over the switches
       return rows
     end
     -- "Use it", not the name again (Dukul: the name showed twice); greyed while the main switch is off
@@ -592,8 +592,15 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
       if not adv then card:SetHeight(card.simpleH) end   -- Advanced: stretched by place()
       for _, sw in ipairs(gsw) do sw:SetShown(not adv) end
       holds:SetHeight(adv and 1 or (26 + (rows - 1) * PART_ROW))
+      -- The line under the text in both modes (1.4.1, Dukul): over the list in Advanced, over the
+      -- part switches in Simple, at the same height
+      holds:SetPoint("TOPLEFT", note, "BOTTOMLEFT", 0, adv and -8 or -26)
+      listRule:ClearAllPoints()
+      listRule:SetPoint("LEFT", card, "LEFT", 16, 0)
+      listRule:SetPoint("RIGHT", card, "RIGHT", -16, 0)
+      if adv then listRule:SetPoint("BOTTOM", box, "TOP", 0, 4)
+      else listRule:SetPoint("BOTTOM", holds, "TOP", 0, 12) end   -- holds spans the card: centred
       box:SetShown(adv)
-      listRule:SetShown(adv)
       if not adv then bar:Hide() end
     end
     card.Refresh = function()
@@ -630,7 +637,11 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
     local pics = not ns.cfg.advanced and not notice:IsShown()
     hc:SetHeight(pics and SETUP_PICS_H or SETUP_H)
     if hc.ShowPics then hc.ShowPics(pics) end
-    if ns.cfg.advanced then
+    -- Simple too sits at the bottom with the last card stretched to it, so Your setup lines up between
+    -- the modes (1.4.1, Dukul), as long as the card keeps the room its switches need
+    local spare = page:GetHeight() + top() - (notice:IsShown() and 52 or 0) - hcard:GetHeight() - 12
+      - hc:GetHeight() - 12 - PAGE_BOTTOM
+    if ns.cfg.advanced or (lastCard == first and spare >= (first.simpleH or SIMPLE_H)) then
       hc:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", 12, PAGE_BOTTOM)
       lastCard:SetPoint("BOTTOM", hc, "TOP", 0, 12)
     else
