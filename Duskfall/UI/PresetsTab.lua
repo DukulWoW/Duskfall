@@ -247,14 +247,14 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
   controls[#controls + 1] = scale
   local hIcon = hcard:CreateTexture(nil, "ARTWORK")
   hIcon:SetSize(22, 22)
-  hIcon:SetPoint("TOPLEFT", hcard, "TOPLEFT", 14, -10)   -- content centred top to bottom (Dukul)
+  hIcon:SetPoint("TOPLEFT", hcard, "TOPLEFT", 14, -11)   -- content centred top to bottom (Dukul)
   hIcon:SetTexture(UI.ICONS .. "here")
   hIcon:SetVertexColor(1, 0.82, 0)
   local hPlace = UI.Label(hcard, "", "GameFontNormalHuge")
   hPlace:SetPoint("LEFT", hIcon, "RIGHT", 8, 0)
   local hZone = UI.Label(hcard, "", "GameFontDisable")   -- the zone, after its part
   local hGives = UI.Label(hcard, "", "GameFontHighlight")
-  hGives:SetPoint("TOPLEFT", hIcon, "BOTTOMLEFT", 2, -8)
+  hGives:SetPoint("TOPLEFT", hIcon, "BOTTOMLEFT", 2, -5)   -- 1.4.1, Dukul: even gaps between the three lines
   hGives:SetPoint("RIGHT", scale, "LEFT", -16, 0)
   -- Line 1: the preset and its settings here by name; line 2: what they add together (Dukul: the
   -- breakdown per setting is in the hover)
