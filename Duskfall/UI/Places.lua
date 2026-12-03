@@ -39,7 +39,7 @@ local EVERY = "*"
 local WHEN_TEXT = {
   indoors = L["WHEN_INDOORS"], outdoors = L["WHEN_OUTDOORS"], resting = L["WHEN_RESTING"], combat = L["WHEN_COMBAT"],
   mounted = L["WHEN_MOUNTED"], swimming = L["WHEN_SWIMMING"], underwater = L["WHEN_UNDERWATER"], ghost = L["WHEN_GHOST"],
-  torch = L["WHEN_TORCH"], weather = L["WHEN_WEATHER"], ["weather:rain"] = L["WHEN_RAIN"], ["weather:snow"] = L["WHEN_SNOW"],
+  torch = L["WHEN_TORCH"], fishing = L["WHEN_FISHING"], camping = L["WHEN_CAMPING"], weather = L["WHEN_WEATHER"], ["weather:rain"] = L["WHEN_RAIN"], ["weather:snow"] = L["WHEN_SNOW"],
   ["weather:sand"] = L["WHEN_SAND"], ["weather:other"] = L["WHEN_WEATHER_OTHER"],
   ["time:dawn"] = L["WHEN_DAWN"], ["time:day"] = L["WHEN_DAY"], ["time:dusk"] = L["WHEN_DUSK"], ["time:night"] = L["WHEN_NIGHT"],
 }
@@ -185,7 +185,7 @@ end
 -- the hours. What has no icon (other weather) stays a word.
 local WHEN_ICON = { indoors = "inside-icon", outdoors = "outside", resting = "resting", combat = "in-combat",
   mounted = "mounted", swimming = "swimming", underwater = "underwater", ghost = "ghost", torch = "torch",
-  weather = "weather" }
+  fishing = "fishing", camping = "camping", weather = "weather" }
 local WHEN_ART = { ["weather:rain"] = "Weather\\ui-rain", ["weather:snow"] = "Weather\\ui-snow",
   ["weather:sand"] = "Weather\\ui-sand", ["!weather"] = "Weather\\ui-clear", ["time:dawn"] = "Day\\ui-dawn-small",
   ["time:day"] = "Day\\ui-day-small", ["time:dusk"] = "Day\\ui-dusk-small", ["time:night"] = "Day\\ui-night-small" }

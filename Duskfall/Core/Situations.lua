@@ -7,7 +7,7 @@
 --   "instance:<instanceID>"   select(8, GetInstanceInfo())
 --   "itype:<party|raid|pvp|arena|scenario>"
 -- When (all must match):
---   indoors, outdoors, resting, combat, mounted, swimming, underwater, ghost, torch, weather,
+--   indoors, outdoors, resting, combat, mounted, swimming, underwater, ghost, torch, fishing, camping, weather,
 --   "time:<dawn|day|dusk|night>", "time:HH:MM-HH:MM" (may wrap past midnight),
 --   "weather:<rain|snow|sand|other>"
 -- "~" in front = switched off (kept, never matched). "!" in front of a When = negated.
@@ -79,6 +79,27 @@ local function hasTorch()
   return false
 end
 
+-- Fishing (1.4.0, Dukul's probe): UnitChannelInfo("player") gives spell 7620 "Fishing", icon 136245,
+-- a 30 s channel. Any rank by ID or by its icon (names differ per language). Held FISH_HOLD seconds
+-- after the cast ends, so the screen does not flicker between casts.
+local FISHING = { [7620] = true, [7731] = true, [7732] = true, [18248] = true }
+local FISH_ICON, FISH_HOLD = 136245, 10
+local fishSeen = nil
+local function isFishing()
+  if UnitChannelInfo then
+    local name, _, icon, _, _, _, _, spellID = UnitChannelInfo("player")
+    if name and (FISHING[spellID or 0] or icon == FISH_ICON) then fishSeen = GetTime() return true end
+  end
+  return fishSeen ~= nil and GetTime() - fishSeen < FISH_HOLD
+end
+
+-- Camping (1.4.0, Dukul's probe in a camp): the buff "Campfire Nearby" (1283391) is on you.
+local CAMP_BUFF = 1283391
+local function isCamping()
+  local get = C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID
+  return (get and get(CAMP_BUFF)) and true or false
+end
+
 -- Weather (1.3.2): C_Weather.GetCurrentWeather() -> { type, intensity }; clear = 0, 0 (seen by Dukul).
 -- Types 1-4 from Night Watch Torch's notes, not seen by us yet. It counts while intensity > 0.
 -- The game reports no fog: mist and shade are not weather.
@@ -129,6 +150,8 @@ function S.Snapshot()
   env.underwater = (IsSubmerged and IsSubmerged()) and true or false
   env.ghost = UnitIsGhost("player") and true or false
   env.torch = hasTorch()
+  env.fishing = isFishing()
+  env.camping = isCamping()
   env.weather, env.wxIntensity = weatherNow()   -- "rain" / "snow" / "sand" / "other", or nil (clear); 0 - 1
   env.hour, env.min = clock()
   env.period = S.Period(env.hour)
@@ -179,6 +202,8 @@ S.FLAGS = {
   underwater = function(env) return env.underwater end,
   ghost      = function(env) return env.ghost end,
   torch      = function(env) return env.torch end,
+  fishing    = function(env) return env.fishing end,   -- 1.4.0
+  camping    = function(env) return env.camping end,   -- 1.4.0
   weather    = function(env) return env.weather ~= nil end,   -- any bad weather
 }
 local WEATHER_KIND = {}

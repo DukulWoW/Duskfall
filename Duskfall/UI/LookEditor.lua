@@ -27,6 +27,7 @@ local FLAGS = {
   { "indoors", L["INDOORS"] }, { "resting", L["LE_RESTING"] }, { "combat", L["LE_COMBAT"] }, { "mounted", L["LE_MOUNTED"] },
   { "swimming", L["LE_SWIMMING"] }, { "underwater", L["UNDERWATER"] }, { "ghost", L["LE_GHOST"] },
   { "torch", L["LE_TORCH"], L["LE_TORCH_TIP"] },   -- 1.3.2
+  { "fishing", L["LE_FISHING"], L["LE_FISHING_TIP"] }, { "camping", L["LE_CAMPING"], L["LE_CAMPING_TIP"] },   -- 1.4.0
 }
 -- Weather (1.3.2): any bad weather, one kind, or clear ("weather", "weather:<kind>", "!weather")
 local WEATHERS = { { "any", L["LE_ANY"] }, { "bad", L["WX_BAD"] }, { "rain", L["WX_RAIN"] }, { "snow", L["WX_SNOW"] },
@@ -731,7 +732,8 @@ function E.Create(parent, hooks)
   stackCheck:SetPoint("RIGHT", col2, "TOPRIGHT", 0, -4 - math.floor((whenHead:GetStringHeight() or 14) / 2 + 0.5))
 
   -- Rows (1.3.2: Torch and Weather added, rows 2 px tighter so "Here now" still fits the card):
-  -- 0-3 the yes / no switches (Torch beside Ghost), 4 Weather | Time, 5 custom time, 6 Here now
+  -- 0-4 the yes / no switches (Torch beside Ghost, Fishing beside Camping: 1.4.0), 5 Weather | Time,
+  -- 6 custom time, 7 Here now
   -- Bigger labels and icons, and more air between the rows while the custom hours are hidden (1.4.0,
   -- Dukul): DD_AIR apart then, DD_STEP with the custom row; Here now never moves
   local DD_W, DD_STEP, DD_AIR, DD_Y = 166, 50, 60, -26
@@ -766,13 +768,13 @@ function E.Create(parent, hooks)
       custom:Refresh()
       apply()
     end }))
-  timeDD.col, timeDD.row = 1, 4
+  timeDD.col, timeDD.row = 1, 5
   whenDD.time = timeDD
 
   local weatherDD = add(UI.Dropdown(col2, DD_W, { label = iconLabel("weather", L["LE_WEATHER"]), tipTitle = L["LE_WEATHER"], big = true, tip = L["LE_WEATHER_TIP"], items = WEATHERS,
     get = function() return weatherState(look) end,
     set = function(v) setWeather(look, v) apply() end }))
-  weatherDD.col, weatherDD.row = 0, 4
+  weatherDD.col, weatherDD.row = 0, 5
   whenDD.weather = weatherDD
   local function layoutWhen(withCustom)
     local step = withCustom and DD_STEP or DD_AIR
@@ -785,7 +787,7 @@ function E.Create(parent, hooks)
 
   -- Custom From / To: hour + minute, as BNB's alarm picker
   custom = CreateFrame("Frame", nil, col2)
-  custom:SetPoint("TOPLEFT", col2, "TOPLEFT", 0, DD_Y - 5 * DD_STEP)
+  custom:SetPoint("TOPLEFT", col2, "TOPLEFT", 0, DD_Y - 6 * DD_STEP)
   custom:SetSize(COL_W, UI.DROPDOWN_H)
   local HOURS, MINS = {}, {}
   local function hourItems()
@@ -829,7 +831,7 @@ function E.Create(parent, hooks)
 
   -- What the Look does where you stand
   local nowHead = UI.Header(col2, L["LE_HERE_NOW"])
-  nowHead:SetPoint("TOPLEFT", col2, "TOPLEFT", 0, DD_Y - 6 * DD_STEP - 8)   -- under the custom hours row
+  nowHead:SetPoint("TOPLEFT", col2, "TOPLEFT", 0, DD_Y - 7 * DD_STEP - 8)   -- under the custom hours row
   local nowText = UI.Label(col2, "", "GameFontHighlight")
   nowText:SetPoint("TOPLEFT", nowHead, "BOTTOMLEFT", 0, -6)
   nowText:SetPoint("RIGHT", col2, "RIGHT", 0, 0)

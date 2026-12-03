@@ -36,7 +36,7 @@ local function signature(env)
   local parts = {
     tostring(env.instance), tostring(env.itype), tostring(env.zone), tostring(env.map), tostring(env.sub),
     b(env.indoors), b(env.resting), b(env.combat), b(env.mounted), b(env.swimming), b(env.underwater), b(env.ghost),
-    b(env.torch), tostring(env.weather),   -- 1.3.2: picked up by the 0.5 s tick like the rest
+    b(env.torch), tostring(env.weather), b(env.fishing), b(env.camping),   -- 1.3.2: picked up by the 0.5 s tick like the rest
   }
   local base = table.concat(parts, "|")
   local style = R.ActiveStyle()

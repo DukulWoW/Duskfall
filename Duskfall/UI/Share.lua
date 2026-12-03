@@ -22,7 +22,8 @@ local SHORT = { gamma = "g", brightness = "b", contrast = "c", bloom = "bl" }
 local LONG = { g = "gamma", b = "brightness", c = "contrast", bl = "bloom" }
 local MODES = { instant = true, fade = true, adapt = true }
 local FLAGS = { indoors = true, outdoors = true, resting = true, combat = true, mounted = true, swimming = true,
-                underwater = true, ghost = true, torch = true, weather = true }
+                underwater = true, ghost = true, torch = true, weather = true,
+                fishing = true, camping = true }
 
 local function esc(s)
   return (tostring(s or ""):gsub("[%%^,;|]", function(c) return string.format("%%%02X", c:byte()) end))

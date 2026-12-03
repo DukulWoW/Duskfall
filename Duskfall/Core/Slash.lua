@@ -108,7 +108,7 @@ local function status()
   if env.instance then place[#place + 1] = string.format(L["SL_INSTANCE"], env.instanceName or "?", env.instance, env.itype or "?") end
   if #place == 0 then place[1] = L["SL_UNKNOWN"] end
   local flags = {}
-  for _, f in ipairs({ "indoors", "resting", "combat", "mounted", "swimming", "underwater", "ghost", "torch" }) do
+  for _, f in ipairs({ "indoors", "resting", "combat", "mounted", "swimming", "underwater", "ghost", "torch", "fishing", "camping" }) do
     if env[f] then flags[#flags + 1] = f end
   end
   -- with its intensity, 0 - 1 (Dukul, 1.4.0: a thunderstorm is rain at 0.92, so "rain" alone hid it)
