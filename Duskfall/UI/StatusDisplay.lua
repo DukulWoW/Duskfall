@@ -1,5 +1,5 @@
 -- Duskfall UI/StatusDisplay.lua (B-06): a small floating display of what Duskfall shows now:
--- the Look in effect (or Baseline / Off) and the live values. Settings > Display:
+-- where you are, the Looks in effect (or Baseline / Off) and the live values. Settings > Display:
 --   "off"      never
 --   "change"   shows itself when the Look in effect changes (or Duskfall is switched on / off),
 --              stays while the transition runs, then fades out after settings.statusSeconds
@@ -19,7 +19,7 @@ local UI, D = ns.UI, ns.Detect
 local SD = {}
 ns.StatusDisplay = SD
 
-local W, H = 280, 46
+local W, H = 280, 64   -- three lines (1.4.0, Dukul): where you are, the settings in effect, the values
 local W_MAX = 360                            -- it grows with its text up to here (1.4.0, Dukul)
 local ICON, ICON_OUT = 34, 14                -- the icon sits on the top left corner, as the window's badge
 local TEXT_X, TEXT_R = 26, 10                -- text: right of the icon's inner part, room at the right end
@@ -117,18 +117,21 @@ local sizedFor
 local function fitWidth(text)
   if text == sizedFor or frame.moving or frame.light:IsMouseOver() then return end
   sizedFor = text
-  local need = math.max(frame.look:GetUnboundedStringWidth(), frame.values:GetUnboundedStringWidth())
+  local need = math.max(frame.place:GetUnboundedStringWidth(), frame.look:GetUnboundedStringWidth(),
+    frame.values:GetUnboundedStringWidth())
   frame:SetWidth(math.max(W, math.min(W_MAX, math.ceil(need) + TEXT_X + TEXT_R + 2)))
 end
 
 local function fill()
   local state = ns.StateText(true)   -- icons for the preset, time, weather, in / out (1.4.0)
-  local color = "|cffffd100"
-  if state == L["WIN_OFF"] then color = "|cffff4040"
-  elseif state == L["BR_BASELINE"] or D.state.comparing == "before" then color = "|cffffffff" end
+  local color = "|cffffffff"
+  if state == L["WIN_OFF"] then color = "|cffff4040" end
+  local main, zone = ns.HereParts()
+  local here = main .. (zone and ("  |cff9d9d9d" .. zone .. "|r") or "")
+  frame.place:SetText(here)
   frame.look:SetText(color .. state .. "|r")
   frame.values:SetText(ns.ValuesText(nil, true))
-  fitWidth(state)
+  fitWidth(here .. state)
   local want = lightWanted()
   if frame.light:IsShown() ~= want then
     frame.light:SetShown(want)
@@ -192,12 +195,16 @@ local function build()
   local icon = badge:CreateTexture(nil, "ARTWORK")
   icon:SetAllPoints()
   icon:SetTexture(UI.ART .. "icon")
-  f.look = UI.Label(f, "", "GameFontNormal")
-  f.look:SetPoint("TOPLEFT", f, "TOPLEFT", TEXT_X, -8)
+  f.place = UI.Label(f, "", "GameFontNormal")
+  f.place:SetPoint("TOPLEFT", f, "TOPLEFT", TEXT_X, -8)
+  f.place:SetPoint("RIGHT", f, "RIGHT", -TEXT_R, 0)
+  f.place:SetWordWrap(false)
+  f.look = UI.Label(f, "", "GameFontHighlightSmall")
+  f.look:SetPoint("TOPLEFT", f.place, "BOTTOMLEFT", 0, -4)
   f.look:SetPoint("RIGHT", f, "RIGHT", -TEXT_R, 0)
   f.look:SetWordWrap(false)
   f.values = UI.Label(f, "", "GameFontHighlightSmall")
-  f.values:SetPoint("TOPLEFT", f.look, "BOTTOMLEFT", 0, -4)
+  f.values:SetPoint("TOPLEFT", f.look, "BOTTOMLEFT", 0, -3)
   f.values:SetPoint("RIGHT", f, "RIGHT", -TEXT_R, 0)
   f.values:SetWordWrap(false)
   -- Progress (Dukul, 2026-11-27): a thin bar along the bottom fills while a fade or Adapt runs
