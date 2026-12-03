@@ -137,12 +137,10 @@ local function zoneName(zkey)
   return (info and info.name) or zkey
 end
 
--- No place switched on: the Look counts everywhere (S.LookWhere gives 0)
+-- No place at all: the Look counts everywhere (S.LookWhere gives 0). Places that are all switched off
+-- do not make it Everywhere (1.4.1): it stays under its places, paused.
 local function isEverywhere(look)
-  for _, s in ipairs(look.where or {}) do
-    if s:sub(1, 1) ~= "~" then return false end
-  end
-  return true
+  return not look.where or #look.where == 0
 end
 
 local function usesPlace(look, key)

@@ -178,9 +178,12 @@ end
 
 S.WhereScore = whereScore   -- one Where entry here: its score, or nil (the Look editor's now dots)
 
--- The best score of the Look's Where list, 0 when it has no active Where (everywhere), nil = no match.
+-- The best score of the Look's Where list, 0 when the list is empty (everywhere), nil = no match.
+-- Places listed but all switched off: no match, the Look pauses (1.4.1, Dukul; it counted everywhere,
+-- the opposite of what switching the only place off means).
 function S.LookWhere(look, env)
   local any, best = false, nil
+  if look.where and #look.where > 0 then any = true end
   for _, s in ipairs(look.where or {}) do
     if s:sub(1, 1) ~= "~" then
       any = true
@@ -189,7 +192,7 @@ function S.LookWhere(look, env)
     end
   end
   if not any then return 0 end
-  return best
+  return best   -- nil also when every place is switched off
 end
 
 -- When ------------------------------------------------------------------------------------------

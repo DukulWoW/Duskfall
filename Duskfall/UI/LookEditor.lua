@@ -656,9 +656,14 @@ function E.Create(parent, hooks)
       apply()
     end
     row.x:SetScript("OnClick", function()
-      table.remove(look.where, e.index)
-      refreshWhere()
-      apply()
+      local function remove()
+        table.remove(look.where, e.index)
+        refreshWhere()
+        apply()
+      end
+      -- The last place: without one the setting counts everywhere, so ask first (1.4.1, Dukul)
+      if #look.where == 1 then UI.Confirm(L["LE_LAST_PLACE_Q"]:format(ns.PlaceUI.placeName(key)), remove)
+      else remove() end
     end)
   end)
   ScrollUtil.InitScrollBoxListWithScrollBar(wBox, wScroll, wView)
