@@ -332,8 +332,10 @@ function SS.Create(parent)
       t.adapt.toDark.duration = round1(BASE.dark * x)
       t.adapt.toLight.duration = round1(BASE.light * x)
     end })
-  -- Label, slider and Try it centred in the box; the note hangs below the slider (Dukul)
+  -- The note hangs below the slider (Dukul)
+  -- Both sliders as long as the box (1.4.0, Dukul): Try it sits between them at the right
   speed:SetPoint("TOPLEFT", speedBox, "TOPLEFT", 14, -8)
+  speed:SetPoint("TOPRIGHT", speedBox, "TOPRIGHT", -8, -8)
   local speedNote = UI.Label(speedBox, "")
   speedNote:SetPoint("TOPLEFT", speed, "BOTTOMLEFT", 46, -2)
   speedNote:SetTextColor(0.6, 0.6, 0.6)
@@ -361,6 +363,7 @@ function SS.Create(parent)
       if style() == R.ActiveStyle() then ns.Detect.Evaluate("edit") end
     end })
   clarity:SetPoint("BOTTOMLEFT", speedBox, "BOTTOMLEFT", 14, 8)
+  clarity:SetPoint("BOTTOMRIGHT", speedBox, "BOTTOMRIGHT", -8, 8)
 
   -- Share --------------------------------------------------------------------------------------
   local share

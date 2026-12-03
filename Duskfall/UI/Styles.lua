@@ -365,7 +365,7 @@ W.AddTab("styles", L["TAB_STYLES"], function(tab)
   clHead:SetPoint("TOPLEFT", right, "TOPLEFT", 4, -396)
   local clSub = UI.Label(right, L["CLARITY_SUB"])
   clSub:SetPoint("LEFT", clHead, "RIGHT", 8, 0)
-  clSub:SetPoint("RIGHT", right, "LEFT", COL - 8, 0)
+  clSub:SetPoint("RIGHT", c3, "RIGHT", -12, 0)
   clSub:SetJustifyH("LEFT")
   clSub:SetWordWrap(false)
   clSub:SetTextColor(0.65, 0.65, 0.65)
@@ -379,7 +379,8 @@ W.AddTab("styles", L["TAB_STYLES"], function(tab)
       sel.between = v ~= "blend" and v or nil
       if sel == R.ActiveStyle() then changed("edit") end
     end }))
-  between:SetPoint("TOPLEFT", right, "TOPLEFT", 4 + COL, -396)
+  -- Centred top to bottom in the card, the header stays on top (1.4.0, Dukul); their first lines level
+  between:SetPoint("LEFT", c3, "LEFT", 10 + COL, 0)
   local clarity = add(UI.Slider(right, SW, { label = L["CLARITY"], noLabel = true, min = 0, max = 1, step = 0.05, default = 0.5,
     fmt = pct, tip = L["CLARITY_TIP"],
     get = function() return sel and tonumber(sel.clarity) or 0 end,
@@ -388,7 +389,7 @@ W.AddTab("styles", L["TAB_STYLES"], function(tab)
       sel.clarity = v
       if sel == R.ActiveStyle() then D.Evaluate("edit") end
     end }))
-  clarity:SetPoint("TOPLEFT", right, "TOPLEFT", 4, -414)
+  clarity:SetPoint("LEFT", c3, "LEFT", 10, (UI.DROPDOWN_H - UI.SLIDER_H) / 2)
 
   local tryBtn
   local function tryIt()
