@@ -126,9 +126,9 @@ local function hereInfo(id)
         if v ~= "" then
           -- Indoors, Night...: the condition's icon before the word (Dukul, 1.4.0); the place's kind
           -- first (1.4.1), so every name starts with an icon and needs no bullet between them
-          -- white like their words (1.4.1, Dukul): only the preset's own icon in front is gold
-          local _, icons = ns.SimplePlaces.Parts(look, 1, 1, 1)
-          local pi = placeIcon(look, 1, 1, 1)
+          -- gold as in the Advanced list (1.4.1, Dukul); the preset's own icon in front is blue
+          local _, icons = ns.SimplePlaces.Parts(look, 1, 0.82, 0)
+          local pi = placeIcon(look, 1, 0.82, 0)
           if pi ~= "" then icons = pi .. (icons ~= "" and (" " .. icons) or "") end
           local label = (icons ~= "" and (icons .. " ") or "") .. look.label
           parts[#parts + 1] = "|cffffffff" .. label .. "|r  " .. v
@@ -293,7 +293,8 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
         if #parts > 0 then
           -- the preset's icon in place of its name (Dukul, 1.4.0: Assets/Icons/<id>; the name is in the
           -- hover), then the names, each after its own icon (1.4.1: no bullet between them)
-          lines[#lines + 1] = UI.IconText(id, 1, 0.82, 0, 16) .. "      |cffffffff"   -- room after it (1.4.1)
+          local B = UI.RING_BLUE   -- Duskfall blue (1.4.1, Dukul), so it does not read as one of the names' icons
+          lines[#lines + 1] = UI.IconText(id, B[1], B[2], B[3], 16) .. "      |cffffffff"   -- room after it
             .. table.concat(names, "     ") .. "|r"
           breakdown[#breakdown + 1] = L[ns.PRESETS[id].nameKey]
           for _, part in ipairs(parts) do breakdown[#breakdown + 1] = "   " .. part end
