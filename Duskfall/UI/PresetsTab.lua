@@ -112,8 +112,11 @@ local function hereInfo(id)
       if counts then
         local v = greenValues(look)
         if v ~= "" then
-          parts[#parts + 1] = "|cffffffff" .. look.label .. "|r  " .. v
-          names[#names + 1] = look.label
+          -- Indoors, Night...: the condition's icon before the word (Dukul, 1.4.0)
+          local _, icons = ns.SimplePlaces.Parts(look, 1, 0.82, 0)
+          local label = (icons ~= "" and (icons .. " ") or "") .. look.label
+          parts[#parts + 1] = "|cffffffff" .. label .. "|r  " .. v
+          names[#names + 1] = label
           for _, ch in ipairs(C.list) do
             local k = ch.key
             local x = look.values and tonumber(look.values[k])
