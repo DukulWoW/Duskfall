@@ -177,11 +177,11 @@ function UI.Button(parent, text, w, onClick, h)
   end
   b:HookScript("OnSizeChanged", fit)
   local glyph
-  function b:SetGlyph(name, size)
+  function b:SetGlyph(name, size, file)   -- file: another white icon (UI.ICONS .. name)
     glyph = glyph or b:CreateTexture(nil, "OVERLAY")
     glyph:SetSize(size or 14, size or 14)
     glyph:SetPoint("CENTER")
-    glyph:SetTexture(UI.ART .. "Buttons\\glyph-" .. name)
+    glyph:SetTexture(file or UI.ART .. "Buttons\\glyph-" .. name)
     setText(self, "")
     cut = false
   end

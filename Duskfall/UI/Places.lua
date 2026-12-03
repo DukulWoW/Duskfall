@@ -886,11 +886,19 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
       row.on = UI.Switch(row, {})
       row.on:SetPoint("LEFT", row, "LEFT", 6, 0)
       UI.Tooltip(row.on, L["ON_OFF"], L["LOOK_OFF_TIP"])
-      row.del = UI.Button(row, L["BTN_DELETE"], 64, nil, 20)
+      -- Delete: Dukul's icon, only while the mouse is on the row (1.4.0); also in the right-click menu
+      row.del = UI.Button(row, "", 26, nil, 22)
       row.del:SetKind("danger")
+      row.del:SetGlyph("delete", 14, UI.ICONS .. "delete")
       row.del:SetPoint("RIGHT", row, "RIGHT", -6, 0)
+      UI.Tooltip(row.del, L["BTN_DELETE"])
+      row.hover = function() row.del:SetAlpha(row:IsMouseOver() and 1 or 0) end
+      for _, w in ipairs({ row, row.on, row.del }) do
+        w:HookScript("OnEnter", row.hover)
+        w:HookScript("OnLeave", row.hover)
+      end
       row.tag = UI.Label(row, "", "GameFontHighlightSmall")
-      row.tag:SetPoint("TOPRIGHT", row, "TOPRIGHT", -78, -4)
+      row.tag:SetPoint("TOPRIGHT", row, "TOPRIGHT", -40, -4)
       row.tag:SetJustifyH("RIGHT")
       row.name = UI.Label(row, "", "GameFontHighlight")
       row.name:SetPoint("TOPLEFT", row, "TOPLEFT", 48, -3)
@@ -907,9 +915,11 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
     local plus = look.stack and "|cffffd100+|r " or ""
     row.on:SetShown(not e.preset)
     row.del:SetShown(not e.preset)
+    row.hover()
     if e.preset then
       -- A preset's setting: grey, no switch / Delete; a click copies it into your settings
-      row.name:SetText(plus .. GREY .. (look.name or "?") .. "|r")
+      -- the preset's icon in place of "Recommended:" (Dukul, 1.4.0)
+      row.name:SetText(plus .. UI.IconText(look.preset, 0.62, 0.62, 0.62, 14) .. " " .. GREY .. (look.label or look.name or "?") .. "|r")
       row.info:SetText(detailText(look, selKey))
       local ptag = GREY .. L["PL_TAG_PRESET"] .. "|r"
       if ns.Presets.OwnedBy(look) then ptag = GREY .. L["PRE_ROW_YOURS"] .. "|r"   -- your copy replaces it
