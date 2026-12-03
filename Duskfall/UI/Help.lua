@@ -27,6 +27,13 @@ for _, k in ipairs({ "inside-icon", "outside", "underwater", "resting", "in-comb
                      "ghost", "torch", "fishing", "camping" }) do   --noloc
   ICON_TINT[k] = { 0.85, 0.85, 0.85 }
 end
+-- r, g, b for one of the white icons ("Icons\\zone"); nil for a picture with its own colours
+local function tintOf(file)
+  local icon = file:match("^Icons\\(.+)$")
+  if not icon then return nil end
+  local c = ICON_TINT[icon] or { 1, 0.82, 0 }
+  return c[1], c[2], c[3]
+end
 local function PIC(file, size)
   size = size or 16
   local icon = file:match("^Icons\\(.+)$")
@@ -170,6 +177,120 @@ local function dotsDemo(parent)
 end
 local DEMO = { indicator = indicatorDemo, time = dotsDemo }
 
+-- The icon legend (1.4.1, Dukul): a grid of four columns under Getting started's text, in groups, each
+-- icon in the colour it is mostly seen in with its name under it; hover for what it means.
+-- { heading key, { { picture (Assets/...), name key, tip key or nil }, ... } }
+local LEGEND = {
+  { "HELP_LG_VALUES", {
+    { "Icons\\gamma", "CH_GAMMA", "HELP_IT_GAMMA" }, { "Icons\\brightness", "CH_BRIGHTNESS", "HELP_IT_BRIGHTNESS" },
+    { "Icons\\contrast", "CH_CONTRAST", "HELP_IT_CONTRAST" }, { "Icons\\bloom", "CH_BLOOM", "HELP_IT_BLOOM" } } },
+  { "HELP_LG_WHERE", {
+    { "Icons\\here", "WIN_STRIP_HERE", "HELP_IT_HERE" }, { "Icons\\zone", "KIND_ZONE", "HELP_IT_ZONE" },
+    { "Icons\\cave", "HELP_IN_CAVE", "HELP_IT_CAVE" }, { "Icons\\dungeon", "HELP_IN_DUNGEON", "HELP_IT_DUNGEON" },
+    { "Icons\\raid", "HELP_IN_RAID", "HELP_IT_RAID" }, { "Icons\\inside-icon", "INDOORS", "HELP_IT_INDOORS" },
+    { "Icons\\outside", "OUTDOORS", "HELP_IT_OUTDOORS" }, { "Icons\\underwater", "UNDERWATER", "LE_UNDERWATER_TIP" } } },
+  { "HELP_LG_WHEN", {
+    { "Day\\ui-dawn-small", "PERIOD_DAWN" }, { "Day\\ui-day-small", "PERIOD_DAY" },
+    { "Day\\ui-dusk-small", "PERIOD_DUSK" }, { "Day\\ui-night-small", "PERIOD_NIGHT" },
+    { "Weather\\ui-rain", "WX_RAIN" }, { "Weather\\ui-snow", "WX_SNOW" },
+    { "Weather\\ui-sand", "WX_SAND" }, { "Weather\\ui-clear", "WX_CLEAR" },
+    { "Icons\\resting", "LE_RESTING", "LE_RESTING_TIP" }, { "Icons\\in-combat", "LE_COMBAT", "LE_COMBAT_TIP" },
+    { "Icons\\mounted", "LE_MOUNTED", "LE_MOUNTED_TIP" }, { "Icons\\swimming", "LE_SWIMMING", "LE_SWIMMING_TIP" },
+    { "Icons\\ghost", "LE_GHOST", "LE_GHOST_TIP" }, { "Icons\\torch", "LE_TORCH", "LE_TORCH_TIP" },
+    { "Icons\\fishing", "LE_FISHING", "LE_FISHING_TIP" }, { "Icons\\camping", "LE_CAMPING", "LE_CAMPING_TIP" } } },
+  { "HELP_LG_SETTINGS", {
+    { "Icons\\recommended", "PRE_RECOMMENDED", "HELP_IT_RECOMMENDED" }, { "Icons\\style", "WIN_STRIP_STYLE", "HELP_IT_STYLE" },
+    { "Icons\\strength", "PRE_SCALE", "HELP_IT_STRENGTH" }, { "Icons\\speed", "SS_SPEED", "HELP_IT_SPEED" },
+    { "Icons\\clarity", "CLARITY", "HELP_IT_CLARITY" }, { "Icons\\place", "SP_PLACE", "HELP_IT_PLACE" },
+    { "Icons\\time", "SET_TIME", "HELP_IT_TIME" }, { "Icons\\weather", "LE_WEATHER", "HELP_IT_WEATHER" },
+    { "Icons\\inside", "SP_INSIDE", "HELP_IT_INSIDE" } } },
+}
+local LG_COLS, LG_ICON, LG_HEAD = 4, 20, 20   -- columns, icon size, a group heading's height
+local function legendBlock(parent)
+  local d = CreateFrame("Frame", nil, parent)
+  local heads, cells = {}, {}
+  for g, group in ipairs(LEGEND) do
+    local h = d:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    h:SetText(L[group[1]])
+    heads[g] = h
+    cells[g] = {}
+    for _, it in ipairs(group[2]) do
+      local c = CreateFrame("Frame", nil, d)
+      c:EnableMouse(true)
+      c.icon = c:CreateTexture(nil, "ARTWORK")
+      c.icon:SetSize(LG_ICON, LG_ICON)
+      c.icon:SetPoint("TOP", c, "TOP", 0, 0)
+      c.icon:SetTexture(ART .. it[1])
+      local r, gg, b = tintOf(it[1])
+      if r then c.icon:SetVertexColor(r, gg, b) end
+      c.name = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+      c.name:SetPoint("TOP", c.icon, "BOTTOM", 0, -4)
+      c.name:SetJustifyH("CENTER")
+      c.name:SetWordWrap(true)
+      c.name:SetText(L[it[2]])
+      c.name:SetTextColor(0.9, 0.88, 0.84)
+      local tipKey = it[3]
+      c:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine(L[it[2]], 1, 1, 1)
+        if tipKey and ns.HasL(tipKey) then GameTooltip:AddLine(L[tipKey], 0.8, 0.8, 0.8, true) end
+        GameTooltip:Show()
+      end)
+      c:SetScript("OnLeave", function() GameTooltip:Hide() end)
+      table.insert(cells[g], c)
+    end
+  end
+  local note = d:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  note:SetJustifyH("LEFT")
+  note:SetWordWrap(true)
+  note:SetTextColor(0.75, 0.75, 0.75)
+  note:SetText(L["HELP_LG_NOT"])
+  -- Lays the grid out at width w and returns its height. Heights from the text widths (a hidden
+  -- string may not report its height), so it works before the block is shown.
+  local _, lineH = GameFontHighlightSmall:GetFont()
+  lineH = (lineH or 10) + 2
+  local function lines(fs, w)
+    return math.max(1, math.ceil((fs:GetUnboundedStringWidth() or 0) / math.max(20, w)))
+  end
+  function d.Layout(w)
+    d:SetWidth(w)
+    local colW = w / LG_COLS
+    local y = 0
+    for g in ipairs(LEGEND) do
+      heads[g]:ClearAllPoints()
+      heads[g]:SetPoint("TOPLEFT", d, "TOPLEFT", 0, -y)
+      y = y + LG_HEAD
+      local list = cells[g]
+      for i = 1, #list, LG_COLS do
+        local most = 1
+        for k = i, math.min(i + LG_COLS - 1, #list) do
+          list[k].name:SetWidth(colW - 10)
+          most = math.max(most, lines(list[k].name, colW - 10))
+        end
+        local rowH = LG_ICON + 4 + most * lineH + 10
+        for k = i, math.min(i + LG_COLS - 1, #list) do
+          local c = list[k]
+          c:ClearAllPoints()
+          c:SetPoint("TOPLEFT", d, "TOPLEFT", (k - i) * colW, -y)
+          c:SetSize(colW, rowH - 6)
+        end
+        y = y + rowH
+      end
+      y = y + 6
+    end
+    note:ClearAllPoints()
+    note:SetPoint("TOPLEFT", d, "TOPLEFT", 0, -y)
+    note:SetWidth(w)
+    y = y + lines(note, w) * lineH
+    d:SetHeight(y)
+    return y
+  end
+  d:Hide()
+  return d
+end
+local AFTER = { start = legendBlock }   -- topic key -> block under the text
+local afters = {}
+
 local TEXT_W_FALLBACK = 640
 
 local function show(i)
@@ -179,6 +300,7 @@ local function show(i)
   -- A live sample above the text, for the topics that have one
   local key = TOPICS[i].key
   for k, d in pairs(demos) do d:SetShown(k == key) end
+  for k, d in pairs(afters) do d:SetShown(k == key) end
   -- On the indicator page, the welcome's arrow points at the real one too (Dukul, 1.3.0)
   if ns.Welcome and ns.Welcome.Point then ns.Safe(ns.Welcome.Point, "help arrow", key == "indicator") end
   -- The row is as tall as the sample plus the text at the box's width; a new topic starts at the top
@@ -187,7 +309,8 @@ local function show(i)
   measure:SetWidth(w)
   measure:SetText(text)
   local demoH = demos[key] and (demos[key]:GetHeight() + 8) or 0
-  contentH = math.ceil(demoH + measure:GetStringHeight() + 8 + TOP_PAD)
+  local afterH = afters[key] and (afters[key].Layout(w) + 14) or 0   -- the icon grid (1.4.1)
+  contentH = math.ceil(demoH + measure:GetStringHeight() + 8 + TOP_PAD + afterH)
   textBox:SetDataProvider(CreateDataProvider({ { text = text, key = key, w = w } }))
   for n, b in ipairs(buttons) do
     b.pick:SetShown(n == i)
@@ -295,6 +418,7 @@ local function build()
   measure:SetPoint("TOPLEFT", textArea, "TOPLEFT")
   measure:SetAlpha(0)   -- shown but clear: a hidden string may not report its height
   for key, make in pairs(DEMO) do demos[key] = make(page) end
+  for key, make in pairs(AFTER) do afters[key] = make(page) end
 
   local view = CreateScrollBoxListLinearView()
   view:SetElementExtentCalculator(function() return math.max(1, contentH) end)
@@ -322,6 +446,13 @@ local function build()
     else row.body:SetPoint("TOPLEFT", row, "TOPLEFT", 0, -TOP_PAD) end
     row.body:SetWidth(e.w)
     row.body:SetText(e.text)
+    local a = afters[e.key]
+    if a then
+      a:SetParent(row)
+      a:ClearAllPoints()
+      a:SetPoint("TOPLEFT", row.body, "BOTTOMLEFT", 0, -14)
+      a:Show()
+    end
   end)
   ScrollUtil.InitScrollBoxListWithScrollBar(textBox, bar, view)
   UI.AutoHideScroll(textBox, bar)
