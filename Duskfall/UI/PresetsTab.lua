@@ -570,8 +570,11 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
       -- Night, Indoors...: the condition's icon before the word, as on the Here now card (Dukul)
       local lit = on and not row.owned
       local shade = lit and 0.85 or 0.5
-      local _, icons = ns.SimplePlaces.Parts(look, shade, shade, shade)
-      local pi = placeIcon(look, shade, shade, shade)   -- the place's kind first (1.4.1), as on Here now
+      -- the icons gold while the row is on (1.4.1, Dukul: white looked unfinished), grey when off
+      local ir, ig, ib = 1, 0.82, 0
+      if not lit then ir, ig, ib = shade, shade, shade end
+      local _, icons = ns.SimplePlaces.Parts(look, ir, ig, ib)
+      local pi = placeIcon(look, ir, ig, ib)   -- the place's kind first (1.4.1), as on Here now
       if pi ~= "" then icons = pi .. (icons ~= "" and (" " .. icons) or "") end
       local text = (icons ~= "" and (icons .. " ") or "") .. look.label
       row.sw:SetLabel(lit and text or ("|cff9d9d9d" .. text .. "|r"))
