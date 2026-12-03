@@ -41,8 +41,9 @@ local INSTANCES = {
             2970, 3039, 2994, 2974, 3001,   -- Drowned City, Krol'dok, Alcaz Prison, Blackmaw Hold, Shaper's Terrace
             2999, 2959, 2998, 3065 },   -- Ruins of Lordaeron, City of Dalaran, Excavation Site: Wetlands,
                                         -- The Hall of Thanes (Dukul's probes, GetRealZoneText 2900-3200)
-  raid = { 249, 2995 },   -- Onyxia's Lair, Hyjal Crater (= Hyjal Summit, Dukul; both open 9 Dec)
-  pvp = { 489, 529, 30, 2997, 2996 },   -- + Darkspear Islands, Warsong Gulch (Winter)
+  raid = { 249 },   -- Onyxia's Lair (opens 9 Dec). Not 2995 Hyjal Crater: Map.csv (build 71139) has it as
+                    -- no instance (type 0), so it reports as a zone and an instance setting would never match
+  pvp = { 489, 529, 30, 2997 },   -- + Darkspear Islands (Warsong Gulch (Winter) 2996 is no instance in Map.csv)
 }
 local INST_KIND = {}
 for kind, list in pairs(INSTANCES) do for _, id in ipairs(list) do INST_KIND[id] = kind end end
