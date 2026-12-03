@@ -636,12 +636,16 @@ function E.Create(parent, hooks)
       -- The X only while the mouse is on the row (1.4.1, Dukul), as Delete in Advanced Places; faded,
       -- not hidden, so it keeps its place and is there the moment the mouse arrives
       row:EnableMouse(true)
-      row.hover = function() row.x:SetAlpha(row:IsMouseOver() and 1 or 0) end
+      -- Never on the only place (1.4.1, Dukul): without a place a setting counts everywhere, which is
+      -- not what removing it means here; its switch pauses the setting, Delete removes it
+      row.hover = function() row.x:SetAlpha((row.canRemove and row:IsMouseOver()) and 1 or 0) end
       for _, w in ipairs({ row, row.on, row.x }) do
         w:HookScript("OnEnter", row.hover)
         w:HookScript("OnLeave", row.hover)
       end
     end
+    row.canRemove = #look.where > 1
+    row.x:EnableMouse(row.canRemove)
     row.hover()
     local key, off = e.str, false
     if key:sub(1, 1) == "~" then key, off = key:sub(2), true end
@@ -656,14 +660,10 @@ function E.Create(parent, hooks)
       apply()
     end
     row.x:SetScript("OnClick", function()
-      local function remove()
-        table.remove(look.where, e.index)
-        refreshWhere()
-        apply()
-      end
-      -- The last place: without one the setting counts everywhere, so ask first (1.4.1, Dukul)
-      if #look.where == 1 then UI.Confirm(L["LE_LAST_PLACE_Q"]:format(ns.PlaceUI.placeName(key)), remove)
-      else remove() end
+      if #look.where <= 1 then return end
+      table.remove(look.where, e.index)
+      refreshWhere()
+      apply()
     end)
   end)
   ScrollUtil.InitScrollBoxListWithScrollBar(wBox, wScroll, wView)
