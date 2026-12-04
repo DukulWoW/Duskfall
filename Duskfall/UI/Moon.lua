@@ -39,6 +39,18 @@ end
 
 local function on() return ns.cfg and ns.cfg.moon ~= false end
 
+-- What the badge shows (1.4.2, Dukul; settings.moonIcon): "time" (default) = the part of the day's
+-- icon, "weather" = rain / snow / sandstorm while there is some, else the time icon (clear weather's
+-- sun would be wrong at night); "duskfall" = Duskfall's own icon. Also the Help page's sample.
+local WX_ART = { rain = true, snow = true, sand = true }
+function M.BadgeArt(env)
+  local pick = ns.cfg and ns.cfg.moonIcon or "time"
+  if pick == "duskfall" then return UI.ART .. "icon" end
+  env = env or (ns.Detect and ns.Detect.state and ns.Detect.state.env) or ns.Situations.Snapshot()
+  if pick == "weather" and WX_ART[env.weather or ""] then return UI.ART .. "Weather\\ui-" .. env.weather end   --noloc
+  return UI.ART .. "Day\\ui-" .. (env.period or "day") .. "-small"   --noloc
+end
+
 -- Shown with all its parents, not faded out, a real size, and somewhere on the screen.
 local function seen(region)
   if not region or not region:IsVisible() then return false end
@@ -173,7 +185,14 @@ local function hook()
   -- so it shows and hides with the takeover.
   local badge = catcher:CreateTexture(nil, "OVERLAY")
   badge:SetSize(15, 15)
-  badge:SetTexture(UI.ART .. "icon")
+  local lastArt
+  local function art()
+    local a = M.BadgeArt()
+    if a ~= lastArt then badge:SetTexture(a) lastArt = a end
+  end
+  art()
+  M.UpdateBadge = art
+  ns.Listen("EVALUATED", function() ns.Safe(art, "moon badge") end)   -- the part of the day or the weather changed
   -- It goes round the moon's rim like the hour hand of a clock (Dukul): 12 at the top, 3 on the
   -- right, 6 at the bottom, 9 on the left; 3 at night sits where 3 in the afternoon does. Same
   -- clock as Duskfall's own (server or local).
@@ -184,6 +203,7 @@ local function hook()
     local r = math.max(8, (disc:GetWidth() or 30) / 2 + 1)   -- centred just outside the rim (Dukul)
     badge:ClearAllPoints()
     badge:SetPoint("CENTER", disc, "CENTER", r * math.sin(a), r * math.cos(a))
+    art()   -- the 30 s tick too, in case dusk comes with nothing else changing
   end
   -- Behind it, the glow ring while a setting is in effect where you stand (M.AddRing)
   M.AddRing(catcher, badge, 36)

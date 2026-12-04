@@ -10,6 +10,7 @@ local L = ns.L
 
 ns.PATCH_NOTES = {
   { version = "1.4.2", date = nil, notes = {
+    { "new", L["PN_142_03"] },
     { "change", L["PN_142_01"] },
     { "fix", L["PN_142_02"] },
   } },
