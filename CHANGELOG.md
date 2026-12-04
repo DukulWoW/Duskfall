@@ -19,4 +19,3 @@ Snow that glares less, zone names in the game's colours, room lighting on the we
 ### Fixes
 - Welcome: Open Duskfall opens the Presets tab.
 - A setting whose places are all switched off now pauses; it counted everywhere instead. A setting's only place can no longer be removed by mistake; switch it off or delete the setting. Settings you saved that way before keep counting everywhere.
-- Better translations.
