@@ -1111,6 +1111,7 @@ L["PN_141_09"] = "Modo avanzado, el editor: arrastra un control de valor en gris
 L["PN_141_10"] = "Un ajuste con todos sus lugares desactivados ahora queda en pausa; antes contaba en todas partes. El único lugar de un ajuste ya no se puede quitar por error (eso lo hacía contar en todas partes); desactívalo o borra el ajuste. Los ajustes guardados así antes siguen contando en todas partes."
 L["PN_141_05"] = "Bienvenida: Abrir Duskfall abre la pestaña Ajustes predefinidos."
 L["PN_141_11"] = "Panel pequeño: una X para cerrar arriba a la derecha. Abierto con Mayús-clic izquierdo no tiene botón Volver, porque no hay ventana a la que volver; tus cambios se guardan al momento."
+L["PN_142_01"] = "Panel pequeño: arriba el lugar como en la pestaña Lugares, y debajo, con iconos y palabras, para qué es el ajuste (interior o exterior, hora del día, tiempo). La pista de abajo tiene dos líneas y ya no se corta."
 L["PN_133_03"] = "Ajustes > Valores de referencia muestra los nuevos valores en cuanto los guardas en la calibración o cambias tus valores de referencia de otra forma."
 L["PN_130_04"] = "Duskfall también está disponible en español, coreano, japonés y ucraniano. El japonés y el ucraniano (el juego no tiene cliente en esos idiomas) se eligen en los Ajustes."
 L["PN_130_06"] = "Claridad: el contraste sube con la luz, para que una pantalla más clara siga nítida en lugar de gris. Un control por estilo (pestaña Estilos); los estilos nuevos empiezan en la mitad."

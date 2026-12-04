@@ -1144,6 +1144,7 @@ L["PN_141_09"] = "Advanced mode, the editor: drag a greyed value slider, click i
 L["PN_141_10"] = "A setting whose places are all switched off now pauses; it counted everywhere instead. A setting's only place can no longer be removed by mistake (that made it count everywhere); switch it off or delete the setting. Settings you saved that way before keep counting everywhere."
 L["PN_141_05"] = "Welcome: Open Duskfall opens the Presets tab."
 L["PN_141_11"] = "Mini panel: a close X at the top right. Opened with shift-left-click it has no Back button, as there is no window to go back to; your changes are saved as you go."
+L["PN_142_01"] = "Mini panel: the place at the top as on the Places tab, with what the setting is for (indoors or outdoors, time of day, weather) as icons and words under it. The hint at the bottom has two lines, so it is no longer cut off."
 L["PN_131_01"] = "Tidier layout: button rows sit centred, or line up with the boxes above them, on Places, Styles, Settings and HDR."
 L["PN_131_02"] = "Hold to brighten starts at 0%, so 50% (the default) sits in the middle of its slider."
 L["PN_131_03"] = "Sliders have rounded ends."

@@ -1111,6 +1111,7 @@ L["PN_141_09"] = "Mode avancé, l'éditeur : faites glisser un curseur de valeur
 L["PN_141_10"] = "Un réglage dont tous les lieux sont désactivés est maintenant en pause ; avant, il comptait partout. Le seul lieu d'un réglage ne peut plus être retiré par erreur (le réglage comptait alors partout) ; désactivez-le ou supprimez le réglage. Les réglages enregistrés ainsi avant comptent toujours partout."
 L["PN_141_05"] = "Bienvenue : Ouvrir Duskfall ouvre l'onglet Préréglages."
 L["PN_141_11"] = "Mini-panneau : un X de fermeture en haut à droite. Ouvert par Maj-clic gauche, il n'a pas de bouton Retour, car il n'y a pas de fenêtre où revenir ; vos changements sont enregistrés au fur et à mesure."
+L["PN_142_01"] = "Mini-panneau : en haut le lieu comme dans l'onglet Lieux, et dessous, en icônes et en mots, ce que vise le réglage (intérieur ou extérieur, moment de la journée, météo). L'indication du bas tient sur deux lignes et n'est plus coupée."
 L["PN_133_03"] = "Paramètres > Référence affiche les nouvelles valeurs dès que vous les enregistrez dans l’étalonnage, ou que vous changez votre référence d’une autre façon."
 L["PN_130_04"] = "Duskfall parle aussi espagnol, coréen, japonais et ukrainien. Le japonais et l’ukrainien (le jeu n’a pas de client dans ces langues) se choisissent dans les Paramètres."
 L["PN_130_06"] = "Clarté : le contraste monte avec la lumière, pour qu’une image plus claire reste nette au lieu de grise. Un curseur par style (onglet Styles) ; les nouveaux styles commencent à la moitié."

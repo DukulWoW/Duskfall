@@ -1111,6 +1111,7 @@ L["PN_141_09"] = "Erweiterter Modus, der Editor: Zieh einen ausgegrauten Wertreg
 L["PN_141_10"] = "Eine Einstellung, deren Orte alle ausgeschaltet sind, pausiert jetzt; vorher galt sie überall. Der einzige Ort einer Einstellung lässt sich nicht mehr aus Versehen entfernen (dann galt sie überall); schalte ihn aus oder lösche die Einstellung. So gespeicherte Einstellungen gelten weiter überall."
 L["PN_141_05"] = "Willkommen: Duskfall öffnen öffnet den Reiter Voreinstellungen."
 L["PN_141_11"] = "Minifenster: ein Schließen-X oben rechts. Mit Umschalt-Linksklick geöffnet hat es keinen Zurück-Knopf, denn es gibt kein Fenster, zu dem es zurückgeht; deine Änderungen werden sofort gespeichert."
+L["PN_142_01"] = "Minifenster: oben der Ort wie im Reiter Orte, darunter als Symbole und Worte, wofür die Einstellung gilt (drinnen oder draußen, Tageszeit, Wetter). Der Hinweis unten hat zwei Zeilen und wird nicht mehr abgeschnitten."
 L["PN_133_03"] = "Einstellungen > Ausgangswerte zeigt die neuen Werte, sobald du sie in der Kalibrierung speicherst oder deine Ausgangswerte auf andere Weise änderst."
 L["PN_130_04"] = "Duskfall spricht jetzt auch Spanisch, Koreanisch, Japanisch und Ukrainisch. Japanisch und Ukrainisch (dafür gibt es keinen Spielclient) wählst du in den Einstellungen."
 L["PN_130_06"] = "Klarheit: Der Kontrast steigt mit dem Licht, damit ein helleres Bild klar bleibt statt grau. Ein Regler pro Stil (Reiter Stile); neue Stile beginnen bei der Hälfte."

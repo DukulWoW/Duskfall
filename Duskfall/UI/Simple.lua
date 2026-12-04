@@ -939,11 +939,44 @@ function SP.Create(parent, hooks)
   -- Mini panel (Dukul): the window steps aside for a small panel with only the sliders, so the
   -- whole screen shows the change. Back (or closing it) brings the window back.
   local mini, miniSliders, miniTitle, miniHint = nil, {}, nil, nil
+  local miniZone, miniChips, miniTitleW = nil, nil, 300
+  -- The mini panel's head (1.4.2, Dukul: "easier at a glance", as the Places card): the place big with
+  -- its zone small after it, then each condition the setting has as an icon and a word
+  local function miniHead(sh)
+    local P = ns.PlaceUI
+    local main, zone, zkey = placeLabel(sh.key), nil, nil
+    if sh.key and P.kindOf(sh.key) == "sub" then
+      zkey = P.zoneKeyOf(sh.key)
+      zone = zkey and P.zoneName(zkey)
+      main = P.placeName(sh.key)
+    elseif sh.key and P.kindOf(sh.key) == "zone" then
+      zkey = sh.key
+    end
+    -- The hostility colour only for the zone you stand in (the game tells only that one)
+    local env = D.state.env
+    local live = zkey and env and not env.instance and env.zone and zkey == ("zone:" .. env.zone)
+    if live and zone then zone = ns.ColorZone(zone)
+    elseif live then main = ns.ColorZone(main) end
+    UI.SetPlaceTitle(miniTitle, miniZone, main, zone, miniTitleW)
+    local parts = {}
+    if sh.io then
+      local icon = (sh.io == "indoors" and "inside-icon") or (sh.io == "underwater" and "underwater") or "outside"   --noloc
+      parts[#parts + 1] = UI.IconText(icon, 1, 0.82, 0, 16) .. " " .. L[sh.io:upper()]
+    end
+    if sh.time then
+      parts[#parts + 1] = "|T" .. UI.ART .. "Day\\ui-" .. sh.time .. "-small:16|t " .. PERIOD_NAME[sh.time]   --noloc
+    end
+    if sh.weather then
+      parts[#parts + 1] = "|T" .. UI.ART .. "Weather\\ui-" .. sh.weather .. ":16|t " .. L["WX_" .. sh.weather:upper()]   --noloc
+    end
+    if #parts == 0 then miniChips:SetText(GREY .. L["SP_ANY_TIME"] .. "|r")
+    else miniChips:SetText(table.concat(parts, GREY .. "   /   |r")) end
+  end
   local miniFollows = false   -- opened for where you stand (a launcher): it follows you as you move
   local keepSel = false
   local function refreshMini()
     if not (mini and mini:IsShown()) then return end
-    miniTitle:SetText(describe(sel, true))
+    miniHead(sel)
     for _, sl in ipairs(miniSliders) do sl:Refresh() end
     local look = current()
     local env = S.Snapshot()
@@ -956,7 +989,7 @@ function SP.Create(parent, hooks)
   end
   local function buildMini()
     local m = CreateFrame("Frame", "DuskfallMiniPanel", UIParent)
-    m:SetSize(470, 232)
+    m:SetSize(470, 262)   -- 232 before the conditions line and the two-line hint (1.4.2)
     m:SetFrameStrata("HIGH")
     m:SetClampedToScreen(true)
     m:SetMovable(true)
@@ -986,9 +1019,13 @@ function SP.Create(parent, hooks)
       ns.Winter.Piece(badge, "scarf", function(t, seat) t:SetPoint("TOPLEFT", m, "TOPLEFT", 34, seat) end,
         { scale = 0.4 })
     end
-    miniTitle =UI.Label(m, "", "GameFontNormalLarge")
+    miniTitle = UI.Label(m, "", "GameFontNormalLarge")
     miniTitle:SetPoint("TOPLEFT", m, "TOPLEFT", 46, -16)
-    miniTitle:SetWordWrap(false)
+    miniZone = UI.Label(m, "", "GameFontDisable")
+    miniChips = UI.Label(m, "", "GameFontHighlight")
+    miniChips:SetPoint("TOPLEFT", m, "TOPLEFT", 46, -40)
+    miniChips:SetPoint("RIGHT", m, "RIGHT", -14, 0)
+    miniChips:SetWordWrap(false)
     -- Close (1.4.1, Dukul): the title bar's round X. Changes are saved as the sliders move, so no Save
     local close = UI.ClearX(m, 22, function() m:FadeHide() end, L["BTN_CLOSE"], L["SP_MINI_CLOSE_TIP"])
     close:SetPoint("TOPRIGHT", m, "TOPRIGHT", -12, -12)
@@ -1002,7 +1039,7 @@ function SP.Create(parent, hooks)
     back:SetPoint("RIGHT", close, "LEFT", -6, 0)
     UI.Tooltip(back, L["BTN_BACK"], L["SP_BACK_TIP"])
     m.back, m.close = back, close
-    local yy = -48
+    local yy = -68
     for _, def in ipairs(SLIDERS) do
       local sl = UI.LightSlider(m, 446, sliderOpts(def, 36))
       sl:SetPoint("TOPLEFT", m, "TOPLEFT", 12, yy)
@@ -1043,10 +1080,12 @@ function SP.Create(parent, hooks)
     onMiniChange = function() undo:SetEnabled(miniBefore ~= nil and #miniBefore > 0) end
     onMiniChange()
     m:HookScript("OnHide", function() miniBefore, miniFollows = nil, false end)
+    -- Two lines (1.4.2): the hint was cut off, and it is what tells you where the values come from
     miniHint = UI.Label(m, "")
-    miniHint:SetPoint("BOTTOMLEFT", m, "BOTTOMLEFT", 14, 12)
-    miniHint:SetPoint("RIGHT", undo, "LEFT", -8, 0)
-    miniHint:SetWordWrap(false)
+    miniHint:SetPoint("LEFT", m, "BOTTOMLEFT", 14, 24)
+    miniHint:SetPoint("RIGHT", undo, "LEFT", -10, 0)
+    miniHint:SetWordWrap(true)
+    if miniHint.SetMaxLines then miniHint:SetMaxLines(2) end
     tinsert(UISpecialFrames, "DuskfallMiniPanel")
     if ns.CursorLight then ns.CursorLight.Attach(m) end
     UI.Fader(m, { esc = true })
@@ -1065,7 +1104,8 @@ function SP.Create(parent, hooks)
     end
     if ns.Window.frame then ns.Window.frame:FadeHide() end
     mini.back:SetShown(not here)
-    miniTitle:SetPoint("RIGHT", here and mini.close or mini.back, "LEFT", -8, 0)
+    -- Room for the place title (UI.SetPlaceTitle wants no right edge): up to the X, or to Back
+    miniTitleW = here and (470 - 46 - 12 - 22 - 8) or (470 - 46 - 12 - 22 - 6 - 76 - 8)
     miniBefore = {}
     if onMiniChange then onMiniChange() end
     mini:Show()
