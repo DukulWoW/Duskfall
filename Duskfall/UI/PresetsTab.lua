@@ -38,13 +38,13 @@ local function lookName(look)
 end
 
 -- The player's own settings that stop presets for a value everywhere: on, for this character, not
--- adding on top, no active Where and no active When. Returns { look, channels = { labels } } or nil.
+-- adding on top, no Where and no active When (places all off = paused, not everywhere). Returns
+-- { look, channels = { labels } } or nil.
 local function blocker()
   local style = ns.Resolver.ActiveStyle()
   for _, look in ipairs(style.looks) do
     if look.on ~= false and not look.stack and ns.ScopeOf(look.scope, ns.charKey) then
-      local scoped = false
-      for _, s in ipairs(look.where or {}) do if s:sub(1, 1) ~= "~" then scoped = true end end
+      local scoped = look.where ~= nil and #look.where > 0
       for _, s in ipairs(look.when or {}) do if s:sub(1, 1) ~= "~" then scoped = true end end
       if not scoped then
         local chans = {}
@@ -88,7 +88,6 @@ local function greenValues(look)
   return table.concat(out, "  ")
 end
 
--- Where you stand: what preset `id` changes (its settings, as "Name +0.08"), and which of its values
 -- The kind of place a preset setting is for, as an icon (Dukul's art, 1.4.1): zone, cave (the presets'
 -- parts of zones are caves), dungeon, raid. "" for one with no place (Night, Indoors: their own icons)
 local PLACE_ICON = { zone = "zone", sub = "cave" }   --noloc
@@ -101,6 +100,7 @@ local function placeIcon(look, r, g, b)
   return key and UI.IconText(key, r or 1, g or 0.82, b or 0, 14) or ""
 end
 
+-- Where you stand: what preset `id` changes (its settings, as "Name +0.08"), and which of its values
 -- your own settings decide ({ [your look] = { value labels } })
 local function hereInfo(id)
   local st = D.state

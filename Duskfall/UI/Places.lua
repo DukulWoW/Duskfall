@@ -814,12 +814,35 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
         inst[#inst + 1] = e
       end
     end
+    -- Instance places the active Style's settings use but that have no place record: added from the
+    -- editor's Add instance and never visited, or an old arena / scenario setting (1.4.1, Dukul)
+    local used, seenIT = {}, {}
+    for _, look in ipairs(style.looks) do
+      for _, w in ipairs(look.where or {}) do
+        local k = stripOff(w)
+        if kindOf(k) == "instance" and not ns.db.places[k] then used[k] = true
+        elseif kindOf(k) == "itype" and ITYPE_NAME[k] and not seenIT[k] then
+          seenIT[k] = true
+          local listed = false
+          for _, it in ipairs(ITYPES) do if it.key == k then listed = true end end
+          if not listed and passes(k, ITYPE_NAME[k]) then
+            local e = entry(k, ITYPE_NAME[k], 1)
+            e.fixed = true
+            inst[#inst + 1] = e
+          end
+        end
+      end
+    end
     local named = {}
     for key, p in pairs(ns.db.places) do
       if kindOf(key) == "instance" then
         local name = p.name or key
         if passes(key, name) then named[#named + 1] = entry(key, name, 1) end
       end
+    end
+    for key in pairs(used) do
+      local name = placeName(key)
+      if passes(key, name) then named[#named + 1] = entry(key, name, 1) end
     end
     table.sort(named, function(a, b) return a.name < b.name end)
     for _, e in ipairs(named) do inst[#inst + 1] = e end

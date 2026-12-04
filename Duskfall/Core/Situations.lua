@@ -195,6 +195,16 @@ function S.LookWhere(look, env)
   return best   -- nil also when every place is switched off
 end
 
+-- Places listed but every one switched off: the Look is paused (S.LookWhere never matches). Checks that
+-- group Looks by shape skip these, or a paused Look passes for an Everywhere one (1.4.1, Dukul).
+function S.Paused(look)
+  if not look.where or #look.where == 0 then return false end
+  for _, s in ipairs(look.where) do
+    if s:sub(1, 1) ~= "~" then return false end
+  end
+  return true
+end
+
 -- When ------------------------------------------------------------------------------------------
 S.FLAGS = {
   indoors    = function(env) return env.indoors end,

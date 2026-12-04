@@ -284,7 +284,8 @@ end
 function P.OwnedBy(look)
   local key = look.key or P.KeyOf(look)
   for _, l in ipairs(ns.Resolver.ActiveStyle().looks) do
-    if l.on ~= false and not l.absolute and l.values and next(l.values) and P.KeyOf(l) == key then return l end
+    if l.on ~= false and not l.absolute and l.values and next(l.values) and not ns.Situations.Paused(l)
+       and P.KeyOf(l) == key then return l end
   end
   return nil
 end
@@ -302,7 +303,9 @@ function P.MakeOwn(look)
   local style = ns.Resolver.ActiveStyle()
   local key, mine = P.KeyOf(look), nil
   for _, l in ipairs(style.looks) do
-    if not l.absolute and ns.ScopeOf(l.scope) == "global" and P.KeyOf(l) == key then mine = l break end
+    if not l.absolute and ns.ScopeOf(l.scope) == "global" and not ns.Situations.Paused(l) and P.KeyOf(l) == key then
+      mine = l break
+    end
   end
   if not mine then
     local copy = function(t) local o = {} for i, v in ipairs(t or {}) do o[i] = v end return o end

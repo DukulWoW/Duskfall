@@ -643,6 +643,7 @@ function E.Create(parent, hooks)
         w:HookScript("OnEnter", row.hover)
         w:HookScript("OnLeave", row.hover)
       end
+      row.x:HookScript("OnShow", row.hover)   -- ClearX greys itself to 0.55 on hide; shown again, hover decides
     end
     row.canRemove = #look.where > 1
     row.x:EnableMouse(row.canRemove)

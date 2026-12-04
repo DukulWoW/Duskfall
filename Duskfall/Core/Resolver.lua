@@ -62,6 +62,7 @@ local GAP = { dusk = { "day", "night" }, dawn = { "night", "day" } }   -- the pe
 -- Active When entries without the time of day, sorted: the "same other conditions" key. nil when a
 -- Look has a time of day other than one plain period, or several.
 local function timeAndRest(look)
+  if S.Paused(look) then return nil end   -- places all off: not in any group
   local period, rest = nil, {}
   for _, s in ipairs(look.when or {}) do
     if s:sub(1, 1) ~= "~" then
