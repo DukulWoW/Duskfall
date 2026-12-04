@@ -992,9 +992,9 @@ local function buildDisplay(p)
   -- settings behind it: moon (on / off, as before) and moonIcon, so old settings read as they are.
   local indicator = mm(UI.Dropdown(p, DD_W, { label = L["DS_MOON_ICON"],
     tip = L["DS_MOON_TIP"],
-    items = { { "off", L["WIN_OFF"] }, { "time", L["SET_TIME"] }, { "weather", L["DS_MOON_WEATHER"] },
-              { "duskfall", L["DS_MOON_DUSKFALL"] } },
-    get = function() return ns.cfg.moon == false and "off" or (ns.cfg.moonIcon or "time") end,
+    items = { { "off", L["WIN_OFF"] }, { "dynamic", L["DS_MOON_DYNAMIC"] }, { "time", L["SET_TIME"] },
+              { "weather", L["DS_MOON_WEATHER"] }, { "duskfall", L["DS_MOON_DUSKFALL"] } },
+    get = function() return ns.cfg.moon == false and "off" or (ns.cfg.moonIcon or "dynamic") end,
     set = function(v)
       local was = ns.cfg.moon ~= false
       ns.cfg.moon = v ~= "off"

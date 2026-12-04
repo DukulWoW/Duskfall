@@ -842,9 +842,10 @@ L["CH_UNUSED_Q"] = "%s usa otro estilo, así que algunos de estos ajustes no se 
 
 -- Settings: Display ----------------------------------------------------------------------------
 L["DS_MINIMAP"] = "Minimapa e intermediario"
-L["DS_MOON_WEATHER"] = "Tiempo (hora del día si está despejado)"
+L["DS_MOON_DYNAMIC"] = "Dinámico (el tiempo si no está despejado)"
+L["DS_MOON_WEATHER"] = "Tiempo"
 L["DS_MOON_DUSKFALL"] = "Icono de Duskfall"
-L["DS_MOON_TIP"] = "Desactivado deja el indicador de día/noche del minimapa (el sol o la luna) al juego. Si no, responde a los mismos clics y muestra la misma información que el botón del minimapa, así que quizá no necesites el botón, y un icono pequeño da la vuelta a su alrededor: la hora del día, el tiempo (la hora del día si está despejado) o el icono de Duskfall."
+L["DS_MOON_TIP"] = "Desactivado deja el indicador de día/noche del minimapa (el sol o la luna) al juego. Si no, responde a los mismos clics y muestra la misma información que el botón del minimapa, así que quizá no necesites el botón, y un icono pequeño da la vuelta a su alrededor. Dinámico muestra la hora del día, y el tiempo mientras llueve, nieva o hay tormenta de arena; o siempre la hora del día, siempre el tiempo o el icono de Duskfall."
 L["DS_MOON_HELP_TIP"] = "Qué significan el indicador de día/noche y su brillo."
 L["DS_NO_MOON"] = "no se encuentra el indicador de día/noche del minimapa en este cliente."
 L["DS_GLOW"] = "Resaltar cuando hay un ajuste activo"
@@ -1114,7 +1115,7 @@ L["PN_141_05"] = "Bienvenida: Abrir Duskfall abre la pestaña Ajustes predefinid
 L["PN_141_11"] = "Panel pequeño: una X para cerrar arriba a la derecha. Abierto con Mayús-clic izquierdo no tiene botón Volver, porque no hay ventana a la que volver; tus cambios se guardan al momento."
 L["PN_142_01"] = "Panel pequeño: arriba el lugar como en la pestaña Lugares, y debajo, con iconos y palabras, para qué es el ajuste (interior o exterior, hora del día, tiempo). La pista de abajo tiene dos líneas y ya no se corta."
 L["PN_142_02"] = "Lugares: al escribir un valor de Intensidad aquí y pulsar Intro ahora se ve el número nuevo (la pantalla cambiaba, pero quedaba el número antiguo)."
-L["PN_142_03"] = "Indicador de día/noche: el icono pequeño que gira a su alrededor muestra la hora del día (nuevo valor por defecto), el tiempo o el icono de Duskfall; elígelo en Ajustes > Pantalla, donde Desactivado sustituye al antiguo interruptor."
+L["PN_142_03"] = "Indicador de día/noche: el icono pequeño que gira a su alrededor es más grande y muestra la hora del día, y el tiempo mientras llueve, nieva o hay tormenta de arena (nuevo valor por defecto); o siempre la hora del día, siempre el tiempo o el icono de Duskfall. Elígelo en Ajustes > Pantalla, donde Desactivado sustituye al antiguo interruptor."
 L["PN_133_03"] = "Ajustes > Valores de referencia muestra los nuevos valores en cuanto los guardas en la calibración o cambias tus valores de referencia de otra forma."
 L["PN_130_04"] = "Duskfall también está disponible en español, coreano, japonés y ucraniano. El japonés y el ucraniano (el juego no tiene cliente en esos idiomas) se eligen en los Ajustes."
 L["PN_130_06"] = "Claridad: el contraste sube con la luz, para que una pantalla más clara siga nítida en lugar de gris. Un control por estilo (pestaña Estilos); los estilos nuevos empiezan en la mitad."

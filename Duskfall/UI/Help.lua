@@ -92,8 +92,9 @@ local function indicatorDemo(parent)
   local disc = d:CreateTexture(nil, "ARTWORK")
   local ring = d:CreateTexture(nil, "ARTWORK", nil, 1)
   local badge = d:CreateTexture(nil, "OVERLAY")
-  badge:SetSize(15 * SAMPLE, 15 * SAMPLE)
-  local glow = UI.GlowRing(d, badge, 36 * SAMPLE)
+  local bs = ns.Moon and ns.Moon.BADGE or 18
+  badge:SetSize(bs * SAMPLE, bs * SAMPLE)
+  local glow = UI.GlowRing(d, badge, 36 * bs / 15 * SAMPLE)
   function d.Refresh()
     local art = ns.Moon and ns.Moon.Art and ns.Moon.Art() or {}
     local env = ns.Situations.Snapshot()

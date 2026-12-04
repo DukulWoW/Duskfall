@@ -39,15 +39,21 @@ end
 
 local function on() return ns.cfg and ns.cfg.moon ~= false end
 
--- What the badge shows (1.4.2, Dukul; settings.moonIcon): "time" (default) = the part of the day's
--- icon, "weather" = rain / snow / sandstorm while there is some, else the time icon (clear weather's
--- sun would be wrong at night); "duskfall" = Duskfall's own icon. Also the Help page's sample.
+-- What the badge shows (1.4.2, Dukul; settings.moonIcon): "dynamic" (default) = the part of the
+-- day's icon, the weather's while it rains, snows or blows sand; "time" = always the part of the day;
+-- "weather" = always the weather (clear sky when there is none, or a kind with no icon);
+-- "duskfall" = Duskfall's own icon. Also the Help page's sample.
+-- The badge's size (1.4.2, Dukul: 15 -> 18, the time and weather icons need it); Help's sample too
+local BADGE = 18
+M.BADGE = BADGE
 local WX_ART = { rain = true, snow = true, sand = true }
 function M.BadgeArt(env)
-  local pick = ns.cfg and ns.cfg.moonIcon or "time"
+  local pick = ns.cfg and ns.cfg.moonIcon or "dynamic"
   if pick == "duskfall" then return UI.ART .. "icon" end
   env = env or (ns.Detect and ns.Detect.state and ns.Detect.state.env) or ns.Situations.Snapshot()
-  if pick == "weather" and WX_ART[env.weather or ""] then return UI.ART .. "Weather\\ui-" .. env.weather end   --noloc
+  local wx = WX_ART[env.weather or ""] and env.weather
+  if pick == "weather" then return UI.ART .. "Weather\\ui-" .. (wx or "clear") end   --noloc
+  if pick == "dynamic" and wx then return UI.ART .. "Weather\\ui-" .. wx end   --noloc
   return UI.ART .. "Day\\ui-" .. (env.period or "day") .. "-small"   --noloc
 end
 
@@ -184,7 +190,7 @@ local function hook()
   -- A tiny Duskfall icon on the moon's lower right: the moon opens Duskfall (Dukul). On the catcher,
   -- so it shows and hides with the takeover.
   local badge = catcher:CreateTexture(nil, "OVERLAY")
-  badge:SetSize(15, 15)
+  badge:SetSize(BADGE, BADGE)
   local lastArt
   local function art()
     local a = M.BadgeArt()
@@ -206,7 +212,7 @@ local function hook()
     art()   -- the 30 s tick too, in case dusk comes with nothing else changing
   end
   -- Behind it, the glow ring while a setting is in effect where you stand (M.AddRing)
-  M.AddRing(catcher, badge, 36)
+  M.AddRing(catcher, badge, math.floor(36 * BADGE / 15 + 0.5))   -- the glow grows with the badge
   -- Grey while Duskfall is off (Dukul)
   local function dim() badge:SetDesaturated(not ns.cfg.enabled) end
   dim()

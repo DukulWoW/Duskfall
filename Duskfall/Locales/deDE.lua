@@ -842,9 +842,10 @@ L["CH_UNUSED_Q"] = "%s nutzt einen anderen Stil, daher gelten einige dieser Ansi
 
 -- Settings: Display ----------------------------------------------------------------------------
 L["DS_MINIMAP"] = "Minikarte und Broker"
-L["DS_MOON_WEATHER"] = "Wetter (Tageszeit bei klarem Himmel)"
+L["DS_MOON_DYNAMIC"] = "Dynamisch (Wetter, wenn es nicht klar ist)"
+L["DS_MOON_WEATHER"] = "Wetter"
 L["DS_MOON_DUSKFALL"] = "Duskfall-Symbol"
-L["DS_MOON_TIP"] = "Aus überlässt die Tag-/Nacht-Anzeige auf der Minikarte (Sonne oder Mond) dem Spiel. Sonst erhält sie dieselben Klickfunktionen und denselben Tooltip wie die Minikarten-Schaltfläche, sodass du die Schaltfläche womöglich gar nicht brauchst, und ein kleines Symbol wandert um sie herum: die Tageszeit, das Wetter (bei klarem Himmel die Tageszeit) oder das Duskfall-Symbol."
+L["DS_MOON_TIP"] = "Aus überlässt die Tag-/Nacht-Anzeige auf der Minikarte (Sonne oder Mond) dem Spiel. Sonst erhält sie dieselben Klickfunktionen und denselben Tooltip wie die Minikarten-Schaltfläche, sodass du die Schaltfläche womöglich gar nicht brauchst, und ein kleines Symbol wandert um sie herum. Dynamisch zeigt die Tageszeit und bei Regen, Schnee oder Sandsturm das Wetter; sonst immer die Tageszeit, immer das Wetter oder das Duskfall-Symbol."
 L["DS_MOON_HELP_TIP"] = "Was die Tag-/Nacht-Anzeige und ihr Leuchten bedeuten."
 L["DS_NO_MOON"] = "Die Tag-/Nacht-Anzeige der Minikarte ist auf diesem Client nicht zu finden."
 L["DS_GLOW"] = "Leuchten, wenn eine Einstellung wirksam ist"
@@ -1114,7 +1115,7 @@ L["PN_141_05"] = "Willkommen: Duskfall öffnen öffnet den Reiter Voreinstellung
 L["PN_141_11"] = "Minifenster: ein Schließen-X oben rechts. Mit Umschalt-Linksklick geöffnet hat es keinen Zurück-Knopf, denn es gibt kein Fenster, zu dem es zurückgeht; deine Änderungen werden sofort gespeichert."
 L["PN_142_01"] = "Minifenster: oben der Ort wie im Reiter Orte, darunter als Symbole und Worte, wofür die Einstellung gilt (drinnen oder draußen, Tageszeit, Wetter). Der Hinweis unten hat zwei Zeilen und wird nicht mehr abgeschnitten."
 L["PN_142_02"] = "Orte: Wenn du bei „Stärke hier“ einen Wert eintippst und Enter drückst, steht jetzt die neue Zahl da (der Bildschirm änderte sich, aber die alte Zahl blieb)."
-L["PN_142_03"] = "Tag-/Nacht-Anzeige: Das kleine Symbol, das um sie herum wandert, zeigt die Tageszeit (neuer Standard), das Wetter oder das Duskfall-Symbol; wähle es unter Einstellungen > Anzeige, wo „Aus“ den alten Schalter ersetzt."
+L["PN_142_03"] = "Tag-/Nacht-Anzeige: Das kleine Symbol, das um sie herum wandert, ist größer und zeigt die Tageszeit und bei Regen, Schnee oder Sandsturm das Wetter (neuer Standard); oder immer die Tageszeit, immer das Wetter oder das Duskfall-Symbol. Wähle es unter Einstellungen > Anzeige, wo „Aus“ den alten Schalter ersetzt."
 L["PN_133_03"] = "Einstellungen > Ausgangswerte zeigt die neuen Werte, sobald du sie in der Kalibrierung speicherst oder deine Ausgangswerte auf andere Weise änderst."
 L["PN_130_04"] = "Duskfall spricht jetzt auch Spanisch, Koreanisch, Japanisch und Ukrainisch. Japanisch und Ukrainisch (dafür gibt es keinen Spielclient) wählst du in den Einstellungen."
 L["PN_130_06"] = "Klarheit: Der Kontrast steigt mit dem Licht, damit ein helleres Bild klar bleibt statt grau. Ein Regler pro Stil (Reiter Stile); neue Stile beginnen bei der Hälfte."
