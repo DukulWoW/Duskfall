@@ -613,9 +613,12 @@ function SP.Create(parent, hooks)
   local function stepBy(d) setStrength((P.Pct(P.Scale()) + d * 100) / 100) end
   strUp:SetScript("OnClick", function() stepBy(0.05) end)
   strDown:SetScript("OnClick", function() stepBy(-0.05) end)
+  -- Closing always redraws the number: the refresh skips it while the box is open (Dukul, 1.4.2: typed
+  -- 0 + Enter changed the screen but the old 50% stayed)
   local function closeEdit()
     strEdit:ClearFocus()
     strEdit:Hide()
+    strText:SetText(pctText(P.Scale()))
     strText:Show()
   end
   strNum:SetScript("OnClick", function(_, button)
@@ -628,8 +631,8 @@ function SP.Create(parent, hooks)
   end)
   strEdit:SetScript("OnEnterPressed", function(self)
     local n = tonumber(((self:GetText() or ""):gsub("[%%%s+]", "")))
+    closeEdit()   -- first, so the refresh the new strength fires draws the number
     if n then setStrength(n / 100) end
-    closeEdit()
   end)
   strEdit:SetScript("OnEscapePressed", closeEdit)
   strEdit:SetScript("OnEditFocusLost", closeEdit)
