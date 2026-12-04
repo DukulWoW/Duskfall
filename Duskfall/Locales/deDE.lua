@@ -842,7 +842,7 @@ L["CH_UNUSED_Q"] = "%s nutzt einen anderen Stil, daher gelten einige dieser Ansi
 
 -- Settings: Display ----------------------------------------------------------------------------
 L["DS_MINIMAP"] = "Minikarte und Broker"
-L["DS_MOON_DYNAMIC"] = "Dynamisch (Wetter, wenn es nicht klar ist)"
+L["DS_MOON_DYNAMIC"] = "Dynamisch"
 L["DS_MOON_WEATHER"] = "Wetter"
 L["DS_MOON_DUSKFALL"] = "Duskfall-Symbol"
 L["DS_MOON_TIP"] = "Aus überlässt die Tag-/Nacht-Anzeige auf der Minikarte (Sonne oder Mond) dem Spiel. Sonst erhält sie dieselben Klickfunktionen und denselben Tooltip wie die Minikarten-Schaltfläche, sodass du die Schaltfläche womöglich gar nicht brauchst, und ein kleines Symbol wandert um sie herum. Dynamisch zeigt die Tageszeit und bei Regen, Schnee oder Sandsturm das Wetter; sonst immer die Tageszeit, immer das Wetter oder das Duskfall-Symbol."

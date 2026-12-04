@@ -842,7 +842,7 @@ L["CH_UNUSED_Q"] = "%s utilise un autre style : certaines de ces ambiances ne s�
 
 -- Settings: Display ----------------------------------------------------------------------------
 L["DS_MINIMAP"] = "Minicarte et broker"
-L["DS_MOON_DYNAMIC"] = "Dynamique (la météo s’il ne fait pas clair)"
+L["DS_MOON_DYNAMIC"] = "Dynamique"
 L["DS_MOON_WEATHER"] = "Météo"
 L["DS_MOON_DUSKFALL"] = "Icône de Duskfall"
 L["DS_MOON_TIP"] = "Désactivé laisse l’indicateur jour/nuit de la minicarte (le soleil ou la lune) au jeu. Sinon, il utilise les mêmes clics et la même infobulle que le bouton de la minicarte, qui peut alors devenir inutile, et une petite icône en fait le tour. Dynamique montre le moment de la journée, et la météo pendant la pluie, la neige ou une tempête de sable ; ou toujours le moment de la journée, toujours la météo, ou l’icône de Duskfall."

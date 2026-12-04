@@ -933,7 +933,7 @@ L["CH_UNUSED_Q"] = "%s uses another Style, so some of these Looks will not apply
 
 -- Settings: Display ----------------------------------------------------------------------------
 L["DS_MINIMAP"] = "Minimap and broker"
-L["DS_MOON_DYNAMIC"] = "Dynamic (weather when it isn't clear)"
+L["DS_MOON_DYNAMIC"] = "Dynamic"
 L["DS_MOON_WEATHER"] = "Weather"
 L["DS_MOON_DUSKFALL"] = "Duskfall icon"
 L["DS_MOON_TIP"] = "Off leaves the Day/Night indicator on the minimap (the sun or the moon) to the game. Otherwise it gets the same clicks and tooltip as the minimap button, so you may not need the button at all, and a small icon goes round it. Dynamic shows the part of the day, and the weather while it rains, snows or blows sand; or always the part of the day, always the weather, or Duskfall's icon."

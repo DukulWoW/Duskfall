@@ -842,7 +842,7 @@ L["CH_UNUSED_Q"] = "%s usa otro estilo, así que algunos de estos ajustes no se 
 
 -- Settings: Display ----------------------------------------------------------------------------
 L["DS_MINIMAP"] = "Minimapa e intermediario"
-L["DS_MOON_DYNAMIC"] = "Dinámico (el tiempo si no está despejado)"
+L["DS_MOON_DYNAMIC"] = "Dinámico"
 L["DS_MOON_WEATHER"] = "Tiempo"
 L["DS_MOON_DUSKFALL"] = "Icono de Duskfall"
 L["DS_MOON_TIP"] = "Desactivado deja el indicador de día/noche del minimapa (el sol o la luna) al juego. Si no, responde a los mismos clics y muestra la misma información que el botón del minimapa, así que quizá no necesites el botón, y un icono pequeño da la vuelta a su alrededor. Dinámico muestra la hora del día, y el tiempo mientras llueve, nieva o hay tormenta de arena; o siempre la hora del día, siempre el tiempo o el icono de Duskfall."
