@@ -15,6 +15,7 @@ Snow that glares less, zone names in the game's colours, room lighting on the we
 - The window and the welcome are a little more see-through.
 - Presets: Here now and the Advanced list show an icon before each setting for its kind of place (zone, cave, dungeon, raid). Help > Getting started shows every icon in a table, in the colour you see it in; hover one for what it means.
 - Advanced mode, the editor: drag a greyed value slider, click its track or its arrows, and that value switches on at once.
+- Mini panel: a close X at the top right. Opened with shift-left-click it has no Back button, as there is no window to go back to; your changes are saved as you go.
 
 ### Fixes
 - Welcome: Open Duskfall opens the Presets tab.

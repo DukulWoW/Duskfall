@@ -988,15 +988,20 @@ function SP.Create(parent, hooks)
     end
     miniTitle =UI.Label(m, "", "GameFontNormalLarge")
     miniTitle:SetPoint("TOPLEFT", m, "TOPLEFT", 46, -16)
-    miniTitle:SetPoint("RIGHT", m, "RIGHT", -96, 0)
     miniTitle:SetWordWrap(false)
+    -- Close (1.4.1, Dukul): the title bar's round X. Changes are saved as the sliders move, so no Save
+    local close = UI.ClearX(m, 22, function() m:FadeHide() end, L["BTN_CLOSE"], L["SP_MINI_CLOSE_TIP"])
+    close:SetPoint("TOPRIGHT", m, "TOPRIGHT", -12, -12)
+    -- Back only when the panel came from the window (its Mini panel button); from shift-left-click on
+    -- a launcher there is no window to go back to (Dukul): openMini shows or hides it
     local back = UI.Button(m, L["BTN_BACK"], 76, function()
       keepSel = true
       m:FadeHide()
       ns.OpenWindow("places", true)
     end, 22)
-    back:SetPoint("TOPRIGHT", m, "TOPRIGHT", -12, -12)
+    back:SetPoint("RIGHT", close, "LEFT", -6, 0)
     UI.Tooltip(back, L["BTN_BACK"], L["SP_BACK_TIP"])
+    m.back, m.close = back, close
     local yy = -48
     for _, def in ipairs(SLIDERS) do
       local sl = UI.LightSlider(m, 446, sliderOpts(def, 36))
@@ -1059,6 +1064,8 @@ function SP.Create(parent, hooks)
       lastPlace = placeID(env)
     end
     if ns.Window.frame then ns.Window.frame:FadeHide() end
+    mini.back:SetShown(not here)
+    miniTitle:SetPoint("RIGHT", here and mini.close or mini.back, "LEFT", -8, 0)
     miniBefore = {}
     if onMiniChange then onMiniChange() end
     mini:Show()
