@@ -1,35 +1,21 @@
-# Duskfall v1.4.0
+# Duskfall v1.4.1
 
 ## WoW Forever
 
-Presets: ready-made light for gloomy zones, nights, indoors, caves and dungeons, tuned to your room. Plus settings that add on top, Share my values, Try a report, fishing and camping, and icons everywhere.
+Snow that glares less, zone names in the game's colours, room lighting on the welcome, every dungeon, raid and battleground to pick from, and icons for every kind of place.
 
 ### New
-- Presets, on their own tab (the first one): ready-made settings for gloomy zones, nights, indoors, dungeons and snow or desert glare. They sit under your own settings, which always win, value by value. The top of the tab shows what they give you where you stand. Switch them on or off at any time, part by part, or in Advanced mode setting by setting; make one your own to change it. Night, dusk and dawn count only under the open sky. Starting values, tuned as players report back.
-- Your setup (Presets tab): tune every preset at once to your room (dark, dim or bright) and your taste (atmosphere or visibility). Headroom keeps lifts small when your own settings are already bright.
-- Caves: extra light in 46 caves and mines, a part of the presets you can switch on.
-- Strength here: how much of the presets you get in the zone or instance you stand in, from -100% to +100%.
-- Settings can add on top: their change goes onto whatever setting wins, so Everywhere in rain darkens every place a little. Weather settings follow how heavy the rain or snow is. + Always makes a setting for anywhere at any time that adds on top.
-- Share my values: a short text with your screen, graphics and light settings to post on GitHub or Discord, to help tune the presets. From Settings, the raven in the title bar or /dusk share. Never names, realm or guild.
-- Try a report (Settings > Advanced): paste someone's Share my values text and see their settings where you stand, on your own screen values, with your presets or theirs. Nothing of yours changes; Stop goes back.
-- Two new conditions: Fishing (while you fish, and a few seconds after each cast) and Camping (sitting by a campfire).
-- Places opens on what is true where you are: the time of day, indoors or outdoors, and rain, snow or sand.
-- Key bindings to open Duskfall and the mini panel for where you stand; all key bindings can be set on Settings > General.
-- Right-click menus in Advanced Places, on preset settings and on Styles.
+- Recommended presets: a new Weather part. In snow under the open sky, Bloom and Contrast go down a little to cut the glare; heavier snow lowers them more.
+- The zone's name on the window's status line and on the status display has the colour the game gives it: blue for sanctuaries, green for friendly, red for hostile, orange for contested zones.
+- Advanced mode, the editor: Add instance lists every dungeon, raid and battleground, also the ones you have not been to yet. The Where list shows an icon for each kind of place. Arenas and scenarios are gone from the lists: Forever has neither.
 
 ### Changes
-- Icons for Gamma, Brightness, Contrast, Bloom, the conditions, the Style, where you are and every tab; hover any icon for what it is, and Help > Getting started lists them all. The When conditions in the editor explain themselves when you hover them.
-- Where you are reads the part first, then its zone (Fargodeep Mine, Elwynn Forest). The status display names it on its first line, with icons for what is in effect.
-- Everything you can click shows it under the mouse: switches glow, sliders light up, list rows light up with rounded corners.
-- The welcome offers the Recommended preset and shows the screen values Duskfall starts from.
-- Settings has a new Advanced page (Debug output, Factory reset, Try a report).
-- Places (Advanced): the place in effect shows which of its settings applies; hover a place for its settings. Simple mode shows an icon when an Advanced setting is in effect.
-- Time of day: Reset times sits by the day bar.
-- On a Mac, the HDR tab and Help name the Mac's display settings.
+- Presets: in Simple mode, Room lighting shows a picture of each room to pick from. The parts of Recommended sit in three even columns.
+- Welcome: pick your room lighting (Dark, Dim or Bright) right beside the presets switch.
+- The window and the welcome are a little more see-through.
+- Presets: Here now and the Advanced list show an icon before each setting for its kind of place (zone, cave, dungeon, raid). Help > Getting started shows every icon in a table, in the colour you see it in; hover one for what it means.
+- Advanced mode, the editor: drag a greyed value slider, click its track or its arrows, and that value switches on at once.
 
 ### Fixes
-- Inns and other buildings named only on the minimap (Lion's Pride Inn) are places of their own.
-- Make it my default saves exactly the value you set (Gamma 1.1 could become 1.06).
-- The quick Light slider could set Brightness one point too low.
-- Switching between Simple and Advanced keeps the tab you are on.
-- The drawings on the Styles tab are even at any UI scale.
+- Welcome: Open Duskfall opens the Presets tab.
+- A setting whose places are all switched off now pauses; it counted everywhere instead. A setting's only place can no longer be removed by mistake; switch it off or delete the setting. Settings you saved that way before keep counting everywhere.

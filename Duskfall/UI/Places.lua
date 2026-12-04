@@ -23,11 +23,53 @@ local ITYPES = {
   { key = "itype:party", name = L["ITYPE_PARTY"] },
   { key = "itype:raid", name = L["ITYPE_RAID"] },
   { key = "itype:pvp", name = L["ITYPE_PVP"] },
-  { key = "itype:arena", name = L["ITYPE_ARENA"] },
-  { key = "itype:scenario", name = L["ITYPE_SCENARIO"] },
 }
-local ITYPE_NAME = {}
+-- No arenas or scenarios on Forever (Dukul checked, 1.4.1): not offered, but an old setting with one
+-- still shows its name
+local ITYPE_NAME = { ["itype:arena"] = L["ITYPE_ARENA"], ["itype:scenario"] = L["ITYPE_SCENARIO"] }
 for _, it in ipairs(ITYPES) do ITYPE_NAME[it.key] = it.name end
+
+-- Every classic dungeon, raid and battleground by instance ID (1.4.1, Dukul: the editor's Add instance
+-- menu lists them all, visited or not). Names come from the game in the player's language
+-- (GetRealZoneText(id), probed: 36 = "Deadmines"); an ID the client does not know is left out.
+-- Forever's own instances by their instance map IDs (Dukul's list and probes, 2026-12-03); the ones
+-- with no known ID yet (Barrow Deeps; Battle for Gilneas 3005 is not out) join the menu once visited (db.places[...].itype). Raids of a later phase
+-- (Molten Core 409, Blackwing Lair 469, Zul'Gurub 309, AQ 509 / 531, Naxxramas 533) are left out until
+-- they open (Dukul): visiting one adds it the same way.
+local INSTANCES = {
+  party = { 389, 43, 36, 33, 48, 34, 90, 47, 189, 129, 70, 209, 349, 109, 230, 229, 429, 329, 289,
+            2970, 3039, 2994, 2974, 3001,   -- Drowned City, Krol'dok, Alcaz Prison, Blackmaw Hold, Shaper's Terrace
+            2999, 2959, 2998, 3065 },   -- Ruins of Lordaeron, City of Dalaran, Excavation Site: Wetlands,
+                                        -- The Hall of Thanes (Dukul's probes, GetRealZoneText 2900-3200)
+  raid = { 249 },   -- Onyxia's Lair (opens 9 Dec). Not 2995 Hyjal Crater: Map.csv (build 71139) has it as
+                    -- no instance (type 0), so it reports as a zone and an instance setting would never match
+  pvp = { 489, 529, 30, 2997 },   -- + Darkspear Islands (Warsong Gulch (Winter) 2996 is no instance in Map.csv)
+}
+local INST_KIND = {}
+for kind, list in pairs(INSTANCES) do for _, id in ipairs(list) do INST_KIND[id] = kind end end
+local function instanceName(id)
+  local n = GetRealZoneText and GetRealZoneText(tonumber(id) or 0)
+  return (n and n ~= "") and n or nil
+end
+-- party / raid / pvp for "instance:<id>", from the list or what was seen there; nil when unknown
+local function instanceKind(key)
+  local id = tonumber(key:match("^instance:(%d+)$") or "")
+  if not id then return nil end
+  local p = ns.db and ns.db.places and ns.db.places[key]
+  return INST_KIND[id] or (p and p.itype)
+end
+-- The icon for a kind of place (Dukul's art): zone, part of a zone (the zone's icon until there is one
+-- of its own), an instance or instance type by its kind. "" for none.
+local ITYPE_ICON = { party = "dungeon", raid = "raid", pvp = "battleground", arena = "dungeon", scenario = "dungeon" }   --noloc
+local function placeIcon(key, r, g, b, size)
+  local kind, rest = key:match("^(%a+):(.+)$")
+  local icon
+  if kind == "zone" then icon = "zone"   --noloc
+  elseif kind == "sub" then icon = "subzone"   --noloc   (Dukul's art, coming)
+  elseif kind == "itype" then icon = ITYPE_ICON[rest]
+  elseif kind == "instance" then icon = ITYPE_ICON[instanceKind(key) or "party"] end   --noloc
+  return icon and UI.IconText(icon, r or 1, g or 0.82, b or 0, size or 14) or ""
+end
 
 local KIND_TEXT = { sub = L["KIND_SUB"], zone = L["KIND_ZONE"], instance = L["KIND_INSTANCE"], itype = L["KIND_ITYPE"] }
 
@@ -75,6 +117,8 @@ local function placeName(key)
   if ITYPE_NAME[key] then return ITYPE_NAME[key] end
   local p = ns.db.places[key]
   if p and p.name then return p.name end
+  local iid = key:match("^instance:(%d+)$")   -- not visited yet (1.4.1, Add instance): the game's name
+  if iid and instanceName(iid) then return instanceName(iid) end
   local _, sub = subParts(key)
   if sub then return sub end
   -- A zone not visited yet (the starter Style, an import): the game's map name
@@ -93,12 +137,10 @@ local function zoneName(zkey)
   return (info and info.name) or zkey
 end
 
--- No place switched on: the Look counts everywhere (S.LookWhere gives 0)
+-- No place at all: the Look counts everywhere (S.LookWhere gives 0). Places that are all switched off
+-- do not make it Everywhere (1.4.1): it stays under its places, paused.
 local function isEverywhere(look)
-  for _, s in ipairs(look.where or {}) do
-    if s:sub(1, 1) ~= "~" then return false end
-  end
-  return true
+  return not look.where or #look.where == 0
 end
 
 local function usesPlace(look, key)
@@ -281,7 +323,8 @@ local function detailText(look, key)
 end
 
 -- Shared with the Look editor
-ns.PlaceUI = { kindOf = kindOf, placeName = placeName, zoneName = zoneName, zoneKeyOf = zoneKeyOf, liveSets = liveSets }
+ns.PlaceUI = { kindOf = kindOf, placeName = placeName, zoneName = zoneName, zoneKeyOf = zoneKeyOf, liveSets = liveSets,
+                INSTANCES = INSTANCES, instanceName = instanceName, instanceKind = instanceKind, placeIcon = placeIcon }
 
 local function changed(why)
   D.ClearHolds()
@@ -771,12 +814,35 @@ W.AddTab("places", L["TAB_PLACES"], function(tab)
         inst[#inst + 1] = e
       end
     end
+    -- Instance places the active Style's settings use but that have no place record: added from the
+    -- editor's Add instance and never visited, or an old arena / scenario setting (1.4.1, Dukul)
+    local used, seenIT = {}, {}
+    for _, look in ipairs(style.looks) do
+      for _, w in ipairs(look.where or {}) do
+        local k = stripOff(w)
+        if kindOf(k) == "instance" and not ns.db.places[k] then used[k] = true
+        elseif kindOf(k) == "itype" and ITYPE_NAME[k] and not seenIT[k] then
+          seenIT[k] = true
+          local listed = false
+          for _, it in ipairs(ITYPES) do if it.key == k then listed = true end end
+          if not listed and passes(k, ITYPE_NAME[k]) then
+            local e = entry(k, ITYPE_NAME[k], 1)
+            e.fixed = true
+            inst[#inst + 1] = e
+          end
+        end
+      end
+    end
     local named = {}
     for key, p in pairs(ns.db.places) do
       if kindOf(key) == "instance" then
         local name = p.name or key
         if passes(key, name) then named[#named + 1] = entry(key, name, 1) end
       end
+    end
+    for key in pairs(used) do
+      local name = placeName(key)
+      if passes(key, name) then named[#named + 1] = entry(key, name, 1) end
     end
     table.sort(named, function(a, b) return a.name < b.name end)
     for _, e in ipairs(named) do inst[#inst + 1] = e end

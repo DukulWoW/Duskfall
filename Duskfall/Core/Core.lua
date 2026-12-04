@@ -11,7 +11,7 @@ ns.name = ADDON
 local getMeta = C_AddOns and C_AddOns.GetAddOnMetadata
 ns.VERSION = (getMeta and getMeta(ADDON, "Version")) or "?"
 
-local DB_VERSION = 5
+local DB_VERSION = 6
 
 ns.DEFAULTS = {
   enabled = true,     -- automatic adjusting on
@@ -289,6 +289,22 @@ MIGRATIONS[5] = function(db)
   s.brokerParts = { look = t == "look" or t == "both", values = t == "values" or t == "both", light = t == "light",
                     time = false }
   s.brokerText = nil
+end
+
+-- 6 (1.4.1): a Look whose places are all switched off is paused now; up to 1.4.0 it counted everywhere
+-- (and the editor said so). Such Looks become Everywhere, so they keep doing what they did.
+MIGRATIONS[6] = function(db)
+  for _, st in ipairs(db.styles or {}) do
+    for _, look in ipairs(st.looks or {}) do
+      if type(look.where) == "table" and #look.where > 0 then
+        local allOff = true
+        for _, s in ipairs(look.where) do
+          if type(s) ~= "string" or s:sub(1, 1) ~= "~" then allOff = false end
+        end
+        if allOff then look.where = {} end
+      end
+    end
+  end
 end
 
 MIGRATIONS[4] = function(db)

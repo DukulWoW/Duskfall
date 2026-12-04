@@ -95,6 +95,9 @@ local function recommended()
     { when = { "time:night" }, stack = true, sky = true, values = { gamma = 0.20, contrast = 2, bloom = -0.20 }, group = "time" },
     { when = { "time:dusk" }, stack = true, sky = true, values = { gamma = 0.08, bloom = -0.10 }, group = "time" },
     { when = { "time:dawn" }, stack = true, sky = true, values = { gamma = 0.08, bloom = -0.10 }, group = "time" },
+    -- Snow glare (Siveon's idea, 1.4.1): less Bloom and Contrast, scaled by how heavy the snow is
+    -- (S.WeatherShare: full from intensity 0.8). Only under the open sky, as the times of day.
+    { when = { "weather:snow" }, stack = true, sky = true, values = { contrast = -3, bloom = -0.20 }, group = "weather" },
     { when = { "indoors" }, stack = true, values = { gamma = 0.10, brightness = 2 }, group = "indoors" },
     -- one per instance type, so Simple shows each under All dungeons / All raids (step D)
     { where = { "itype:party" }, stack = true, values = { gamma = 0.15, brightness = 2 }, group = "dungeons" },
@@ -127,6 +130,7 @@ ns.PRESETS = {
 -- [group] holds a choice only where it differs from the default (Caves is off until switched on).
 P.GROUPS = {
   { id = "time", nameKey = "PRE_G_TIME" },
+  { id = "weather", nameKey = "LE_WEATHER" },
   { id = "zones", nameKey = "PRE_G_ZONES" },
   { id = "indoors", nameKey = "INDOORS" },
   { id = "caves", nameKey = "PRE_G_CAVES", off = true },
@@ -171,9 +175,10 @@ local function label(look)
   if sub then return sub end   -- a cave: its name in the player's language
   local zone = look.where and look.where[1] and look.where[1]:match("^zone:(%d+)$")
   local itype = look.where and look.where[1] and look.where[1]:match("^itype:(%a+)$")
-  local time, indoors
+  local time, indoors, wx
   for _, s in ipairs(look.when or {}) do
     time = time or s:match("^time:(%a+)$")
+    wx = wx or s:match("^weather:(%a+)$")
     if s == "indoors" then indoors = true end
   end
   if zone then
@@ -183,6 +188,7 @@ local function label(look)
   end
   if itype then return L["ITYPE_" .. itype:upper()] end   -- "All dungeons" / "All raids", as in Places
   if indoors then return L["INDOORS"] end
+  if wx then return L["WX_" .. wx:upper()] end
   if time then return L["PERIOD_" .. time:upper()] end
   return L["EVERYWHERE"]
 end
@@ -278,7 +284,8 @@ end
 function P.OwnedBy(look)
   local key = look.key or P.KeyOf(look)
   for _, l in ipairs(ns.Resolver.ActiveStyle().looks) do
-    if l.on ~= false and not l.absolute and l.values and next(l.values) and P.KeyOf(l) == key then return l end
+    if l.on ~= false and not l.absolute and l.values and next(l.values) and not ns.Situations.Paused(l)
+       and P.KeyOf(l) == key then return l end
   end
   return nil
 end
@@ -296,7 +303,9 @@ function P.MakeOwn(look)
   local style = ns.Resolver.ActiveStyle()
   local key, mine = P.KeyOf(look), nil
   for _, l in ipairs(style.looks) do
-    if not l.absolute and ns.ScopeOf(l.scope) == "global" and P.KeyOf(l) == key then mine = l break end
+    if not l.absolute and ns.ScopeOf(l.scope) == "global" and not ns.Situations.Paused(l) and P.KeyOf(l) == key then
+      mine = l break
+    end
   end
   if not mine then
     local copy = function(t) local o = {} for i, v in ipairs(t or {}) do o[i] = v end return o end

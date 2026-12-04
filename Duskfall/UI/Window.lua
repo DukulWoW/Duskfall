@@ -84,7 +84,7 @@ end
 local function statusText()
   local st = ns.Detect.state
   local style = ns.Resolver.ActiveStyle()
-  local place = ns.HereText()
+  local place = ns.HereText("c0c0c0")   -- the zone by who holds it (1.4.1)   --noloc
   local cur = C.ReadAll() or {}
   local vals = {}
   for _, ch in ipairs(C.list) do
@@ -101,7 +101,7 @@ local function statusText()
   if not ns.cfg.enabled then onoff = "|cffff4040" .. L["WIN_OFF"] .. "|r   " end
   -- Style and Here as Dukul's icons in place of words (1.4.0; named in the strip's hover)
   return onoff .. UI.IconText("style", 0.75, 0.75, 0.75) .. " |cffc0c0c0" .. (style.name or "?") .. "|r     "   --noloc
-    .. UI.IconText("here", 0.75, 0.75, 0.75) .. " |cffc0c0c0" .. place .. "|r     " .. table.concat(vals, "  ")   --noloc
+    .. UI.IconText("here", 0.75, 0.75, 0.75) .. " " .. place .. "     " .. table.concat(vals, "  ")   --noloc
     .. (UI.HDROn() and ("   " .. UI.HDRText(12)) or "")   -- HDR on (1.4.0, Dukul)
 end
 
@@ -250,7 +250,7 @@ local function build()
   frame = f
   W.frame = f
   f:SetSize(WIDTH, HEIGHT)
-  f:SetAlpha(0.95)   -- as see-through as BigNoteBox's main window (Dukul)
+  f:SetAlpha(0.92)   -- a little see-through (Dukul; 0.92 since 1.4.1, BigNoteBox has 0.95)
   f:SetFrameStrata("HIGH")
   f:SetToplevel(true)
   f:SetClampedToScreen(true)

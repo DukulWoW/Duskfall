@@ -225,9 +225,32 @@ function ns.HereParts()
   return env.zoneName or "?"
 end
 
--- In one line: "Fargodeep Mine, Elwynn Forest"
-function ns.HereText()
+-- The zone's name in the colour the game gives it by who holds it (Dukul, 1.4.1; the game's own
+-- colours): sanctuary blue, friendly green, hostile red, contested orange. nil when the game says
+-- nothing (some places, every dungeon), then the text keeps its own colour.
+local PVP_COLOR = { sanctuary = "69ccf0", friendly = "19ff19", hostile = "ff1919", arena = "ff1919",   --noloc
+                    combat = "ff1919", contested = "ffb200" }   --noloc
+function ns.ZoneColor()
+  local env = D.state.env
+  if not env or env.instance then return nil end
+  -- Forever has only C_PvP.GetZonePVPInfo (API dump; the old global is not there)
+  local get = (C_PvP and C_PvP.GetZonePVPInfo) or GetZonePVPInfo
+  return get and PVP_COLOR[get() or ""] or nil
+end
+-- name, coloured by ns.ZoneColor; else in base ("c0c0c0") or as it is
+function ns.ColorZone(name, base)
+  local c = ns.ZoneColor() or base
+  return c and ("|cff" .. c .. name .. "|r") or name
+end
+
+-- In one line: "Fargodeep Mine, Elwynn Forest". base (hex, 1.4.1): the text coloured, the zone's
+-- name by who holds it (ns.ZoneColor)
+function ns.HereText(base)
   local main, zone = ns.HereParts()
+  if base then
+    if zone then return "|cff" .. base .. main .. ", |r" .. ns.ColorZone(zone, base) end
+    return ns.ColorZone(main, base)   -- no part: main is the zone (or the instance, never coloured)
+  end
   return zone and (main .. ", " .. zone) or main
 end
 

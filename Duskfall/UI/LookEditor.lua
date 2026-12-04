@@ -36,9 +36,9 @@ local WEATHERS = { { "any", L["LE_ANY"] }, { "bad", L["WX_BAD"] }, { "rain", L["
 local ANY_YES_NO = { { "any", L["LE_ANY"] }, { "yes", L["LE_YES"] }, { "no", L["LE_NO"] } }
 local TIMES = { { "any", L["LE_ANY"] }, { "dawn", L["PERIOD_DAWN"] }, { "day", L["PERIOD_DAY"] }, { "dusk", L["PERIOD_DUSK"] },
                 { "night", L["PERIOD_NIGHT"] }, { "custom", L["LE_CUSTOM"] } }
-local ITYPES = { "itype:party", "itype:raid", "itype:pvp", "itype:arena", "itype:scenario" }
+-- No arenas or scenarios on Forever (Dukul checked, 1.4.1): not offered; old settings with them still load
+local ITYPES = { "itype:party", "itype:raid", "itype:pvp" }
 local KIND_LABEL = { sub = L["KIND_SUB"], zone = L["KIND_ZONE"], instance = L["KIND_INSTANCE"] }
-local KIND_LOWER = { zone = L["LE_IN_ZONE"], instance = L["LE_IN_INSTANCE"] }
 
 -- Helpers ----------------------------------------------------------------------------------------
 local deepCopy = UI.DeepCopy
@@ -151,12 +151,15 @@ local function customString(h1, m1, h2, m2)
 end
 
 -- "Raven Hill (Duskwood)", "Duskwood (zone)", "The Deadmines (instance)", "All dungeons".
+-- The kind of place as an icon before the name (1.4.1, Dukul), gold as in the Presets list; so no
+-- "(zone)" after it. A part of a zone still names its zone.
 local function whereLabel(key)
   local P = ns.PlaceUI
   local k = P.kindOf(key)
-  if k == "itype" then return P.placeName(key) end
-  if k == "sub" then return P.placeName(key) .. GREY .. "  (" .. P.zoneName(P.zoneKeyOf(key)) .. ")|r" end
-  return P.placeName(key) .. GREY .. "  (" .. (KIND_LOWER[k] or "?") .. ")|r"
+  local icon = P.placeIcon(key)
+  icon = icon ~= "" and (icon .. " ") or ""
+  if k == "sub" then return icon .. P.placeName(key) .. GREY .. "  (" .. P.zoneName(P.zoneKeyOf(key)) .. ")|r" end
+  return icon .. P.placeName(key)
 end
 
 -- Create -----------------------------------------------------------------------------------------
@@ -400,8 +403,13 @@ function E.Create(parent, hooks)
       set = function(v)
         slVal = v
         if muted or loading then return end
-        if look.values == nil or look.values[k] == nil then return end
         local n = round(k, lo + math.floor((v - lo) / STEP[k] + 0.5) * STEP[k])
+        -- Moving a greyed slider switches its value on (1.4.1, Dukul: saves the click on the switch)
+        if look.values == nil or look.values[k] == nil then
+          setValue(n)
+          row:Refresh()
+          return
+        end
         if n == look.values[k] then return end
         setValue(n)
       end })
@@ -464,7 +472,7 @@ function E.Create(parent, hooks)
       sl:SetRange(lo, hi, look.absolute and baseOf(k) or 0)
       slVal = start
       sl:SetValue(start, true)
-      sl:SetEnabled(on)
+      sl:SetDimmed(not on)   -- greyed while off, but a drag / click / arrow switches it on
       muted = false
       pcall(box.SetEnabled, box, on)
       show(v)
@@ -584,21 +592,33 @@ function E.Create(parent, hooks)
 
   local wArea = CreateFrame("Frame", nil, col1)
   wArea:SetPoint("TOPLEFT", col1, "TOPLEFT", 0, whereY - 18)
-  wArea:SetPoint("RIGHT", col1, "RIGHT", -14, 0)
-  wArea:SetHeight(22 * 5)   -- 5 rows (1.4.0: the cards reach down to the page's bottom margin)
+  wArea:SetPoint("RIGHT", col1, "RIGHT", 0, 0)   -- the scroll bar inside the box (1.4.1, Dukul)
+  -- 5 rows (1.4.0: the cards reach down to the page's bottom margin), plus room around them so the
+  -- switches' glow is not cut off (1.4.1, Dukul): rows 21 high, 3 px above and below, 6 px left
+  local W_ROW, W_PAD, W_LEFT = 21, 3, 6
+  wArea:SetHeight(W_ROW * 5 + 2 * W_PAD)
   UI.RoundBox(wArea, { radius = 8, bottom = { 0, 0, 0, 0.32 }, top = { 0, 0, 0, 0.22 } })
   local wBox = CreateFrame("Frame", nil, wArea, "WowScrollBoxList")
-  wBox:SetAllPoints()
-  local wScroll = CreateFrame("EventFrame", nil, col1, "MinimalScrollBar")
-  wScroll:SetPoint("TOPLEFT", wArea, "TOPRIGHT", 4, 0)
-  wScroll:SetPoint("BOTTOMLEFT", wArea, "BOTTOMRIGHT", 4, 0)
+  -- Inside the box, its right edge; the list makes room for it only while it shows (Dukul: empty
+  -- space on the right when there was no bar)
+  local wScroll = CreateFrame("EventFrame", nil, wArea, "MinimalScrollBar")
+  wScroll:SetPoint("TOPRIGHT", wArea, "TOPRIGHT", -6, -6)
+  wScroll:SetPoint("BOTTOMRIGHT", wArea, "BOTTOMRIGHT", -6, 6)
+  local function fitBox()
+    wBox:ClearAllPoints()
+    wBox:SetPoint("TOPLEFT", wArea, "TOPLEFT", 0, 0)
+    wBox:SetPoint("BOTTOMRIGHT", wArea, "BOTTOMRIGHT", wScroll:IsShown() and -18 or 0, 0)
+  end
+  fitBox()
+  wScroll:HookScript("OnShow", fitBox)
+  wScroll:HookScript("OnHide", fitBox)
   local wEmpty = UI.Label(wArea, L["LE_NO_PLACES"])
   wEmpty:SetPoint("CENTER")
   wEmpty:SetTextColor(1, 0.62, 0.25)
 
   local refreshWhere
-  local wView = CreateScrollBoxListLinearView()
-  wView:SetElementExtent(22)
+  local wView = CreateScrollBoxListLinearView(W_PAD, W_PAD, W_LEFT, 0, 0)
+  wView:SetElementExtent(W_ROW)
   wView:SetElementInitializer("Frame", function(row, e)
     if not row.name then
       row.on = UI.Switch(row, {})
@@ -613,7 +633,21 @@ function E.Create(parent, hooks)
       row.name:SetPoint("LEFT", row.on, "RIGHT", 6, 0)
       row.name:SetPoint("RIGHT", row.now, "LEFT", -4, 0)
       row.name:SetWordWrap(false)
+      -- The X only while the mouse is on the row (1.4.1, Dukul), as Delete in Advanced Places; faded,
+      -- not hidden, so it keeps its place and is there the moment the mouse arrives
+      row:EnableMouse(true)
+      -- Never on the only place (1.4.1, Dukul): without a place a setting counts everywhere, which is
+      -- not what removing it means here; its switch pauses the setting, Delete removes it
+      row.hover = function() row.x:SetAlpha((row.canRemove and row:IsMouseOver()) and 1 or 0) end
+      for _, w in ipairs({ row, row.on, row.x }) do
+        w:HookScript("OnEnter", row.hover)
+        w:HookScript("OnLeave", row.hover)
+      end
+      row.x:HookScript("OnShow", row.hover)   -- ClearX greys itself to 0.55 on hide; shown again, hover decides
     end
+    row.canRemove = #look.where > 1
+    row.x:EnableMouse(row.canRemove)
+    row.hover()
     local key, off = e.str, false
     if key:sub(1, 1) == "~" then key, off = key:sub(2), true end
     row.name:SetText(whereLabel(key))
@@ -627,6 +661,7 @@ function E.Create(parent, hooks)
       apply()
     end
     row.x:SetScript("OnClick", function()
+      if #look.where <= 1 then return end
       table.remove(look.where, e.index)
       refreshWhere()
       apply()
@@ -679,15 +714,47 @@ function E.Create(parent, hooks)
     end)
   end)
   addHere:SetPoint("TOPLEFT", wArea, "BOTTOMLEFT", 0, -6)
-  local addType = UI.Button(col1, L["LE_ADD_TYPE"], 150, function(self)
+  -- Add instance (1.4.1, Dukul): the instance types, then every dungeon, raid and battleground (the
+  -- classic ones by ID, Forever's once visited), each kind in its own submenu, by name
+  local addType = UI.Button(col1, L["LE_ADD_INSTANCE"], 150, function(self)
     if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
+    local PU = ns.PlaceUI
     UI.ContextMenu(self, function(_, root)
       for _, key in ipairs(ITYPES) do
-        root:CreateButton(ns.PlaceUI.placeName(key), function() addWhere(key) end)
+        root:CreateButton(PU.placeIcon(key) .. " " .. PU.placeName(key), function() addWhere(key) end)
+      end
+      root:CreateDivider()
+      local lists = { party = {}, raid = {}, pvp = {} }
+      local seen = {}
+      for kind, ids in pairs(PU.INSTANCES) do
+        for _, id in ipairs(ids) do
+          local name = PU.instanceName(id)
+          if name then
+            lists[kind][#lists[kind] + 1] = { key = "instance:" .. id, name = name }
+            seen["instance:" .. id] = true
+          end
+        end
+      end
+      for key in pairs(ns.db.places or {}) do
+        local kind = key:match("^instance:%d+$") and PU.instanceKind(key)
+        if kind and lists[kind] and not seen[key] then
+          lists[kind][#lists[kind] + 1] = { key = key, name = PU.placeName(key) }
+        end
+      end
+      for _, kind in ipairs({ "party", "raid", "pvp" }) do
+        local list = lists[kind]
+        table.sort(list, function(a, b) return a.name < b.name end)
+        if #list > 0 then
+          local sub = root:CreateButton(PU.placeIcon("itype:" .. kind) .. " " .. L["LE_INST_" .. kind:upper()])
+          for _, it in ipairs(list) do sub:CreateButton(it.name, function() addWhere(it.key) end) end
+        end
       end
     end)
   end)
-  addType:SetPoint("LEFT", addHere, "RIGHT", 8, 0)
+  -- The two buttons share the box's width (1.4.1, Dukul)
+  addHere:SetPoint("TOPRIGHT", wArea, "BOTTOM", -4, -6)
+  addType:SetPoint("TOPLEFT", wArea, "BOTTOM", 4, -6)
+  addType:SetPoint("TOPRIGHT", wArea, "BOTTOMRIGHT", 0, -6)
 
   -- Rounded cards behind the sections (Dukul): Values + actions, Where (left), When (right). On
   -- ed, under the columns; the cards replace the rule under the name line.

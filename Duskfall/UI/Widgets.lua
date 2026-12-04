@@ -544,7 +544,7 @@ function UI.Switch(parent, o)
     place()
     look()
   end)
-  tooltip(b, o.label, o.tip)
+  tooltip(b, o.tipTitle or o.label, o.tip)   -- tipTitle: a label with an icon named in words (1.4.1)
 
   b:SetLabel(o.label)
   if o.get then checked = o.get() and true or false end
@@ -619,6 +619,12 @@ function UI.Slider(parent, width, o)
     end })
   light:SetPoint("TOPLEFT", h, "TOPLEFT", 0, -12)
   light:SetPoint("RIGHT", reset, "LEFT", -6, 0)
+  -- The track and Reset dy px lower, the label and value where they are (1.4.1, Dukul: level with
+  -- the room pictures on Presets). The frame does not grow; the caller leaves room under it.
+  function h:SetTrackDrop(dy)
+    reset:SetPoint("TOPRIGHT", h, "TOPRIGHT", 0, -16 - (dy or 0))
+    light:SetPoint("TOPLEFT", h, "TOPLEFT", 0, -12 - (dy or 0))
+  end
 
   sync = function()
     val:SetText(fmt(cur))
@@ -1814,6 +1820,14 @@ function UI.LightSlider(parent, width, o)
     sl:EnableMouse(on and true or false)
     for _, b in ipairs(steppers) do b:SetEnabled(on and true or false) end
     h:SetAlpha(on and 1 or 0.45)
+  end
+  -- Looks off but still takes the mouse (1.4.1, Dukul: the editor's sliders switch their value on at
+  -- the first drag, track click or arrow click; o.set is called as usual). The wheel was never on.
+  function h:SetDimmed(dim)
+    pcall(sl.SetEnabled, sl, true)
+    sl:EnableMouse(true)
+    for _, b in ipairs(steppers) do b:SetEnabled(true) end
+    h:SetAlpha(dim and 0.45 or 1)
   end
   h:Refresh()
   return h

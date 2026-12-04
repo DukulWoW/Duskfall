@@ -178,9 +178,12 @@ end
 
 S.WhereScore = whereScore   -- one Where entry here: its score, or nil (the Look editor's now dots)
 
--- The best score of the Look's Where list, 0 when it has no active Where (everywhere), nil = no match.
+-- The best score of the Look's Where list, 0 when the list is empty (everywhere), nil = no match.
+-- Places listed but all switched off: no match, the Look pauses (1.4.1, Dukul; it counted everywhere,
+-- the opposite of what switching the only place off means).
 function S.LookWhere(look, env)
   local any, best = false, nil
+  if look.where and #look.where > 0 then any = true end
   for _, s in ipairs(look.where or {}) do
     if s:sub(1, 1) ~= "~" then
       any = true
@@ -189,7 +192,17 @@ function S.LookWhere(look, env)
     end
   end
   if not any then return 0 end
-  return best
+  return best   -- nil also when every place is switched off
+end
+
+-- Places listed but every one switched off: the Look is paused (S.LookWhere never matches). Checks that
+-- group Looks by shape skip these, or a paused Look passes for an Everywhere one (1.4.1, Dukul).
+function S.Paused(look)
+  if not look.where or #look.where == 0 then return false end
+  for _, s in ipairs(look.where) do
+    if s:sub(1, 1) ~= "~" then return false end
+  end
+  return true
 end
 
 -- When ------------------------------------------------------------------------------------------
@@ -323,6 +336,7 @@ function S.Discover(env)
       end
       p.name = S.PlaceName(kind, env) or p.name
       if kind == "sub" then p.zoneName = env.zoneName end
+      if kind == "instance" then p.itype = env.itype end   -- party / raid / pvp (1.4.1: its icon, Add instance)
       p.last = now
     end
   end

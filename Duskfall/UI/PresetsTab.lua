@@ -38,13 +38,13 @@ local function lookName(look)
 end
 
 -- The player's own settings that stop presets for a value everywhere: on, for this character, not
--- adding on top, no active Where and no active When. Returns { look, channels = { labels } } or nil.
+-- adding on top, no Where and no active When (places all off = paused, not everywhere). Returns
+-- { look, channels = { labels } } or nil.
 local function blocker()
   local style = ns.Resolver.ActiveStyle()
   for _, look in ipairs(style.looks) do
     if look.on ~= false and not look.stack and ns.ScopeOf(look.scope, ns.charKey) then
-      local scoped = false
-      for _, s in ipairs(look.where or {}) do if s:sub(1, 1) ~= "~" then scoped = true end end
+      local scoped = look.where ~= nil and #look.where > 0
       for _, s in ipairs(look.when or {}) do if s:sub(1, 1) ~= "~" then scoped = true end end
       if not scoped then
         local chans = {}
@@ -88,6 +88,18 @@ local function greenValues(look)
   return table.concat(out, "  ")
 end
 
+-- The kind of place a preset setting is for, as an icon (Dukul's art, 1.4.1): zone, cave (the presets'
+-- parts of zones are caves), dungeon, raid. "" for one with no place (Night, Indoors: their own icons)
+local PLACE_ICON = { zone = "zone", sub = "cave" }   --noloc
+local ITYPE_ICON = { party = "dungeon", raid = "raid" }   --noloc
+local function placeIcon(look, r, g, b)
+  local w = look.where and look.where[1]
+  if not w then return "" end
+  local kind, rest = w:match("^(%a+):(.+)$")
+  local key = PLACE_ICON[kind] or (kind == "itype" and ITYPE_ICON[rest])
+  return key and UI.IconText(key, r or 1, g or 0.82, b or 0, 14) or ""
+end
+
 -- Where you stand: what preset `id` changes (its settings, as "Name +0.08"), and which of its values
 -- your own settings decide ({ [your look] = { value labels } })
 local function hereInfo(id)
@@ -112,8 +124,12 @@ local function hereInfo(id)
       if counts then
         local v = greenValues(look)
         if v ~= "" then
-          -- Indoors, Night...: the condition's icon before the word (Dukul, 1.4.0)
+          -- Indoors, Night...: the condition's icon before the word (Dukul, 1.4.0); the place's kind
+          -- first (1.4.1), so every name starts with an icon and needs no bullet between them
+          -- gold as in the Advanced list (1.4.1, Dukul); the preset's own icon in front is blue
           local _, icons = ns.SimplePlaces.Parts(look, 1, 0.82, 0)
+          local pi = placeIcon(look, 1, 0.82, 0)
+          if pi ~= "" then icons = pi .. (icons ~= "" and (" " .. icons) or "") end
           local label = (icons ~= "" and (icons .. " ") or "") .. look.label
           parts[#parts + 1] = "|cffffffff" .. label .. "|r  " .. v
           names[#names + 1] = label
@@ -174,9 +190,9 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
   intro:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
   intro:SetWidth(FULL_W)
   intro:SetTextColor(0.7, 0.7, 0.7)
-  -- under the title (and the intro); Advanced has no intro, but the main switch's "On" reaches down
-  -- to about -60 (Dukul's screenshot: the Here now card ran into it at -50)
-  local function top() return ns.cfg.advanced and -64 or -72 end
+  -- under the title and the intro, the same in both modes (1.4.1, Dukul: the intro in Advanced too, so
+  -- the cards line up between the modes); the main switch's "On" reaches down to about -60
+  local function top() return -72 end
   -- The main switch, top right as on Settings (Dukul): every preset on / off, each keeps its own
   local all = UI.Switch(page, { label = L["TAB_PRESETS"], big = true, labelLeft = true, tip = L["PRE_ALL_TIP"],
     get = function() return P.AllOn() end,
@@ -231,14 +247,14 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
   controls[#controls + 1] = scale
   local hIcon = hcard:CreateTexture(nil, "ARTWORK")
   hIcon:SetSize(22, 22)
-  hIcon:SetPoint("TOPLEFT", hcard, "TOPLEFT", 14, -10)   -- content centred top to bottom (Dukul)
+  hIcon:SetPoint("TOPLEFT", hcard, "TOPLEFT", 14, -11)   -- content centred top to bottom (Dukul)
   hIcon:SetTexture(UI.ICONS .. "here")
   hIcon:SetVertexColor(1, 0.82, 0)
   local hPlace = UI.Label(hcard, "", "GameFontNormalHuge")
   hPlace:SetPoint("LEFT", hIcon, "RIGHT", 8, 0)
   local hZone = UI.Label(hcard, "", "GameFontDisable")   -- the zone, after its part
   local hGives = UI.Label(hcard, "", "GameFontHighlight")
-  hGives:SetPoint("TOPLEFT", hIcon, "BOTTOMLEFT", 2, -8)
+  hGives:SetPoint("TOPLEFT", hIcon, "BOTTOMLEFT", 2, -5)   -- 1.4.1, Dukul: even gaps between the three lines
   hGives:SetPoint("RIGHT", scale, "LEFT", -16, 0)
   -- Line 1: the preset and its settings here by name; line 2: what they add together (Dukul: the
   -- breakdown per setting is in the hover)
@@ -275,10 +291,11 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
         anyOn = true
         local parts, yours, names, totals = hereInfo(id)
         if #parts > 0 then
-          -- "Recommended: Silverpine Forest * Night" (a bullet between the names)
-          -- the preset's icon in place of its name (Dukul, 1.4.0: Assets/Icons/<id>; the name is in the hover)
-          lines[#lines + 1] = UI.IconText(id, 1, 0.82, 0, 16) .. "  |cffffffff"
-            .. table.concat(names, "  \226\128\162  ") .. "|r"
+          -- the preset's icon in place of its name (Dukul, 1.4.0: Assets/Icons/<id>; the name is in the
+          -- hover), then the names, each after its own icon (1.4.1: no bullet between them)
+          local B = UI.RING_BLUE   -- Duskfall blue (1.4.1, Dukul), so it does not read as one of the names' icons
+          lines[#lines + 1] = UI.IconText(id, B[1], B[2], B[3], 16) .. "      |cffffffff"   -- room after it
+            .. table.concat(names, "     ") .. "|r"
           breakdown[#breakdown + 1] = L[ns.PRESETS[id].nameKey]
           for _, part in ipairs(parts) do breakdown[#breakdown + 1] = "   " .. part end
           for k, v in pairs(totals) do sum[k] = (sum[k] or 0) + v end
@@ -332,12 +349,11 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
     local holds = CreateFrame("Frame", nil, card)
     holds:SetPoint("TOPLEFT", note, "BOTTOMLEFT", 0, -8)
     holds:SetSize(FULL_W - 32, 26)
-    local gsw, prev = {}, nil
+    local gsw = {}
     for _, g in ipairs(P.GROUPS) do
       local sw = UI.Switch(holds, { label = L[g.nameKey],
         get = function() return P.GroupOn(g.id) end,
         set = function(v) P.SetGroup(g.id, v) refresh() end })
-      if prev then sw:SetPoint("LEFT", prev.Text, "RIGHT", 22, 0) else sw:SetPoint("LEFT", holds, "LEFT", 0, 0) end
       sw:HookScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine(L[g.nameKey], 1, 1, 1)
@@ -354,7 +370,22 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
       sw:HookScript("OnLeave", function() GameTooltip:Hide() end)
       gsw[#gsw + 1] = sw
       controls[#controls + 1] = sw
-      prev = sw
+    end
+    -- The part switches in a grid of three equal columns (1.4.1, Dukul: Weather made six, and a row
+    -- that wraps by text width left them out of line)
+    local PART_COLS, PART_ROW = 3, 30
+    local function partRows()
+      -- in line with the Advanced list's switches (after its chevrons: list -4, switch +24; Dukul)
+      local IN = 20
+      local colW = (holds:GetWidth() - IN) / PART_COLS
+      local rows = math.max(1, math.ceil(#gsw / PART_COLS))
+      for i, s in ipairs(gsw) do
+        local col, row = (i - 1) % PART_COLS, math.floor((i - 1) / PART_COLS)
+        s:ClearAllPoints()
+        s:SetPoint("TOPLEFT", holds, "TOPLEFT", IN + col * colW, -row * PART_ROW)
+      end
+      card.simpleH = SIMPLE_H + 18 + (rows - 1) * PART_ROW   -- 18: the line over the switches
+      return rows
     end
     -- "Use it", not the name again (Dukul: the name showed twice); greyed while the main switch is off
     local sw = UI.Switch(page, { label = L["HDR_USE"], big = true, labelLeft = true, tip = L["PRE_SWITCH_TIP"],
@@ -540,7 +571,12 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
       -- Night, Indoors...: the condition's icon before the word, as on the Here now card (Dukul)
       local lit = on and not row.owned
       local shade = lit and 0.85 or 0.5
-      local _, icons = ns.SimplePlaces.Parts(look, shade, shade, shade)
+      -- the icons gold while the row is on (1.4.1, Dukul: white looked unfinished), grey when off
+      local ir, ig, ib = 1, 0.82, 0
+      if not lit then ir, ig, ib = shade, shade, shade end
+      local _, icons = ns.SimplePlaces.Parts(look, ir, ig, ib)
+      local pi = placeIcon(look, ir, ig, ib)   -- the place's kind first (1.4.1), as on Here now
+      if pi ~= "" then icons = pi .. (icons ~= "" and (" " .. icons) or "") end
       local text = (icons ~= "" and (icons .. " ") or "") .. look.label
       row.sw:SetLabel(lit and text or ("|cff9d9d9d" .. text .. "|r"))
       row.sw:SetChecked(on, true)
@@ -576,11 +612,19 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
     end
 
     card.Layout = function(adv)
-      if not adv then card:SetHeight(SIMPLE_H) end   -- Advanced: stretched by place()
+      local rows = partRows()
+      if not adv then card:SetHeight(card.simpleH) end   -- Advanced: stretched by place()
       for _, sw in ipairs(gsw) do sw:SetShown(not adv) end
-      holds:SetHeight(adv and 1 or 26)
+      holds:SetHeight(adv and 1 or (26 + (rows - 1) * PART_ROW))
+      -- The line under the text in both modes (1.4.1, Dukul): over the list in Advanced, over the
+      -- part switches in Simple, at the same height
+      holds:SetPoint("TOPLEFT", note, "BOTTOMLEFT", 0, adv and -8 or -26)
+      listRule:ClearAllPoints()
+      listRule:SetPoint("LEFT", card, "LEFT", 16, 0)
+      listRule:SetPoint("RIGHT", card, "RIGHT", -16, 0)
+      if adv then listRule:SetPoint("BOTTOM", box, "TOP", 0, 4)
+      else listRule:SetPoint("BOTTOM", holds, "TOP", 0, 12) end   -- holds spans the card: centred
       box:SetShown(adv)
-      listRule:SetShown(adv)
       if not adv then bar:Hide() end
     end
     card.Refresh = function()
@@ -599,6 +643,7 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
   -- Advanced mode Your setup sits at the page's bottom and the last card stretches down to it (Dukul:
   -- the list had room to grow); in Simple mode it follows the cards.
   local hc
+  local SETUP_H, SETUP_PICS_H, PIC = 92, 138, 66   -- Your setup's height without / with the room pictures
   local PAGE_BOTTOM = 12   -- content ends this far above the page's bottom (the status strip)
   local function place()
     local first = cards[1]
@@ -611,11 +656,20 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
     first:SetPoint("TOPLEFT", hcard, "BOTTOMLEFT", 0, -12)
     first:SetWidth(FULL_W)
     hc:ClearAllPoints()
-    if ns.cfg.advanced then
+    -- Simple mode shows the room as Dukul's pictures (1.4.1) when the page has room for them (not
+    -- with the notice); else the Dark / Dim / Bright row
+    local pics = not ns.cfg.advanced and not notice:IsShown()
+    hc:SetHeight(pics and SETUP_PICS_H or SETUP_H)
+    if hc.ShowPics then hc.ShowPics(pics) end
+    -- Simple too sits at the bottom with the last card stretched to it, so Your setup lines up between
+    -- the modes (1.4.1, Dukul), as long as the card keeps the room its switches need
+    local spare = page:GetHeight() + top() - (notice:IsShown() and 52 or 0) - hcard:GetHeight() - 12
+      - hc:GetHeight() - 12 - PAGE_BOTTOM
+    if ns.cfg.advanced or (lastCard == first and spare >= (first.simpleH or SIMPLE_H)) then
       hc:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", 12, PAGE_BOTTOM)
       lastCard:SetPoint("BOTTOM", hc, "TOP", 0, 12)
     else
-      if lastCard == first then first:SetHeight(SIMPLE_H) end
+      if lastCard == first then first:SetHeight(first.simpleH or SIMPLE_H) end
       hc:SetPoint("TOPLEFT", lastCard, "BOTTOMLEFT", 0, -12)
     end
   end
@@ -657,6 +711,51 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
     set = function(v) ns.cfg.presetRoom = v edited() end })
   room:SetPoint("TOPLEFT", hc, "TOPLEFT", 16, -55)   -- level with the slider's track
   controls[#controls + 1] = room
+  -- The room as pictures (Dukul's screenshots, Assets/Room; 1.4.1): click one to pick it. The picked
+  -- one in full colour with a gold edge, the others grey and faded (brighter under the mouse).
+  local tiles = {}
+  for i, key in ipairs({ "dark", "dim", "bright" }) do
+    local name = L["PRE_ROOM_" .. key:upper()]
+    local t = CreateFrame("Button", nil, page)
+    t:SetSize(PIC, PIC)
+    t:SetPoint("TOPLEFT", hc, "TOPLEFT", 16 + (i - 1) * (PIC + 10), -58)
+    t.pic = t:CreateTexture(nil, "ARTWORK")
+    t.pic:SetPoint("TOPLEFT", 2, -2)
+    t.pic:SetPoint("BOTTOMRIGHT", -2, 2)
+    t.pic:SetTexture(UI.ART .. "Room\\" .. key)
+    local edge = CreateFrame("Frame", nil, t)
+    edge:SetAllPoints()
+    edge:SetFrameLevel(t:GetFrameLevel() + 2)
+    t.edge = UI.RoundBox(edge, { radius = 8, layer = "OVERLAY", unlit = true, bottom = { 0, 0, 0, 0 },
+      border = { 1, 0.82, 0, 1 } })
+    t.label = edge:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    t.label:SetPoint("BOTTOM", t, "BOTTOM", 0, 6)
+    t.label:SetText(name)
+    t.key = key
+    function t:Look()
+      local picked = P.Room() == self.key
+      local on = picked or self:IsMouseOver()
+      self.pic:SetDesaturated(not picked)
+      self.pic:SetAlpha(picked and 1 or (on and 0.85 or 0.5))
+      self.edge:SetShown(picked)
+      if picked then self.label:SetTextColor(1, 0.82, 0) else self.label:SetTextColor(0.85, 0.85, 0.85) end
+    end
+    t:SetScript("OnClick", function(self)
+      ns.cfg.presetRoom = self.key
+      edited()
+    end)
+    t:SetScript("OnEnter", function(self)
+      self:Look()
+      GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+      GameTooltip:AddLine(name, 1, 1, 1)
+      GameTooltip:AddLine(L["PRE_ROOM_" .. key:upper() .. "_TIP"], 0.8, 0.8, 0.8, true)
+      GameTooltip:Show()
+    end)
+    t:SetScript("OnLeave", function(self) self:Look() GameTooltip:Hide() end)
+    t.Refresh = function(self) self:Look() end
+    tiles[#tiles + 1] = t
+    controls[#controls + 1] = t
+  end
   local taste = UI.Slider(page, 300, { label = L["PRE_TASTE"], min = -0.3, max = 0.3, step = 0.05, default = 0,
     fmt = pct, tip = L["PRE_TASTE_TIP"],
     get = function() return tonumber(ns.cfg.presetTaste) or 0 end,
@@ -666,6 +765,16 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
   local calib = UI.Button(page, L["BL_CALIBRATE"], 118, function() if ns.Calibrate then ns.Calibrate.Open() end end)
   calib:SetPoint("RIGHT", hc, "TOPRIGHT", -20, -67)
   UI.Tooltip(calib, L["BL_CALIBRATE"], L["BL_CALIBRATE_TIP"])
+  -- With the pictures the slider's track, Reset and Calibrate sit level with their middle; the
+  -- slider's label stays on the "Room lighting" line (Dukul)
+  local PIC_DROP = 24
+  hc.ShowPics = function(on)
+    taste:SetTrackDrop(on and PIC_DROP or 0)
+    calib:ClearAllPoints()
+    calib:SetPoint("RIGHT", hc, "TOPRIGHT", -20, on and (-67 - PIC_DROP) or -67)
+    room:SetShown(not on)
+    for _, t in ipairs(tiles) do t:SetShown(on) end
+  end
   hc.Refresh = function()
     local parts = {}
     for _, k in ipairs({ "gamma", "brightness" }) do
@@ -682,7 +791,6 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
   local function layout()
     local adv = ns.cfg.advanced and true or false
     for _, c in ipairs(cards) do c.Layout(adv) end
-    intro:SetShown(not adv)
     refresh()
   end
   ns.Listen("MODE", function() layout() end)

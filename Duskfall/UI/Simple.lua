@@ -45,6 +45,8 @@ local PLACE_KIND = { sub = L["SP_KIND_SUB"], zone = L["KIND_ZONE"], instance = L
 local PERIOD_NAME = { dawn = L["PERIOD_DAWN"], day = L["PERIOD_DAY"], dusk = L["PERIOD_DUSK"], night = L["PERIOD_NIGHT"] }
 local ITYPE_NAME = { party = L["ITYPE_PARTY"], raid = L["ITYPE_RAID"], pvp = L["ITYPE_PVP"], arena = L["ITYPE_ARENA"],
                      scenario = L["ITYPE_SCENARIO"] }
+-- Offered in search; arenas and scenarios only keep their names for old settings (none on Forever, 1.4.1)
+local ITYPE_OFFER = { "party", "raid", "pvp" }
 
 -- What a Look is in simple terms -------------------------------------------------------------------
 -- { key = place key or nil (everywhere), time = period or nil, io = "indoors" / "outdoors" / "underwater" / nil },
@@ -1328,7 +1330,7 @@ function SP.Create(parent, hooks)
         end
       end
       for key in pairs(ns.db.places) do addPlace(key) end
-      for it in pairs(ITYPE_NAME) do addPlace("itype:" .. it) end
+      for _, it in ipairs(ITYPE_OFFER) do addPlace("itype:" .. it) end
       table.sort(places, function(a, b) return a.sort < b.sort end)
       for _, e in ipairs(places) do rows[#rows + 1] = e end
     end

@@ -17,8 +17,9 @@ For WoW Forever, in English, Simplified and Traditional Chinese, German, French,
 
 ## What it does
 
-- **Places, found as you play.** Every subzone, zone and instance you visit is listed. Nothing
-  changes until you set something, so the game looks the way you had it until you want otherwise.
+- **Places, found as you play.** Every subzone, zone and instance you visit is listed, and any
+  dungeon, raid or battleground can be set up before you go. Nothing changes until you set
+  something, so the game looks the way you had it until you want otherwise.
 - **Simple to start.** Open Duskfall where you stand, pick the place (this part of the zone, the
   whole zone or everywhere), a time of day, the weather (rain, snow, sandstorm or clear), and
   indoors, outdoors or underwater if you like, and move a slider for Gamma, Brightness, Contrast or Bloom. The change shows at once. Copy and Paste
@@ -42,8 +43,9 @@ For WoW Forever, in English, Simplified and Traditional Chinese, German, French,
   feel; every character uses one, and all of them can share one.
 - **Presets: a head start.** Ready-made light for gloomy zones, nights, indoors, caves, dungeons
   and snow or desert glare, under your own settings, which always win. Switch them on part by part,
-  turn them up or down per zone, and tune them all at once to your room (dark, dim or bright) and your
-  taste (atmosphere or visibility). The Presets tab shows what they give you where you stand.
+  turn them up or down per zone, and tune them all at once to your room (dark, dim or bright, right
+  from the welcome) and your taste (atmosphere or visibility). Snow under the open sky glares less.
+  The Presets tab shows what they give you where you stand.
   Coming from another lighting addon? Duskfall can bring its settings along as a Style, puts
   back graphics settings it changed (shadows, ambient occlusion), and tells you when two addons would
   fight over the same settings.
@@ -76,7 +78,8 @@ For WoW Forever, in English, Simplified and Traditional Chinese, German, French,
   values, the change from your own, Light, the time of day and weather, the dusk blend, a countdown to
   the next part of the day), there are key bindings to switch it on and off, compare
   and brighten, and an optional floating display shows what is in effect when it changes, with a
-  bar while the change runs. The game's colorblind filter is close at hand on Settings > Display.
+  bar while the change runs, and the zone's name in the game's colours (friendly, hostile, contested,
+  sanctuary). The game's colorblind filter is close at hand on Settings > Display.
 - **Lighter or darker, quickly.** A Light slider under the status display, or the mouse wheel over
   Duskfall on a broker bar, makes where you stand lighter or darker at once and keeps it for that
   place.
