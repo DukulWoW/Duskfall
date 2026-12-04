@@ -92,12 +92,14 @@ local function indicatorDemo(parent)
   local disc = d:CreateTexture(nil, "ARTWORK")
   local ring = d:CreateTexture(nil, "ARTWORK", nil, 1)
   local badge = d:CreateTexture(nil, "OVERLAY")
-  badge:SetTexture(ART .. "icon")
-  badge:SetSize(15 * SAMPLE, 15 * SAMPLE)
-  local glow = UI.GlowRing(d, badge, 36 * SAMPLE)
+  local bs = ns.Moon and ns.Moon.BADGE or 18
+  badge:SetSize(bs * SAMPLE, bs * SAMPLE)
+  local glow = UI.GlowRing(d, badge, 36 * bs / 15 * SAMPLE)
   function d.Refresh()
     local art = ns.Moon and ns.Moon.Art and ns.Moon.Art() or {}
     local env = ns.Situations.Snapshot()
+    -- The badge as on the minimap (1.4.2: time of day, weather or Duskfall's icon, Settings > Display)
+    badge:SetTexture(ns.Moon and ns.Moon.BadgeArt and ns.Moon.BadgeArt(env) or (ART .. "icon"))
     local atlas = art.disc
     if not atlas then
       atlas = (env.period == "night") and "UI-HUD-Minimap-NightCycle" or "UI-HUD-Minimap-DayCycle"   --noloc

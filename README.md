@@ -72,8 +72,9 @@ For WoW Forever, in English, Simplified and Traditional Chinese, German, French,
   only while you stay. If the game's Gamma does nothing on your screen,
   Duskfall can also draw it as a soft tint over the world.
 - **Out of the way.** The minimap's Day/Night indicator (the sun or the moon) opens Duskfall, and
-  glows softly while a setting is in effect; shift-left-click it for the mini panel of where you
-  stand. A minimap button shows up when another addon hides the indicator. Duskfall is also in the
+  glows softly while a setting is in effect; the little icon going round it shows the part of the
+  day, and the weather while it rains, snows or blows sand. Shift-left-click it for the mini panel of
+  where you stand. A minimap button shows up when another addon hides the indicator. Duskfall is also in the
   addon compartment and on broker bars (tick what the bar shows: the Style, the setting in effect, the
   values, the change from your own, Light, the time of day and weather, the dusk blend, a countdown to
   the next part of the day), there are key bindings to switch it on and off, compare

@@ -988,17 +988,24 @@ local function buildDisplay(p)
   local DD_W = HALF - 32
 
   local _, mm = card(p, 12, -50, HALF, 262, L["DS_MINIMAP"], nil, controls)
-  local indicator = mm(UI.Check(p, { label = L["DS_MOON"],
+  -- The indicator: off, or on with the icon that goes round it (1.4.2, Dukul; was a switch). Two
+  -- settings behind it: moon (on / off, as before) and moonIcon, so old settings read as they are.
+  local indicator = mm(UI.Dropdown(p, DD_W, { label = L["HELP_INDICATOR"],
     tip = L["DS_MOON_TIP"],
-    get = function() return ns.cfg.moon ~= false end,
+    items = { { "off", L["WIN_OFF"] }, { "dynamic", L["DS_MOON_DYNAMIC"] }, { "time", L["SET_TIME"] },
+              { "weather", L["DS_MOON_WEATHER"] }, { "duskfall", L["DS_MOON_DUSKFALL"] } },
+    get = function() return ns.cfg.moon == false and "off" or (ns.cfg.moonIcon or "dynamic") end,
     set = function(v)
-      ns.cfg.moon = v
+      local was = ns.cfg.moon ~= false
+      ns.cfg.moon = v ~= "off"
+      if v ~= "off" then ns.cfg.moonIcon = v end
       ns.Moon.Apply()
-      if v and not ns.Moon.Found() then ns.Print(L["DS_NO_MOON"]) end
-    end }), 26, 4)
-  -- "?" to the Help page about the indicator and its glow (Dukul, 1.3.0)
+      if ns.Moon.UpdateBadge then ns.Moon.UpdateBadge() end
+      if v ~= "off" and not was and not ns.Moon.Found() then ns.Print(L["DS_NO_MOON"]) end
+    end }), UI.DROPDOWN_H, 10)
+  -- "?" to the Help page about the indicator and its glow (Dukul, 1.3.0): beside the label
   local indicatorHelp = UI.HelpIcon(p, "indicator", L["HELP_INDICATOR"], L["DS_MOON_HELP_TIP"])
-  indicatorHelp:SetPoint("LEFT", indicator, "RIGHT", 6, 0)
+  indicatorHelp:SetPoint("LEFT", indicator.label, "RIGHT", 6, 0)
   mm(UI.Check(p, { label = L["DS_GLOW"],
     tip = L["DS_GLOW_TIP"],
     get = function() return ns.cfg.ringGlow ~= false end,

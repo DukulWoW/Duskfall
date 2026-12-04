@@ -675,6 +675,7 @@ function UI.Dropdown(parent, width, o)
   local lbl = h:CreateFontString(nil, "OVERLAY", o.big and "GameFontNormal" or "GameFontNormalSmall")
   lbl:SetPoint("TOPLEFT", h, "TOPLEFT", 0, 0)
   lbl:SetText(o.label or "")
+  h.label = lbl   -- for an icon beside it (Settings > Display's "?")
   if o.big then
     local _, base = lbl:GetFont()
     UI.FitText(lbl, width - 20, base)   -- clear of the now dot

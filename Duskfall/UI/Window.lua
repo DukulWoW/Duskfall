@@ -66,6 +66,7 @@ local TAB_ORDER = { presets = 1, places = 2, styles = 3, hdr = 4 }
 -- The window opens on the last of these four that was open (also after a reload); Settings and
 -- About are not remembered, so after them it opens on Presets (Dukul, 1.4.0)
 local MAIN_TABS = { presets = true, places = true, styles = true, hdr = true }
+local MODE_TABS = { presets = true, places = true, styles = true }   -- the tabs with an Advanced view
 function W.DefaultTab()
   local t = ns.cfg and ns.cfg.windowTab
   return MAIN_TABS[t] and t or "presets"   --noloc
@@ -231,6 +232,8 @@ function W.Select(id)
       end
       frame.selected = id
       if MAIN_TABS[id] then ns.cfg.windowTab = id end
+      -- Simple | Advanced only where it changes something (1.4.2, Dukul): hidden on HDR, Settings, About
+      if frame.advCheck then frame.advCheck:SetShown(MODE_TABS[id] == true) end
       W.UpdateStrip()
     else
       t.page:Hide()
