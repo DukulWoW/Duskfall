@@ -990,7 +990,7 @@ local function buildDisplay(p)
   local _, mm = card(p, 12, -50, HALF, 262, L["DS_MINIMAP"], nil, controls)
   -- The indicator: off, or on with the icon that goes round it (1.4.2, Dukul; was a switch). Two
   -- settings behind it: moon (on / off, as before) and moonIcon, so old settings read as they are.
-  local indicator = mm(UI.Dropdown(p, DD_W, { label = L["DS_MOON_ICON"],
+  local indicator = mm(UI.Dropdown(p, DD_W, { label = L["HELP_INDICATOR"],
     tip = L["DS_MOON_TIP"],
     items = { { "off", L["WIN_OFF"] }, { "dynamic", L["DS_MOON_DYNAMIC"] }, { "time", L["SET_TIME"] },
               { "weather", L["DS_MOON_WEATHER"] }, { "duskfall", L["DS_MOON_DUSKFALL"] } },
