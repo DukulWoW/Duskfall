@@ -133,6 +133,10 @@ local function status()
     print(string.format("  %s: %s  %s%s|r%s", ch.label, fmtValue(k, cur[k]), G,
       L["SL_CHANNEL_LINE"]:format(fmtValue(k, st.target and st.target[k]), fmtValue(k, base[k]), from), held))
   end
+  -- Add-ons a setting ignores here (1.5.0)
+  for _, c in ipairs(ns.Resolver.Skipped(st.cands)) do
+    print("  " .. G .. L["SL_SKIPPED"]:format(c.look.name or "?", c.skipped.name or "?") .. "|r")
+  end
   -- Presets that are on, and how much of their lifts gets through (1.4.0)
   local P, on = ns.Presets, {}
   for _, id in ipairs(ns.PRESET_ORDER or {}) do

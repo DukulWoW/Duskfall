@@ -590,6 +590,40 @@ function E.Create(parent, hooks)
   whereTip:SetPoint("LEFT", whereHead, "RIGHT", 8, 0)
   whereTip:SetTextColor(0.65, 0.65, 0.65)
 
+  -- Ignore add-ons (1.5.0, Siveon's idea): this setting turns off the time-of-day and / or weather
+  -- settings that add on top for less specific places (Core/Resolver.lua ignoreAdds). Ticks in one
+  -- dropdown at the header's right (no room for two switches); greyed while Where has no place.
+  local IGNORE_ITEMS = { { "time", L["LE_IGNORE_TIME"] }, { "weather", L["LE_IGNORE_WEATHER"] } }
+  local function hasPlace()
+    for _, s in ipairs(look.where or {}) do if s:sub(1, 1) ~= "~" then return true end end
+    return false
+  end
+  local ignoreDD = add(UI.Dropdown(col1, 190, { label = "", tipTitle = L["LE_IGNORE"], tip = L["LE_IGNORE_TIP"],
+    multi = true, items = IGNORE_ITEMS,
+    isOn = function(v) return type(look.ignore) == "table" and look.ignore[v] == true end,
+    toggle = function(v)
+      local ig = type(look.ignore) == "table" and look.ignore or {}
+      if ig[v] then ig[v] = nil else ig[v] = true end
+      look.ignore = next(ig) and ig or nil
+      apply()
+    end,
+    summary = function()
+      local on = {}
+      for _, it in ipairs(IGNORE_ITEMS) do
+        if type(look.ignore) == "table" and look.ignore[it[1]] then on[#on + 1] = it[2] end
+      end
+      if #on == 0 then return L["LE_IGNORE_NONE"] end
+      return L["LE_IGNORE_FMT"]:format(table.concat(on, L["KH_SEP"]))
+    end }))
+  -- the box level with the header, 20 high so it stays inside the card above the places box
+  ignoreDD._dd:SetHeight(20)
+  ignoreDD:SetPoint("TOPRIGHT", col1, "TOPRIGHT", 0, whereY + 16 + 4)
+  function ignoreDD:RefreshState()
+    local on = hasPlace()
+    self._dd:SetEnabled(on)
+    self:SetAlpha(on and 1 or 0.45)
+  end
+
   local wArea = CreateFrame("Frame", nil, col1)
   wArea:SetPoint("TOPLEFT", col1, "TOPLEFT", 0, whereY - 18)
   wArea:SetPoint("RIGHT", col1, "RIGHT", 0, 0)   -- the scroll bar inside the box (1.4.1, Dukul)
@@ -679,6 +713,7 @@ function E.Create(parent, hooks)
     wEmpty:SetShown(not any)
     if #list > 0 and not any then wEmpty:SetText(L["LE_ALL_OFF"])
     else wEmpty:SetText(L["LE_NO_PLACES"]) end
+    ignoreDD:RefreshState()
   end
   add({ Refresh = function() refreshWhere() end })
 

@@ -54,8 +54,13 @@ local function lookBody(look)
     local v = look.values and tonumber(look.values[ch.key])
     if v ~= nil then vals[#vals + 1] = SHORT[ch.key] .. "=" .. num(v) end
   end
-  return table.concat({ esc(look.name or ""), table.concat(where, ","), table.concat(when, ","),
-    look.stack and "2" or (look.absolute and "1" or "0"), table.concat(vals, ",") }, "^")
+  local fields = { esc(look.name or ""), table.concat(where, ","), table.concat(when, ","),
+    look.stack and "2" or (look.absolute and "1" or "0"), table.concat(vals, ",") }
+  -- 6th field (1.5.0): the add-ons it ignores, "t" time of day, "w" weather; older versions ignore it
+  local ig = type(look.ignore) == "table" and look.ignore or {}
+  local igs = (ig.time and "t" or "") .. (ig.weather and "w" or "")
+  if igs ~= "" then fields[6] = igs end
+  return table.concat(fields, "^")
 end
 
 function Share.ExportLook(look)
@@ -119,6 +124,10 @@ local function parseLook(body)
     end
   end
   if next(look.values) == nil then return nil end
+  local igs = f[6] or ""
+  if igs:find("t", 1, true) or igs:find("w", 1, true) then
+    look.ignore = { time = igs:find("t", 1, true) and true or nil, weather = igs:find("w", 1, true) and true or nil }
+  end
   if look.name == "" then look.name = L["SH_IMPORTED_LOOK"] end
   return look
 end
@@ -155,6 +164,7 @@ function Share.Import(text)
         and (l.stack and true or false) == (look.stack and true or false)
         and sameList(l.where or {}, look.where) and sameList(l.when or {}, look.when) then
         l.values = look.values
+        l.ignore = look.ignore
         changed()
         return true, L["SH_UPDATED"]:format(l.name or "?")
       end

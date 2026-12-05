@@ -41,6 +41,8 @@ local function parseSet(line)
     for f in flags:gmatch("[^,]+") do
       if f == "fixed" then look.absolute = true
       elseif f == "ontop" then look.stack = true
+      elseif f == "notime" then look.ignore = look.ignore or {} look.ignore.time = true
+      elseif f == "noweather" then look.ignore = look.ignore or {} look.ignore.weather = true
       elseif f == "off" then look.on = false end
     end
   end

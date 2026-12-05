@@ -108,7 +108,10 @@ local function hereInfo(id)
   local names, totals = {}, {}   -- the settings' names, and what they add together per value
   for _, c in ipairs(st.cands or {}) do
     local look = c.look
-    if c.preset and look.preset == id then
+    if c.preset and look.preset == id and c.skipped then
+      -- turned off by a setting that ignores such add-ons here (1.5.0): in the hover, orange
+      parts[#parts + 1] = "|cffff9f40" .. L["PRE_SKIPPED"]:format(look.label or look.name or "?", lookName(c.skipped)) .. "|r"
+    elseif c.preset and look.preset == id then
       local counts = false
       if c.stack then
         counts = (c.share or 1) > 0
@@ -290,7 +293,10 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
       if P.IsOn(id) then
         anyOn = true
         local parts, yours, names, totals = hereInfo(id)
-        if #parts > 0 then
+        if #names == 0 and #parts > 0 then   -- only skipped ones (1.5.0): the hover still names them
+          breakdown[#breakdown + 1] = L[ns.PRESETS[id].nameKey]
+          for _, part in ipairs(parts) do breakdown[#breakdown + 1] = "   " .. part end
+        elseif #parts > 0 then
           -- the preset's icon in place of its name (Dukul, 1.4.0: Assets/Icons/<id>; the name is in the
           -- hover), then the names, each after its own icon (1.4.1: no bullet between them)
           local B = UI.RING_BLUE   -- Duskfall blue (1.4.1, Dukul), so it does not read as one of the names' icons
