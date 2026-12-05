@@ -346,15 +346,13 @@ function SD.Unlock(seconds)
   SD.Refresh()
 end
 
--- Put f where the status display goes (the update toast); above the display when it shows.
+-- Put f just above the status display's spot (the update toast), shown or not: the display may
+-- pop up while f is open, so f never takes its place (Dukul, 2026-12-05).
 function SD.Place(f)
   if not ns.cfg then return end
-  if frame and frame:IsShown() then
-    f:ClearAllPoints()
-    f:SetPoint("BOTTOM", frame, "TOP", 0, ICON_OUT + 4)   -- clear of the icon
-  else
-    place(f)
-  end
+  if not frame then build() end
+  f:ClearAllPoints()
+  f:SetPoint("BOTTOM", frame, "TOP", 0, ICON_OUT + 4)   -- clear of the icon
 end
 
 function SD.ResetPosition()

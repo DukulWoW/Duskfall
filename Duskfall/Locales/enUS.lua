@@ -1149,6 +1149,7 @@ L["PN_141_11"] = "Mini panel: a close X at the top right. Opened with shift-left
 L["PN_142_01"] = "Mini panel: the place at the top as on the Places tab, with what the setting is for (indoors or outdoors, time of day, weather) as icons and words under it. The hint at the bottom has two lines, so it is no longer cut off."
 L["PN_142_02"] = "Places: typing a Strength here value and pressing Enter now shows the new number (it changed the screen, but the old number stayed)."
 L["PN_142_03"] = "Day/Night indicator: the little icon going round it is bigger and shows the part of the day, and the weather while it rains, snows or blows sand (new default); or always the part of the day, always the weather, or Duskfall's icon. Pick it on Settings > Display, where Off replaces the old switch."
+L["PN_150_01"] = "The update notice after a new version no longer covers the status display by the minimap: it sits just above it."
 L["PN_131_01"] = "Tidier layout: button rows sit centred, or line up with the boxes above them, on Places, Styles, Settings and HDR."
 L["PN_131_02"] = "Hold to brighten starts at 0%, so 50% (the default) sits in the middle of its slider."
 L["PN_131_03"] = "Sliders have rounded ends."
