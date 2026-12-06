@@ -482,6 +482,8 @@ local function handler(msg)
   elseif cmd == "winter" or cmd == "snow" then winterCmd(args)   -- testing: the snow out of season
   elseif cmd == "slugtest" then   -- testing: every script in plain and Slug text (UI/SlugTest.lua)
     if ns.SlugTest then ns.SlugTest.Toggle() end
+  elseif cmd == "tintlab" then   -- testing: UI tint per weather for 1.6.0 (UI/TintLab.lua; "reset" = normal)
+    if ns.TintLab then ns.TintLab.Command(args[2] and args[2]:lower()) end
   elseif cmd == "debug" then
     ns.cfg.debug = not ns.cfg.debug
     ns.Print(L["SL_DEBUG"], ns.cfg.debug and L["SL_ON"] or L["SL_OFF"])
