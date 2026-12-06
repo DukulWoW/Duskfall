@@ -88,9 +88,12 @@ local function walk(f, set, iconsFollow, inBorder, seen)
   if not f or seen[f] or (f.IsForbidden and f:IsForbidden()) then return end
   seen[f] = true
   local border = inBorder or (f:GetParent() and f:GetParent().NineSlice == f)
+  -- a bar's fill (health, mana, energy) keeps its colour: grey-out made it white (Dukul)
+  local fill = f:IsObjectType("StatusBar") and f:GetStatusBarTexture() or nil
   for _, x in ipairs({ f:GetRegions() }) do
     if x:IsObjectType("Texture") then
-      if border then paint(x, set.border, set.grey)
+      if x == fill then restore(x)
+      elseif border then paint(x, set.border, set.grey)
       elseif iconsFollow or not isIcon(x) then paint(x, set.inside, set.grey)
       else restore(x) end
     end
