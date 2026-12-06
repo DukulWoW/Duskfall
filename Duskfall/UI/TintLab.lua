@@ -258,13 +258,15 @@ local function build()
     for i, fr in ipairs(session) do
       list[#list + 1] = { (fr:GetDebugName() or "?") .. " (until reload)", function() table.remove(session, i) end }   --noloc
     end
+    -- two columns of 6 (Dukul: the 7th and later were not shown); the last row says how many more
+    local MAX = 12
     for i, it in ipairs(list) do
-      if i > 6 then break end
+      if i > MAX then break end
       local r = rows[i]
       if not r then
         r = CreateFrame("Frame", nil, f)
-        r:SetSize(300, 18)
-        r:SetPoint("TOPLEFT", f, "TOPLEFT", 190, -352 - (i - 1) * 20)
+        r:SetSize(220, 18)
+        r:SetPoint("TOPLEFT", f, "TOPLEFT", 190 + math.floor((i - 1) / 6) * 230, -352 - ((i - 1) % 6) * 20)
         r.x = UI.ClearX(r, 14)
         r.x:SetPoint("LEFT", r, "LEFT", 0, 0)
         r.text = UI.Label(r, "", "GameFontHighlightSmall")
@@ -272,6 +274,9 @@ local function build()
         rows[i] = r
       end
       r.text:SetText(it[1])
+      if i == MAX and #list > MAX then r.text:SetText(it[1] .. string.format("  (+%d more)", #list - MAX)) end   --noloc
+      r.text:SetWidth(196)
+      r.text:SetWordWrap(false)
       r.x:SetScript("OnClick", function() it[2]() refreshPicked() changed() end)
       r:Show()
     end
