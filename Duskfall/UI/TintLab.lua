@@ -39,12 +39,15 @@ local function db()
   d.weather = d.weather or "rain"
   d.ticks = d.ticks or { char = true, bar = true, unit = false }
   d.picked = d.picked or {}
+  d.excluded = d.excluded or {}
   return d
 end
 
 -- Textures -----------------------------------------------------------------------------------------
 local orig = {}   -- texture -> { r, g, b, a, desat } before our first change
 local session = {}   -- picked frames without a global name (this session only)
+local sessionEx = {}   -- excluded frames without a global name (this session only)
+local excluded = {}   -- frame -> true, built by TL.Apply from d.excluded + sessionEx
 
 local function remember(x)
   if orig[x] then return orig[x] end
@@ -87,13 +90,14 @@ end
 local function walk(f, set, iconsFollow, inBorder, seen)
   if not f or seen[f] or (f.IsForbidden and f:IsForbidden()) then return end
   seen[f] = true
+  if excluded[f] then return end   -- Exclude frame: it and everything under it
+  -- Bars (health, mana, energy, cast...) and everything under them keep their look: grey-out made
+  -- the fills white, and bar addons (Smooth Animated Bars) draw fills of their own there (Dukul)
+  if f:IsObjectType("StatusBar") then return end
   local border = inBorder or (f:GetParent() and f:GetParent().NineSlice == f)
-  -- a bar's fill (health, mana, energy) keeps its colour: grey-out made it white (Dukul)
-  local fill = f:IsObjectType("StatusBar") and f:GetStatusBarTexture() or nil
   for _, x in ipairs({ f:GetRegions() }) do
     if x:IsObjectType("Texture") then
-      if x == fill then restore(x)
-      elseif border then paint(x, set.border, set.grey)
+      if border then paint(x, set.border, set.grey)
       elseif iconsFollow or not isIcon(x) then paint(x, set.inside, set.grey)
       else restore(x) end
     end
@@ -118,6 +122,9 @@ function TL.Apply()
   local d = db()
   TL.Reset()
   local set, seen = d.sets[d.weather], {}
+  wipe(excluded)
+  for _, n in ipairs(d.excluded) do if _G[n] then excluded[_G[n]] = true end end
+  for _, f in ipairs(sessionEx) do excluded[f] = true end
   for _, f in ipairs(frames()) do walk(f, set, d.iconsFollow, false, seen) end
 end
 
@@ -135,13 +142,21 @@ picker:SetScript("OnEvent", function(self, _, button)
   if panel then panel.hint:SetText("") end
   if button ~= "LeftButton" then return end
   local foci = GetMouseFoci and GetMouseFoci() or {}
-  local f = topFrame(foci[1])
-  if not f or f == panel then ns.Print("Tint lab: nothing picked (clicked the world or this panel).") return end   --noloc
+  -- Pick frame takes the window the click is in; Exclude frame the exact part under the mouse
+  local ex = self.mode == "exclude"
+  local f = ex and foci[1] or topFrame(foci[1])
+  if f == UIParent or f == WorldFrame then f = nil end
+  if not f or f == panel or (panel and f:GetParent() and topFrame(f) == panel) then
+    ns.Print("Tint lab: nothing picked (clicked the world or this panel).") return   --noloc
+  end
   local name = f:GetName()
+  local list = ex and db().excluded or db().picked
   if name then
-    local d = db()
-    for _, n in ipairs(d.picked) do if n == name then TL.Apply() return end end
-    d.picked[#d.picked + 1] = name
+    for _, n in ipairs(list) do if n == name then TL.Apply() return end end
+    list[#list + 1] = name
+  elseif ex then
+    sessionEx[#sessionEx + 1] = f
+    ns.Print("Tint lab: %s has no name, excluded until /reload only.", f:GetDebugName() or "?")   --noloc
   else
     session[#session + 1] = f
     ns.Print("Tint lab: %s has no name, kept until /reload only.", f:GetDebugName() or "?")   --noloc
@@ -162,13 +177,14 @@ local function output()
   local names = {}
   for _, f in ipairs(frames()) do names[#names + 1] = f:GetName() or f:GetDebugName() or "?" end
   lines[#lines + 1] = "frames: " .. table.concat(names, ", ")   --noloc
+  if #db().excluded > 0 then lines[#lines + 1] = "excluded: " .. table.concat(db().excluded, ", ") end   --noloc
   return table.concat(lines, "\n")
 end
 
 local function build()
   local f = CreateFrame("Frame", "DuskfallTintLab", UIParent)
   panel = f
-  f:SetSize(660, 590)
+  f:SetSize(660, 620)
   f:SetPoint("CENTER", UIParent, "CENTER", 260, 0)
   f:SetFrameStrata("DIALOG")
   f:EnableMouse(true)
@@ -246,11 +262,19 @@ local function build()
   end
   local pick = UI.Button(f, "Pick frame", 120, function()   --noloc
     f.hint:SetText("Click any part of the UI (right-click cancels)")   --noloc
+    picker.mode = "pick"
     picker:RegisterEvent("GLOBAL_MOUSE_DOWN")
   end)
   pick:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -8)
+  local exclude = UI.Button(f, "Exclude frame", 120, function()   --noloc
+    f.hint:SetText("Click the part to leave alone (right-click cancels)")   --noloc
+    picker.mode = "exclude"
+    picker:RegisterEvent("GLOBAL_MOUSE_DOWN")
+  end)
+  exclude:SetPoint("TOPLEFT", pick, "BOTTOMLEFT", 0, -6)
+  UI.Tooltip(exclude, "Exclude frame", "The exact part you click, and everything under it, is never tinted.")   --noloc
   f.hint = UI.Label(f, "", "GameFontHighlightSmall")
-  f.hint:SetPoint("LEFT", pick, "RIGHT", 8, 0)
+  f.hint:SetPoint("LEFT", fh, "RIGHT", 12, 0)
   f.hint:SetTextColor(1, 0.62, 0.25)
 
   local rows = {}
@@ -260,6 +284,12 @@ local function build()
     for i, n in ipairs(db().picked) do list[#list + 1] = { n, function() table.remove(db().picked, i) end } end
     for i, fr in ipairs(session) do
       list[#list + 1] = { (fr:GetDebugName() or "?") .. " (until reload)", function() table.remove(session, i) end }   --noloc
+    end
+    for i, n in ipairs(db().excluded) do
+      list[#list + 1] = { "|cffff9f40" .. n .. " (excluded)|r", function() table.remove(db().excluded, i) end }   --noloc
+    end
+    for i, fr in ipairs(sessionEx) do
+      list[#list + 1] = { "|cffff9f40" .. (fr:GetDebugName() or "?") .. " (excluded, until reload)|r", function() table.remove(sessionEx, i) end }   --noloc
     end
     -- two columns of 6 (Dukul: the 7th and later were not shown); the last row says how many more
     local MAX = 12
@@ -287,7 +317,7 @@ local function build()
 
   -- Copy box: the values per weather, to hand over
   local oh = UI.Label(f, "Copy (Ctrl+C)", "GameFontNormal")   --noloc
-  oh:SetPoint("TOPLEFT", f, "TOPLEFT", 14, -480)
+  oh:SetPoint("TOPLEFT", f, "TOPLEFT", 14, -510)
   local out = CreateFrame("EditBox", nil, f)
   out:SetMultiLine(true)
   out:SetAutoFocus(false)
