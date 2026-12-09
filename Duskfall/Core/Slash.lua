@@ -10,11 +10,7 @@ local PERIODS = { dawn = true, day = true, dusk = true, night = true }
 local KINDS = { sub = true, zone = true, instance = true }
 
 -- Helpers ----------------------------------------------------------------------------------------
-local function words(msg)
-  local out = {}
-  for w in (msg or ""):gmatch("%S+") do out[#out + 1] = w end
-  return out
-end
+local words = ns.Words
 
 local function fmtValue(key, v)
   if v == nil then return "-" end
@@ -66,17 +62,7 @@ local function parseWhen(list, from)
   return out
 end
 
-local function sameList(a, b)
-  a, b = a or {}, b or {}
-  if #a ~= #b then return false end
-  local x, y = {}, {}
-  for i = 1, #a do x[i] = a[i] end
-  for i = 1, #b do y[i] = b[i] end
-  table.sort(x)
-  table.sort(y)
-  for i = 1, #x do if x[i] ~= y[i] then return false end end
-  return true
-end
+local sameList = ns.SameList
 
 -- The Global Look in the style whose Where is exactly { key } and whose When equals `when`.
 local function findLook(style, key, when)
@@ -480,8 +466,6 @@ local function handler(msg)
   elseif cmd == "lang" then langCmd(args)       -- testing translations (not in help)
   elseif cmd == "pseudo" then pseudoCmd(args)   -- testing: strings that skip ns.L, overflow
   elseif cmd == "winter" or cmd == "snow" then winterCmd(args)   -- testing: the snow out of season
-  elseif cmd == "slugtest" then   -- testing: every script in plain and Slug text (UI/SlugTest.lua)
-    if ns.SlugTest then ns.SlugTest.Toggle() end
   elseif cmd == "tintlab" then   -- testing: UI tint per weather for 1.6.0 (UI/TintLab.lua; "reset" = normal)
     if ns.TintLab then ns.TintLab.Command(args[2] and args[2]:lower()) end
   elseif cmd == "debug" then

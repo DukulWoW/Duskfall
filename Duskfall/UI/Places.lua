@@ -189,6 +189,7 @@ local function liveSets()
   local active, matching = {}, {}
   for _, look in pairs(st.source or {}) do active[look] = true end
   for _, c in ipairs(R.LiveAdds(st.cands)) do active[c.look] = true end   -- adds on top (1.4.0)
+  for _, c in ipairs(R.Skipped(st.cands)) do active[c.skipped] = true end   -- ignores add-ons (1.5.0)
   for _, c in ipairs(st.cands or {}) do matching[c.look] = true end
   return active, matching
 end

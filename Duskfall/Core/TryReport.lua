@@ -16,11 +16,7 @@ ns.TryReport = TR
 
 local active, theirs = nil, false
 
-local function words(s)
-  local out = {}
-  for w in (s or ""):gmatch("%S+") do out[#out + 1] = w end
-  return out
-end
+local words = ns.Words
 
 local function list(s)
   if not s or s == "-" or s == "" then return {} end
@@ -50,7 +46,7 @@ local function parseSet(line)
     local k, v = w:match("^(%a+)=([%+%-]?[%d%.]+)$")
     if k and ns.Channels.byKey[k] and tonumber(v) then look.values[k] = tonumber(v) end
   end
-  if next(look.values) == nil then return nil end
+  if next(look.values) == nil and not look.ignore then return nil end   -- ignoring add-ons alone counts (1.5.0)
   look.name = (look.where[1] or L["EVERYWHERE"]) .. (#look.when > 0 and (" (" .. table.concat(look.when, ", ") .. ")") or "")
   return look
 end

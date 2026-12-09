@@ -174,30 +174,45 @@ end
 -- less specific Where: share 0, c.skipped = the setting that ignores them. An add-on for the same
 -- place (or a more specific one) still counts; add-ons without such a condition always count.
 -- The ranking is not touched. Presets carry no look.ignore (the sky rule covers theirs).
+-- An add-on that is itself skipped ignores nothing. Negated conditions count ("not at night", Clear).
+-- In a dusk / dawn blend the side the blend is closer to decides (blendTo from share 0.5).
 local function hasTime(look)
   for _, s in ipairs(look.when or {}) do
     if s:match("^!?time:") then return true end
   end
   return false
 end
-R.HasTime = hasTime
+
+local function hasWeather(look)   -- S.HasWeather leaves Clear out on purpose (WeatherShare)
+  for _, s in ipairs(look.when or {}) do
+    if s:match("^!?weather$") or s:match("^!?weather:") then return true end
+  end
+  return false
+end
+
+local function ignoreOf(c)
+  local look = c.look
+  if c.blendTo and (c.share or 0) >= 0.5 then look = c.blendTo end
+  if type(look.ignore) == "table" then return look.ignore, look end
+end
 
 local function ignoreAdds(cands)
-  local bt, bw   -- the most specific setting ignoring time / weather add-ons
-  for _, c in ipairs(cands) do
-    local ig = c.look.ignore
-    if type(ig) == "table" and (c.where or 0) > 0 then
-      if ig.time and (not bt or c.where > bt.where) then bt = c end
-      if ig.weather and (not bw or c.where > bw.where) then bw = c end
-    end
-  end
-  if not (bt or bw) then return end
+  local bt, bw   -- the most specific setting ignoring time / weather add-ons: { where, look }
+  -- cands run most specific first (the player's settings are sorted by rank; presets carry no
+  -- ignore), so every setting that could skip c has been seen before c
   for _, c in ipairs(cands) do
     if c.stack then
       local by
       if bt and c.where < bt.where and hasTime(c.look) then by = bt
-      elseif bw and c.where < bw.where and S.HasWeather(c.look) then by = bw end
+      elseif bw and c.where < bw.where and hasWeather(c.look) then by = bw end
       if by then c.skipped, c.share = by.look, 0 end
+    end
+    if not c.skipped and (c.where or 0) > 0 then
+      local ig, look = ignoreOf(c)
+      if ig then
+        if ig.time and not bt then bt = { where = c.where, look = look } end
+        if ig.weather and not bw then bw = { where = c.where, look = look } end
+      end
     end
   end
 end

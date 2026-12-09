@@ -38,6 +38,13 @@ function ns.ActiveLooks()
       out[#out + 1] = c.look
     end
   end
+  -- a setting that changes the screen only by ignoring add-ons (1.5.0)
+  for _, c in ipairs(ns.Resolver.Skipped(D.state.cands)) do
+    if not seen[c.skipped] then
+      seen[c.skipped] = true
+      out[#out + 1] = c.skipped
+    end
+  end
   return out
 end
 

@@ -100,7 +100,7 @@ local function keep()
     if C.Same(ch.key, v, base[ch.key]) then look.values[ch.key] = nil
     else look.values[ch.key] = tonumber(C.Format(ch.key, v - base[ch.key])) end
   end
-  if next(look.values) == nil then SP.RemoveLook(look) end
+  SP.DropIfEmpty(look)
   evaluate("edit")
   done(L["KH_KEPT"]:format(SP.Describe(sh)))
 end

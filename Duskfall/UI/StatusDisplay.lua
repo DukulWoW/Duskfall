@@ -81,7 +81,7 @@ local function lightSet(x)
   if math.abs(x) < 0.001 then
     if not look then return end
     look.values.gamma, look.values.brightness = nil, nil
-    if next(look.values) == nil then SP.RemoveLook(look) end
+    SP.DropIfEmpty(look)
   else
     look = look or SP.NewLook(sh)
     look.values = look.values or {}
@@ -347,11 +347,21 @@ function SD.Unlock(seconds)
 end
 
 -- Put f just above the status display's spot (the update toast), shown or not: the display may
--- pop up while f is open, so f never takes its place (Dukul, 2026-12-05).
+-- pop up while f is open, so f never takes its place (Dukul, 2026-12-05). With no room above (the
+-- display moved to the top edge) f goes below it instead.
 function SD.Place(f)
   if not ns.cfg then return end
   if not frame then build() end
   f:ClearAllPoints()
+  local top, sTop = frame:GetTop(), UIParent:GetTop()
+  if top and sTop then
+    local fs, us = frame:GetEffectiveScale(), UIParent:GetEffectiveScale()
+    local need = (ICON_OUT + 4) * fs + (f:GetHeight() or 0) * f:GetEffectiveScale()
+    if sTop * us - top * fs < need then
+      f:SetPoint("TOP", frame, "BOTTOM", 0, -4)
+      return
+    end
+  end
   f:SetPoint("BOTTOM", frame, "TOP", 0, ICON_OUT + 4)   -- clear of the icon
 end
 

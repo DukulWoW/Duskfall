@@ -425,42 +425,6 @@ function AI.Report(st, matched, skipped, from, own)
     function() useOwn(own) askUse() end, askUse)
 end
 
--- Starter Style (Dukul, 2026-11-27): our own values for places that are too dark, as changes from
--- the player's baseline. Placeholders until Dukul has tuned them in the game. Map ids are the
--- Classic ones; the name is the fallback.
-local DARK = { g = 0.15, b = 4, c = 3 }
-local NIGHT = { g = 0.08, b = 2, c = 1 }
-local STARTER = {
-  name = ns.L["AI_STARTER"], styleName = ns.L["AI_DARK_PLACES"],
-  entries = function()
-    local out = {}
-    -- English names are only the fallback when a map id is missing (ids work in every language)
-    for _, z in ipairs({ { 1431, "Duskwood" }, { 1430, "Deadwind Pass" }, { 1448, "Felwood" },   --noloc
-                         { 1435, "Swamp of Sorrows" } }) do   --noloc
-      out[#out + 1] = { mapID = z[1], zone = z[2], relative = true, g = DARK.g, b = DARK.b, c = DARK.c }
-    end
-    out[#out + 1] = { everywhere = true, time = "night", relative = true, g = NIGHT.g, b = NIGHT.b, c = NIGHT.c }
-    return out
-  end,
-}
-
--- Adds the starter Style. ask = true: then "Use it now?"; false: use it at once (the welcome's switch).
-function AI.AddStarter(ask)
-  local st, matched, skipped = AI.Run(STARTER)
-  if not st then
-    ns.Print(ns.L["AI_STARTER_NONE"])
-    return
-  end
-  if ask then
-    AI.Report(st, matched, skipped, STARTER.name)
-  else
-    AI.Use(st)
-    ns.Print(ns.L["AI_STARTER_USED"], st.name)
-    if #skipped > 0 then ns.Print(ns.L["AI_SKIPPED"], table.concat(skipped, "; ")) end
-  end
-  return st
-end
-
 -- Import, then turn the addon off: the interface reloads, so the summary comes after it.
 function AI.RunBeforeReload(src)
   local st, matched, skipped, own = AI.Run(src)

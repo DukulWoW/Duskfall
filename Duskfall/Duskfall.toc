@@ -69,6 +69,5 @@ UI\Calibrate.lua
 UI\Conflict.lua
 UI\Welcome.lua
 UI\ShareNudge.lua
-UI\SlugTest.lua
 UI\TintLab.lua
 Core\OptionsPanel.lua

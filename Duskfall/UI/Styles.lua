@@ -47,14 +47,14 @@ local function claim(st)
     if o ~= st then
       if global and UI.ScopeIsGlobal(o.scope, true) then
         o.scope = { chars = {} }
-        notes[#notes + 1] = string.format("\"%s\" is no longer Global (now unused).", o.name or "?")
+        notes[#notes + 1] = L["ST_NOT_GLOBAL"]:format(o.name or "?")
       end
       local theirs = charsOf(o.scope)
       if theirs then
         for guid in pairs(mine) do
           if theirs[guid] then
             theirs[guid] = nil
-            notes[#notes + 1] = string.format("%s left \"%s\".", ns.CharName(guid), o.name or "?")
+            notes[#notes + 1] = L["ST_CHAR_LEFT"]:format(ns.CharName(guid), o.name or "?")
           end
         end
       end

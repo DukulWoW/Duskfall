@@ -90,14 +90,12 @@ end
 
 -- The kind of place a preset setting is for, as an icon (Dukul's art, 1.4.1): zone, cave (the presets'
 -- parts of zones are caves), dungeon, raid. "" for one with no place (Night, Indoors: their own icons)
-local PLACE_ICON = { zone = "zone", sub = "cave" }   --noloc
-local ITYPE_ICON = { party = "dungeon", raid = "raid" }   --noloc
 local function placeIcon(look, r, g, b)
   local w = look.where and look.where[1]
   if not w then return "" end
-  local kind, rest = w:match("^(%a+):(.+)$")
-  local key = PLACE_ICON[kind] or (kind == "itype" and ITYPE_ICON[rest])
-  return key and UI.IconText(key, r or 1, g or 0.82, b or 0, 14) or ""
+  -- a preset's subzones are all caves (the Caves part); the rest as the places list draws them
+  if w:find("^sub:") then return UI.IconText("cave", r or 1, g or 0.82, b or 0, 14) end   --noloc
+  return ns.PlaceUI.placeIcon(w, r, g, b, 14)
 end
 
 -- Where you stand: what preset `id` changes (its settings, as "Name +0.08"), and which of its values

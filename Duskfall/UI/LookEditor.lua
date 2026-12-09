@@ -193,7 +193,11 @@ function E.Create(parent, hooks)
       local v = look.values and tonumber(look.values[k])
       if v ~= nil then
         if look.stack then target[k] = C.Clamp(k, target[k] - (mine and v * (mine.share or 1) or 0) + v)
-        elseif look.absolute then target[k] = C.Clamp(k, v) else target[k] = C.Clamp(k, baseOf(k) + v) end
+        else
+          -- the add-ons that count here go on top, as R.Resolve does (1.5.0: Ignore add-ons changes them)
+          local add = R.Adds(cands, k)
+          if look.absolute then target[k] = C.Clamp(k, v + add) else target[k] = C.Clamp(k, baseOf(k) + v + add) end
+        end
       end
     end
     return target
@@ -999,6 +1003,13 @@ function E.Create(parent, hooks)
     elseif active[look] then
       text = "|cff40ff40" .. L["LE_IN_EFFECT"] .. "|r"
       sub = L["LE_IN_EFFECT_SUB"]
+      -- the add-ons it turns off here (1.5.0), at most two by name
+      local names = {}
+      for _, c in ipairs(ns.Resolver.Skipped(D.state.cands)) do
+        if c.skipped == look then names[#names + 1] = ns.SimplePlaces.FullName(c.look) end
+      end
+      if #names > 2 then names = { names[1], names[2], "..." } end   --noloc
+      if #names > 0 then sub = sub .. " " .. L["LE_SKIPS"]:format(table.concat(names, ", ")) end
     elseif matching[look] then
       text = "|cffffd100" .. L["LE_MATCHES"] .. "|r"
       sub = L["LE_MATCHES_SUB"]

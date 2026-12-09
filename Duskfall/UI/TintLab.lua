@@ -137,10 +137,14 @@ local function topFrame(f)
   return f
 end
 
+local function disarm()
+  picker:UnregisterEvent("GLOBAL_MOUSE_DOWN")
+  if panel and panel.hint then panel.hint:SetText("") end
+end
+
 picker:SetScript("OnEvent", function(self, _, button)
-  self:UnregisterEvent("GLOBAL_MOUSE_DOWN")
-  if panel then panel.hint:SetText("") end
-  if button ~= "LeftButton" then return end
+  disarm()
+  if button ~= "LeftButton" or not (panel and panel:IsShown()) then return end
   local foci = GetMouseFoci and GetMouseFoci() or {}
   -- Pick frame takes the window the click is in; Exclude frame the exact part under the mouse
   local ex = self.mode == "exclude"
@@ -345,6 +349,7 @@ local function build()
     refreshPicked()
     out:SetText(output())
   end
+  f:SetScript("OnHide", disarm)   -- ESC, the toggle and reset all close it: no armed picker left behind
   f:Hide()
 end
 
