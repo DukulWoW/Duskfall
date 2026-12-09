@@ -429,12 +429,17 @@ function SP.Create(parent, hooks)
       local look = current()
       local env = S.Snapshot()
       if look and not wins(look, env) then
-        local target = R.Resolve(env)
+        local target, _, _, cands = R.Resolve(env)
         local base = ns.db.baseline or {}
         for k, v in pairs(look.values) do
-          -- a skipped add-on (1.5.0) goes on top of what is there; others replace it
+          -- a skipped add-on (1.5.0) goes on top of what is there; others replace it,
+          -- with the add-ons that count here on top, as in the editor's preview
           if look.stack then target[k] = C.Clamp(k, (target[k] or base[k] or 0) + v)
-          else target[k] = C.Clamp(k, (base[k] or 0) + v) end
+          else
+            local add = R.Adds(cands, k)
+            if look.absolute then target[k] = C.Clamp(k, v + add)
+            else target[k] = C.Clamp(k, (base[k] or 0) + v + add) end
+          end
         end
         previewEnd = GetTime() + PREVIEW_SECONDS
         D.Preview(target, PREVIEW_SECONDS)
