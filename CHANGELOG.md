@@ -1,14 +1,12 @@
-# Duskfall v1.4.2
+# Duskfall v1.5.0
 
 ## WoW Forever
 
-A Day/Night indicator that shows the weather, a clearer mini panel, and a fix for Strength here.
+Nothing on top: a setting for a place can keep night and weather from wider places off it.
 
 ### New
-- Day/Night indicator: the little icon going round it is bigger and shows the part of the day, and the weather while it rains, snows or blows sand. Or pick always the part of the day, always the weather, or Duskfall's own icon. Choose it on Settings > Display, where Off replaces the old switch.
-
-### Changes
-- Mini panel: the place sits at the top as on the Places tab, with what the setting is for (indoors or outdoors, time of day, weather) as icons and words under it. The hint at the bottom has two lines, so it is no longer cut off.
+- Nothing on top: time-of-day and weather settings that add on top for wider places, Recommended's included, can now leave a setting with a place alone, so it is the last word there. In Advanced mode it is the Nothing on top dropdown by the editor's Where; /dusk status, the hover on the Presets tab and the editor's In effect line name what was skipped. Help > What wins explains it, and Help > Presets points to it.
 
 ### Fixes
-- Places: typing a Strength here value and pressing Enter now shows the new number (it changed the screen, but the old number stayed).
+- The update notice after a new version no longer covers the status display by the minimap: it sits just above it, or below it when the display is at the top of the screen.
+- Some messages about Styles (deleting one, using one for every character, characters moving to another) were in English in every language.
