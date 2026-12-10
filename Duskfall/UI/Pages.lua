@@ -1175,6 +1175,8 @@ local function reportLines()
     local flags = {}
     if look.absolute then flags[#flags + 1] = "fixed" end   --noloc
     if look.stack then flags[#flags + 1] = "ontop" end   --noloc
+    if type(look.ignore) == "table" and look.ignore.time then flags[#flags + 1] = "notime" end   --noloc
+    if type(look.ignore) == "table" and look.ignore.weather then flags[#flags + 1] = "noweather" end   --noloc
     if look.on == false then flags[#flags + 1] = "off" end   --noloc
     if not UI.ScopeIsGlobal(look.scope) then flags[#flags + 1] = "char" end   --noloc
     add("set: where=" .. (#(look.where or {}) > 0 and table.concat(look.where, ",") or "-")   --noloc

@@ -246,7 +246,16 @@ local function removeLook(look)
     if l == look then table.remove(looks, i) return end
   end
 end
-SP.NewLook, SP.RemoveLook = newLook, removeLook
+-- After its last value went to 0: remove the setting, unless it ignores add-ons (1.5.0), which still
+-- changes the screen on its own. True when removed.
+local function dropIfEmpty(look)
+  if next(look.values or {}) ~= nil then return false end
+  local ig = look.ignore
+  if type(ig) == "table" and (ig.time or ig.weather) then return false end
+  removeLook(look)
+  return true
+end
+SP.NewLook, SP.RemoveLook, SP.DropIfEmpty = newLook, removeLook, dropIfEmpty
 
 -- Shift-left-click on a launcher (UI/Broker.lua): the mini panel for where you stand. Builds the
 -- window's Places tab first if needed (the panel lives there), without showing the window.
@@ -264,8 +273,14 @@ end
 -- Does the Look set every one of its values where the player is now?
 local function wins(look, env)
   if S.LookWhere(look, env) == nil or S.LookWhen(look, env) == nil then return false, false end
-  if look.stack then return true, true end   -- adds on top (1.4.0): never outranked
-  local _, source = R.Resolve(env)
+  local _, source, _, cands = R.Resolve(env)
+  if look.stack then
+    -- adds on top (1.4.0): never outranked, but a setting that ignores add-ons (1.5.0) can skip it
+    for _, c in ipairs(cands) do
+      if c.look == look and c.skipped then return false, true end
+    end
+    return true, true
+  end
   for k in pairs(look.values or {}) do
     if source[k] ~= look then return false, true end
   end
@@ -414,9 +429,18 @@ function SP.Create(parent, hooks)
       local look = current()
       local env = S.Snapshot()
       if look and not wins(look, env) then
-        local target = R.Resolve(env)
+        local target, _, _, cands = R.Resolve(env)
         local base = ns.db.baseline or {}
-        for k, v in pairs(look.values) do target[k] = C.Clamp(k, (base[k] or 0) + v) end
+        for k, v in pairs(look.values) do
+          -- a skipped add-on (1.5.0) goes on top of what is there; others replace it,
+          -- with the add-ons that count here on top, as in the editor's preview
+          if look.stack then target[k] = C.Clamp(k, (target[k] or base[k] or 0) + v)
+          else
+            local add = R.Adds(cands, k)
+            if look.absolute then target[k] = C.Clamp(k, v + add)
+            else target[k] = C.Clamp(k, (base[k] or 0) + v + add) end
+          end
+        end
         previewEnd = GetTime() + PREVIEW_SECONDS
         D.Preview(target, PREVIEW_SECONDS)
         C_Timer.After(PREVIEW_SECONDS + 0.1, function() if refresh then refresh() end end)
@@ -469,10 +493,7 @@ function SP.Create(parent, hooks)
     if math.abs(v) < 1e-6 then
       if not look then return end
       look.values[k] = nil
-      if next(look.values) == nil then
-        removeLook(look)
-        if refreshRows then refreshRows() end
-      end
+      if dropIfEmpty(look) and refreshRows then refreshRows() end
     else
       local made = not look
       look = look or newLook(sel)

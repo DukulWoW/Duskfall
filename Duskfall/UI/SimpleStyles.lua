@@ -151,7 +151,8 @@ function SS.Create(parent)
   local function deleteStyle(st)
     if #ns.db.styles <= 1 then return end
     local n = #(st.looks or {})
-    UI.Confirm(string.format("Delete Style \"%s\" and its %d setting%s?", st.name or "?", n, n == 1 and "" or "s"), function()
+    local ask = n == 1 and L["SS_DELETE_ONE"]:format(st.name or "?") or L["SS_DELETE_MANY"]:format(st.name or "?", n)
+    UI.Confirm(ask, function()
       local wasGlobal = UI.ScopeIsGlobal(st.scope, true)
       for i, o in ipairs(ns.db.styles) do
         if o == st then table.remove(ns.db.styles, i) break end

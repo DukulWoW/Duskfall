@@ -10,7 +10,7 @@
 --         UI.IconButton(parent, size, symbol, o), UI.Copy(title, text, anchor),
 --         UI.ScopeDropdown(parent, width, o), UI.ScopeText(scope, style), UI.ScopeIsGlobal(scope, style),
 --         UI.DeepCopy(t), UI.CharColored(guid), UI.scopeClip, UI.Gradient(tex, orient, a, b),
---         UI.Border(f, r, g, b, a), UI.RoundBox(f, o), UI.AutoHideScroll(box, bar), UI.ClearX(parent, size, onClick, tip, tipSub),
+--         UI.RoundBox(f, o), UI.AutoHideScroll(box, bar), UI.ClearX(parent, size, onClick, tip, tipSub),
 --         UI.SearchBox(parent, width, o), UI.HelpIcon(parent, topic, title, text), UI.Segmented(parent, width, o), UI.LightSlider(parent, width, o)
 local ADDON, ns = ...
 local L = ns.L
@@ -683,6 +683,8 @@ function UI.Dropdown(parent, width, o)
   local dd = CreateFrame("DropdownButton", nil, h, "WowStyle1DropdownTemplate")
   dd:SetPoint("TOPLEFT", h, "TOPLEFT", 0, -LABEL_H)
   dd:SetWidth(width)
+  -- greyed, the tooltip still says why (1.5.0: the editor's Nothing on top box)
+  if dd.SetMotionScriptsWhileDisabled then dd:SetMotionScriptsWhileDisabled(true) end
   tooltip(dd, o.tipTitle or o.label, o.tip)
   -- The label (icon and word) shows the same tooltip (Dukul, 1.4.0: "what is Torch?" had no answer there)
   if o.big and o.tip then
@@ -998,28 +1000,6 @@ function UI.Gradient(tex, orient, a, b, file)
   if not ok and tex.SetGradientAlpha then
     pcall(tex.SetGradientAlpha, tex, orient, a[1], a[2], a[3], a[4] or 1, b[1], b[2], b[3], b[4] or 1)
   end
-end
-
--- A 1 px frame around f, in its own colour.
-function UI.Border(f, r, g, b, a)
-  local function line()
-    local t = f:CreateTexture(nil, "BORDER", nil, 7)
-    t:SetColorTexture(r, g, b, a or 1)
-    return t
-  end
-  local top, bottom, left, right = line(), line(), line(), line()
-  top:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
-  top:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
-  top:SetHeight(1)
-  bottom:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, 0)
-  bottom:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
-  bottom:SetHeight(1)
-  left:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
-  left:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, 0)
-  left:SetWidth(1)
-  right:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
-  right:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
-  right:SetWidth(1)
 end
 
 -- Rounded box ----------------------------------------------------------------------------------
@@ -2567,7 +2547,6 @@ function UI.Fader(f, o)
     driver:Hide()
     self:SetAlpha(target)
   end
-  function f:IsClosing() return closing end
   if o.esc then
     UI.KeyboardOn(f)
     f:HookScript("OnKeyDown", function(self, key)

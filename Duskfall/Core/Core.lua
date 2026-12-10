@@ -125,6 +125,26 @@ function ns.NewID(prefix)
   return (prefix or "x") .. ns.db.nextID
 end
 
+-- The words of s (split on spaces)
+function ns.Words(s)
+  local out = {}
+  for w in (s or ""):gmatch("%S+") do out[#out + 1] = w end
+  return out
+end
+
+-- Two lists hold the same strings, in any order (nil = empty)
+function ns.SameList(a, b)
+  a, b = a or {}, b or {}
+  if #a ~= #b then return false end
+  local x, y = {}, {}
+  for i = 1, #a do x[i] = a[i] end
+  for i = 1, #b do y[i] = b[i] end
+  table.sort(x)
+  table.sort(y)
+  for i = 1, #x do if x[i] ~= y[i] then return false end end
+  return true
+end
+
 -- How a scope applies to a character: "char" (named), "global", or nil (not for this character).
 -- scope = { global = true } or { chars = { [guid] = true } }. A Look scope naming no one counts as
 -- Global; with strict (Styles) it means nobody: an unused Style, so two Globals never compete.

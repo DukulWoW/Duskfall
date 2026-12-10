@@ -31,7 +31,8 @@ For WoW Forever, in English, Simplified and Traditional Chinese, German, French,
   optionally only indoors or outdoors, at dawn, day, dusk or night (or your own hours), in
   combat, mounted, swimming, underwater, resting, as a ghost, with your torch lit, fishing or sitting
   by a campfire, in bad weather, rain, snow or a sandstorm. A setting can also add on top of whatever
-  wins, so rain anywhere darkens every place a little, more in heavy rain. The most specific Look wins, and each value it leaves unset falls
+  wins, so rain anywhere darkens every place a little, more in heavy rain, and a setting for a place can say
+  nothing on top, so night and weather from wider places leave it alone. The most specific Look wins, and each value it leaves unset falls
   through to the next one. Settings with no place, such as rain anywhere, have their own entry at
   the top of the place list. A small light shows what is true where you stand, and a faint red
   edge shows which condition keeps a setting from applying here. Preview shows a Look anywhere,

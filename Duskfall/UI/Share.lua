@@ -7,7 +7,8 @@
 -- Fields are %-escaped for ^ , ; | and %. No "|" anywhere: edit boxes read it as a colour code. Place keys are map / instance IDs (the same for every
 -- player); subzone names are in the game's language. Import checks every part and drops what it
 -- does not know. An imported Look replaces the values of the same setting in the active Style
--- (same places and conditions), else it is added. An imported Style is added unused (as
+-- (same places and conditions), else it is added; its Nothing on top (6th field, 1.5.0) too, but a
+-- string without that field keeps the setting's own. An imported Style is added unused (as
 -- Duplicate does), with an offer to use it for every character.
 -- Public: ns.Share.ExportLook(look), ns.Share.ExportStyle(st), ns.Share.Import(text) ->
 --         ok, message; ns.Share.ImportDialog(onDone)
@@ -54,8 +55,14 @@ local function lookBody(look)
     local v = look.values and tonumber(look.values[ch.key])
     if v ~= nil then vals[#vals + 1] = SHORT[ch.key] .. "=" .. num(v) end
   end
-  return table.concat({ esc(look.name or ""), table.concat(where, ","), table.concat(when, ","),
-    look.stack and "2" or (look.absolute and "1" or "0"), table.concat(vals, ",") }, "^")
+  local fields = { esc(look.name or ""), table.concat(where, ","), table.concat(when, ","),
+    look.stack and "2" or (look.absolute and "1" or "0"), table.concat(vals, ",") }
+  -- 6th field (1.5.0): the add-ons it ignores, "t" time of day, "w" weather, "-" none; older versions
+  -- ignore it. Always written, so an import can tell "none" from a string made before 1.5.0.
+  local ig = type(look.ignore) == "table" and look.ignore or {}
+  local igs = (ig.time and "t" or "") .. (ig.weather and "w" or "")
+  fields[6] = igs ~= "" and igs or "-"
+  return table.concat(fields, "^")
 end
 
 function Share.ExportLook(look)
@@ -118,21 +125,17 @@ local function parseLook(body)
       look.values[key] = tonumber(C.Format(key, v))
     end
   end
-  if next(look.values) == nil then return nil end
+  local igs = f[6] or ""
+  if igs:find("t", 1, true) or igs:find("w", 1, true) then
+    look.ignore = { time = igs:find("t", 1, true) and true or nil, weather = igs:find("w", 1, true) and true or nil }
+  end
+  -- nothing to do: no values and no add-ons ignored (one that only ignores them changes the screen)
+  if next(look.values) == nil and not look.ignore then return nil end
   if look.name == "" then look.name = L["SH_IMPORTED_LOOK"] end
-  return look
+  return look, f[6] ~= nil   -- second: the string says what it ignores (1.5.0 and later)
 end
 
-local function sameList(a, b)
-  if #a ~= #b then return false end
-  local x, y = {}, {}
-  for i = 1, #a do x[i] = a[i] end
-  for i = 1, #b do y[i] = b[i] end
-  table.sort(x)
-  table.sort(y)
-  for i = 1, #x do if x[i] ~= y[i] then return false end end
-  return true
-end
+local sameList = ns.SameList
 
 local function changed()
   D.ClearHolds()
@@ -147,7 +150,7 @@ function Share.Import(text)
   local rest = text:sub(#PREFIX + 1)
   local kind, body = rest:match("^(%a+):(.*)$")
   if kind == "look" then
-    local look = parseLook(body)
+    local look, saysIgnore = parseLook(body)
     if not look then return false, L["SH_NOTHING"] end
     local style = R.ActiveStyle()
     for _, l in ipairs(style.looks) do
@@ -155,6 +158,8 @@ function Share.Import(text)
         and (l.stack and true or false) == (look.stack and true or false)
         and sameList(l.where or {}, look.where) and sameList(l.when or {}, look.when) then
         l.values = look.values
+        -- a string from before 1.5.0 cannot say "none": the player's own ticks stay
+        if saysIgnore then l.ignore = look.ignore end
         changed()
         return true, L["SH_UPDATED"]:format(l.name or "?")
       end
@@ -192,7 +197,7 @@ end
 local dialog
 
 local function useStyle(st)
-  UI.Confirm("Use \"" .. (st.name or "?") .. "\" for every character now?", function()
+  UI.Confirm(L["SH_USE_ALL"]:format(st.name or "?"), function()
     for _, o in ipairs(ns.db.styles) do
       if o ~= st and UI.ScopeIsGlobal(o.scope, true) then o.scope = { chars = {} } end
     end

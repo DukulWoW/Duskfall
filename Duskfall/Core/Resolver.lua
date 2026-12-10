@@ -22,6 +22,7 @@
 -- Public: R.ActiveStyle(), R.Resolve(env) -> target, source, style, candidates,
 --         R.WithClarity(target, source, style) -> target with the Style's Clarity added
 --         cands holds the Looks that add on top too (c.stack, c.share); R.Adds(cands, k) -> their sum for k
+--         R.Skipped(cands) -> the add-ons a look.ignore turned off (c.skipped = that setting)
 local ADDON, ns = ...
 local R = {}
 ns.Resolver = R
@@ -168,6 +169,64 @@ function R.LiveAdds(cands)
   return out
 end
 
+-- Nothing on top (1.5.0, Siveon's idea): a matching setting with a place and look.ignore.time (or
+-- .weather) turns off the settings that add on top with a time of day (or weather) condition and a
+-- less specific Where: share 0, c.skipped = the setting that ignores them. An add-on for the same
+-- place (or a more specific one) still counts; add-ons without such a condition always count.
+-- The ranking is not touched. Presets carry no look.ignore (the sky rule covers theirs).
+-- An add-on that is itself skipped ignores nothing. Negated conditions count ("not at night", Clear).
+-- In a dusk / dawn blend the side the blend is closer to decides (blendTo from share 0.5).
+local function hasTime(look)
+  for _, s in ipairs(look.when or {}) do
+    if s:match("^!?time:") then return true end
+  end
+  return false
+end
+
+local function hasWeather(look)   -- S.HasWeather leaves Clear out on purpose (WeatherShare)
+  for _, s in ipairs(look.when or {}) do
+    if s:match("^!?weather$") or s:match("^!?weather:") then return true end
+  end
+  return false
+end
+
+local function ignoreOf(c)
+  local look = c.look
+  if c.blendTo and (c.share or 0) >= 0.5 then look = c.blendTo end
+  if type(look.ignore) == "table" then return look.ignore, look end
+end
+
+local function ignoreAdds(cands)
+  local bt, bw   -- the most specific setting ignoring time / weather add-ons: { where, look }
+  -- cands run most specific first (the player's settings are sorted by rank; presets carry no
+  -- ignore), so every setting that could skip c has been seen before c
+  for _, c in ipairs(cands) do
+    if c.stack then
+      local by
+      if bt and c.where < bt.where and hasTime(c.look) then by = bt
+      elseif bw and c.where < bw.where and hasWeather(c.look) then by = bw end
+      if by then c.skipped, c.share = by.look, 0 end
+    end
+    if not c.skipped and (c.where or 0) > 0 then
+      local ig, look = ignoreOf(c)
+      if ig then
+        if ig.time and not bt then bt = { where = c.where, look = look } end
+        if ig.weather and not bw then bw = { where = c.where, look = look } end
+      end
+    end
+  end
+end
+
+-- The add-ons a setting turned off right now: { c, ... } with c.skipped, in list order
+function R.Skipped(cands)
+  local out = {}
+  for _, c in ipairs(cands or {}) do
+    if c.skipped then out[#out + 1] = c end
+  end
+  table.sort(out, function(a, b) return a.index < b.index end)
+  return out
+end
+
 function R.Resolve(env)
   if ns.Presets then ns.Presets.SetHere(env) end   -- strength here (D2) follows the place worked out
   local style = R.ActiveStyle()
@@ -232,6 +291,7 @@ function R.Resolve(env)
   end
   local target, source = {}, {}
   for _, c in ipairs(pcands) do cands[#cands + 1] = c end   -- from() stops at mine
+  ignoreAdds(cands)
   for _, ch in ipairs(C.list) do
     local k = ch.key
     local v, src = from(1, k)

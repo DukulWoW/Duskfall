@@ -3,7 +3,7 @@
 -- again, Close, or ESC). Topics on the left, the text on the right. The text scrolls when a topic is
 -- longer than the box (1.3.2, Dukul: Commands ran off the bottom; Help is the one place that may scroll):
 -- a one-row WowScrollBoxList (the template the place lists use) with our scrollbar, hidden when it fits.
--- Public: ns.Help.Toggle(), ns.Help.Open(key), ns.Help.Shown(), ns.Help.Hide()
+-- Public: ns.Help.Toggle(), ns.Help.Open(key), ns.Help.Hide()
 local ADDON, ns = ...
 local UI, W = ns.UI, ns.Window
 local L = ns.L
@@ -469,7 +469,6 @@ local function build()
   show(current)
 end
 
-function H.Shown() return frame ~= nil and frame:IsOpen() end
 function H.Open(key)
   if not W.frame then return end
   if not frame then build() end

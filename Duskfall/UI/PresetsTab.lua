@@ -90,14 +90,12 @@ end
 
 -- The kind of place a preset setting is for, as an icon (Dukul's art, 1.4.1): zone, cave (the presets'
 -- parts of zones are caves), dungeon, raid. "" for one with no place (Night, Indoors: their own icons)
-local PLACE_ICON = { zone = "zone", sub = "cave" }   --noloc
-local ITYPE_ICON = { party = "dungeon", raid = "raid" }   --noloc
 local function placeIcon(look, r, g, b)
   local w = look.where and look.where[1]
   if not w then return "" end
-  local kind, rest = w:match("^(%a+):(.+)$")
-  local key = PLACE_ICON[kind] or (kind == "itype" and ITYPE_ICON[rest])
-  return key and UI.IconText(key, r or 1, g or 0.82, b or 0, 14) or ""
+  -- a preset's subzones are all caves (the Caves part); the rest as the places list draws them
+  if w:find("^sub:") then return UI.IconText("cave", r or 1, g or 0.82, b or 0, 14) end   --noloc
+  return ns.PlaceUI.placeIcon(w, r, g, b, 14)
 end
 
 -- Where you stand: what preset `id` changes (its settings, as "Name +0.08"), and which of its values
@@ -108,7 +106,10 @@ local function hereInfo(id)
   local names, totals = {}, {}   -- the settings' names, and what they add together per value
   for _, c in ipairs(st.cands or {}) do
     local look = c.look
-    if c.preset and look.preset == id then
+    if c.preset and look.preset == id and c.skipped then
+      -- turned off by a setting that ignores such add-ons here (1.5.0): in the hover, orange
+      parts[#parts + 1] = "|cffff9f40" .. L["PRE_SKIPPED"]:format(look.label or look.name or "?", lookName(c.skipped)) .. "|r"
+    elseif c.preset and look.preset == id then
       local counts = false
       if c.stack then
         counts = (c.share or 1) > 0
@@ -290,7 +291,10 @@ W.AddTab("presets", L["TAB_PRESETS"], function(page)
       if P.IsOn(id) then
         anyOn = true
         local parts, yours, names, totals = hereInfo(id)
-        if #parts > 0 then
+        if #names == 0 and #parts > 0 then   -- only skipped ones (1.5.0): the hover still names them
+          breakdown[#breakdown + 1] = L[ns.PRESETS[id].nameKey]
+          for _, part in ipairs(parts) do breakdown[#breakdown + 1] = "   " .. part end
+        elseif #parts > 0 then
           -- the preset's icon in place of its name (Dukul, 1.4.0: Assets/Icons/<id>; the name is in the
           -- hover), then the names, each after its own icon (1.4.1: no bullet between them)
           local B = UI.RING_BLUE   -- Duskfall blue (1.4.1, Dukul), so it does not read as one of the names' icons
