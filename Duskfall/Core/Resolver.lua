@@ -169,7 +169,7 @@ function R.LiveAdds(cands)
   return out
 end
 
--- Ignore add-ons (1.5.0, Siveon's idea): a matching setting with a place and look.ignore.time (or
+-- Nothing on top (1.5.0, Siveon's idea): a matching setting with a place and look.ignore.time (or
 -- .weather) turns off the settings that add on top with a time of day (or weather) condition and a
 -- less specific Where: share 0, c.skipped = the setting that ignores them. An add-on for the same
 -- place (or a more specific one) still counts; add-ons without such a condition always count.

@@ -683,7 +683,7 @@ function UI.Dropdown(parent, width, o)
   local dd = CreateFrame("DropdownButton", nil, h, "WowStyle1DropdownTemplate")
   dd:SetPoint("TOPLEFT", h, "TOPLEFT", 0, -LABEL_H)
   dd:SetWidth(width)
-  -- greyed, the tooltip still says why (1.5.0: the editor's Ignore add-ons box)
+  -- greyed, the tooltip still says why (1.5.0: the editor's Nothing on top box)
   if dd.SetMotionScriptsWhileDisabled then dd:SetMotionScriptsWhileDisabled(true) end
   tooltip(dd, o.tipTitle or o.label, o.tip)
   -- The label (icon and word) shows the same tooltip (Dukul, 1.4.0: "what is Torch?" had no answer there)

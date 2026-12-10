@@ -7,7 +7,7 @@
 -- Fields are %-escaped for ^ , ; | and %. No "|" anywhere: edit boxes read it as a colour code. Place keys are map / instance IDs (the same for every
 -- player); subzone names are in the game's language. Import checks every part and drops what it
 -- does not know. An imported Look replaces the values of the same setting in the active Style
--- (same places and conditions), else it is added; its Ignore add-ons (6th field, 1.5.0) too, but a
+-- (same places and conditions), else it is added; its Nothing on top (6th field, 1.5.0) too, but a
 -- string without that field keeps the setting's own. An imported Style is added unused (as
 -- Duplicate does), with an offer to use it for every character.
 -- Public: ns.Share.ExportLook(look), ns.Share.ExportStyle(st), ns.Share.Import(text) ->

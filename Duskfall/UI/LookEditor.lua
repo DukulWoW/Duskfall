@@ -194,7 +194,7 @@ function E.Create(parent, hooks)
       if v ~= nil then
         if look.stack then target[k] = C.Clamp(k, target[k] - (mine and v * (mine.share or 1) or 0) + v)
         else
-          -- the add-ons that count here go on top, as R.Resolve does (1.5.0: Ignore add-ons changes them)
+          -- the add-ons that count here go on top, as R.Resolve does (1.5.0: Nothing on top changes them)
           local add = R.Adds(cands, k)
           if look.absolute then target[k] = C.Clamp(k, v + add) else target[k] = C.Clamp(k, baseOf(k) + v + add) end
         end
@@ -594,7 +594,7 @@ function E.Create(parent, hooks)
   whereTip:SetPoint("LEFT", whereHead, "RIGHT", 8, 0)
   whereTip:SetTextColor(0.65, 0.65, 0.65)
 
-  -- Ignore add-ons (1.5.0, Siveon's idea): this setting turns off the time-of-day and / or weather
+  -- Nothing on top (1.5.0, Siveon's idea): this setting turns off the time-of-day and / or weather
   -- settings that add on top for less specific places (Core/Resolver.lua ignoreAdds). Ticks in one
   -- dropdown at the header's right (no room for two switches); greyed while Where has no place.
   local IGNORE_ITEMS = { { "time", L["LE_IGNORE_TIME"] }, { "weather", L["LE_IGNORE_WEATHER"] } }
