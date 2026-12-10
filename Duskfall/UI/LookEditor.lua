@@ -621,6 +621,17 @@ function E.Create(parent, hooks)
     end }))
   -- the box level with the header, 20 high so it stays inside the card above the places box
   ignoreDD._dd:SetHeight(20)
+  -- the template places its text for its own height: centre it again in the lower box (Dukul,
+  -- 1.5.0: it sat off-centre), up to the arrow on the right, the template's left inset kept
+  do
+    local dd = ignoreDD._dd
+    if dd.Text and dd.Arrow then
+      local _, _, _, x = dd.Text:GetPoint(1)
+      dd.Text:ClearAllPoints()
+      dd.Text:SetPoint("LEFT", dd, "LEFT", x or 9, 0)
+      dd.Text:SetPoint("RIGHT", dd.Arrow, "LEFT", -2, 0)
+    end
+  end
   ignoreDD:SetPoint("TOPRIGHT", col1, "TOPRIGHT", 0, whereY + 16 + 4)
   function ignoreDD:RefreshState()
     local on = hasPlace()
